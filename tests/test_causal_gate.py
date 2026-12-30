@@ -18,6 +18,7 @@ from app.analyzer.consequence import (
     BreachTrigger,
     PathKind,
     breach_forecast,
+    development_gap,
     entry_denied,
     power_gap,
     unstoppable,
@@ -239,9 +240,9 @@ async def test_every_told_reason_has_a_cost_and_no_beat_repeats(seed: int) -> No
         for item in found.evidence:
             if item.track is GateTrack.ANCHORED and item.factor.engine_cp is None:
                 assert item.anchor_score >= ANCHOR_THRESHOLD, (board.fen(), item.factor)
-            cost = item.consequence
-            told = cost.is_concrete or cost.entry_denied is not None or item.track is GateTrack.STRUCTURE
-            assert told or item.concept_id is ConceptId.MATERIAL, (board.fen(), item.factor)
+            if abs(found.white_cp) >= 120 and item.concept_id is not ConceptId.MATERIAL:
+                known = item.consequence.is_concrete or item.track is GateTrack.STRUCTURE
+                assert known, (board.fen(), item.factor)
         beats = beats_of(found)
         lines = speaks(beats)
         tags = [beat.tag for beat in beats if isinstance(beat, CausalBeat)]
@@ -382,3 +383,32 @@ def test_an_entry_is_denied_only_where_the_runner_is_taken() -> None:
     assert denied is not None
     assert (denied.runner.square, denied.square, denied.guard.square) == ("c3", "d5", "d8")
     assert entry_denied(board, ("e4",), chess.BLACK) is None
+
+
+def test_unfinished_development_is_counted_as_missing_pieces() -> None:
+    # 백은 나이트와 비숍을 다 꺼냈고 흑은 하나도 꺼내지 않았다. 기물 수는 같다.
+    board = chess.Board("rnbqkbnr/pppppppp/8/8/2BPPB2/2N2N2/PPP2PPP/R2Q1RK1 b kq - 0 1")
+    gap = development_gap(board, chess.WHITE)
+    assert gap is not None and gap.gap == 4 and gap.side is Side.WHITE
+    assert set(gap.idle_minors) == {"b8", "c8", "f8", "g8"}
+    assert development_gap(board, chess.BLACK) is None
+    # 기물 하나를 내주고 앞선 전개는 '기물을 더 쓴다'고 말하지 않는다.
+    board.remove_piece_at(chess.C4)
+    assert development_gap(board, chess.WHITE) is None
+
+
+def test_the_checker_sees_a_line_opened_by_the_recapture() -> None:
+    board = chess.Board("1k2qr2/2p1b2p/2P2pp1/5n2/Pr1R4/1P1Qp1PB/5P1P/1R5K w - - 0 31")
+    # Qc3 뒤 Rxb4 Bxb4 Qxb4가 되면 e7 비숍이 사라져 f8까지 길이 열린다.
+    assert lies(board, "b4가 뚫리면 b8 킹과 f8 룩이 바로 공격받아요.") == []
+    assert lies(board, "b4가 뚫리면 b8 킹과 e8 퀸이 바로 공격받아요.") != []
+
+
+async def test_a_king_without_castling_rights_is_told_as_such() -> None:
+    fen = "r2qr1k1/ppp2ppp/2nb1n2/3p1b2/3P4/2P1BN2/PP2BPPP/RN1QK2R w {} - 0 9"
+    for rights, lost in (("-", Side.WHITE), ("KQ", None)):
+        found = await diagnose(fen.format(rights), 12)
+        items = (*found.evidence, *found.counters, *found.observations)
+        kings = [i for i in items if i.factor.kind is FactorKind.KING_CENTER]
+        assert all(i.consequence.castling_lost is lost for i in kings)
+        assert kings or lost is None

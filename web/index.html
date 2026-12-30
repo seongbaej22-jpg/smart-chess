@@ -888,12 +888,13 @@ function showEvidence(event) {
     summary.push(add("수순 일치", `${ANCHORS[evidence.anchor] ?? "-"} (${evidence.anchor_score}점)`));
     const { active_power_gap: gap, breach_forecast: breach, escape_denied: escape, material_or_promotion_path: path } =
       evidence.consequence;
-    if (gap) summary.push(add("전력 격차", `노는 룩 ${gap.idle_rooks.join(", ")} (룩 ${gap.gap}개 차이)`));
+    if (gap) summary.push(add("전력 격차", `노는 기물 ${[...gap.idle_rooks, ...gap.idle_minors].join(", ")} (${gap.gap}개 차이)`));
     if (breach) {
       const { target, attackers: now, defenders: held, attackers_after: then, defenders_after: left } = breach;
       summary.push(add("돌파 예고", `${target} ${now}대${held}, 한 수 뒤 ${then}대${left}`));
     }
     if (escape) summary.push(add("캐슬링 차단", `${escape.route.shield} 방패가 뚫림`));
+    if (evidence.consequence.castling_lost) summary.push(add("캐슬링", "권리를 잃음"));
     if (path) summary.push(add("득실", PATHS[path.kind]));
   }
   $("facts-summary").replaceChildren(...summary);

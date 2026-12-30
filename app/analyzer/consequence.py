@@ -3,9 +3,10 @@
 "룩이 e3을 겨눈다"는 관찰일 뿐이다. 여기서는 그 근거 때문에 상대가 무엇을 못 하고 무엇을 잃는지를
 판에서 다시 세어 볼 수 있는 값으로 바꾼다. 계산되지 않는 것은 비워 두고, 말로 채우지 않는다.
 
-- active_power_gap: 킹이 가운데 남아 이어지지 못한 룩과, 적진까지 닿는 상대 룩의 차이
+- active_power_gap: 킹이 가운데 남아 이어지지 못한 룩과 적진까지 닿는 상대 룩의 차이, 또는 덜 나온 기물의 차이
 - breach_forecast: 타깃의 공격 수와 수비 수, 한 수 뒤에 뒤집히는지, 뚫리면 드러나는 기물
 - escape_denied: 캐슬링으로 피해도 방패 폰이 뚫리는지
+- castling_lost: 가운데 남은 킹이 캐슬링할 권리마저 잃었는지
 - material_or_promotion_path: 기물을 얻거나, 남는 기물이 있거나, 막을 수 없는 통과 폰이 있는지
 - entry_denied: 상대 기물이 나오면 바로 잡히는 칸
 """
@@ -19,7 +20,7 @@ import chess
 
 from app.analyzer.activity import escape_squares
 from app.analyzer.fact_extractor import PIECE_VALUES, best_exchange, exchange_gain
-from app.analyzer.position_factors import is_passed, piece_ref
+from app.analyzer.position_factors import MINORS, is_passed, is_undeveloped, piece_ref
 from app.analyzer.pressure import (
     HEAVY,
     OFFICERS,
@@ -37,12 +38,13 @@ EVEN_MATERIAL_CP = 200  # 기물 차이가 이보다 작을 때만 '사실상 �
 
 
 class PowerGap(Schema):
-    """기물 수는 비슷한데 한쪽 룩만 일하는 모습."""
+    """기물 수는 비슷한데 한쪽 기물만 일하는 모습."""
 
-    side: Side  # 룩을 더 쓰는 쪽
-    idle_rooks: tuple[Square, ...]  # 가운데 남은 킹 때문에 이어지지 못하고 제자리에 선 상대 룩
-    active_rooks: tuple[Square, ...]  # 자기 폰이 없는 파일에서 적진까지 닿는 룩
-    gap: int  # 활성 룩 수의 차이
+    side: Side  # 전력을 더 쓰는 쪽
+    idle_rooks: tuple[Square, ...] = ()  # 가운데 남은 킹 때문에 이어지지 못하고 제자리에 선 상대 룩
+    active_rooks: tuple[Square, ...] = ()  # 자기 폰이 없는 파일에서 적진까지 닿는 룩
+    idle_minors: tuple[Square, ...] = ()  # 아직 시작 칸에 있는 상대 나이트와 비숍
+    gap: int  # 일하는 룩, 또는 나온 나이트와 비숍 수의 차이
 
 
 class BreachTrigger(StrEnum):
@@ -105,6 +107,7 @@ class ConsequenceSummary(Schema):
     escape_denied: EscapeDenied | None = None
     material_or_promotion_path: MaterialPath | None = None
     entry_denied: EntryDenied | None = None
+    castling_lost: Side | None = None  # 캐슬링할 권리를 잃은 채 킹이 가운데 남은 쪽
 
     @property
     def is_concrete(self) -> bool:
@@ -116,6 +119,7 @@ class ConsequenceSummary(Schema):
                 self.breach_forecast,
                 self.escape_denied,
                 self.material_or_promotion_path,
+                self.castling_lost,
             )
         )
 
@@ -140,6 +144,22 @@ def power_gap(board: chess.Board, by: chess.Color) -> PowerGap | None:
         side=Side.WHITE if by else Side.BLACK,
         idle_rooks=tuple(chess.square_name(s) for s in idle),
         active_rooks=tuple(chess.square_name(s) for s in working[by]),
+        gap=gap,
+    )
+
+
+def development_gap(board: chess.Board, by: chess.Color) -> PowerGap | None:
+    """상대가 덜 꺼낸 나이트와 비숍만큼 by가 기물을 더 쓰는 셈인지."""
+    home = {
+        color: [s for kind in MINORS for s in board.pieces(kind, color) if is_undeveloped(board, s)]
+        for color in chess.COLORS
+    }
+    gap = len(home[not by]) - len(home[by])
+    if gap < 2 or abs(_balance(board)) >= EVEN_MATERIAL_CP:
+        return None
+    return PowerGap(
+        side=Side.WHITE if by else Side.BLACK,
+        idle_minors=tuple(chess.square_name(s) for s in home[not by]),
         gap=gap,
     )
 

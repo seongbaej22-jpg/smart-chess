@@ -298,7 +298,9 @@ def _constraint(board: chess.Board, item: EvidenceItem) -> list[_Said]:
     found, lights = item.consequence, lights_of(item)
     if found.active_power_gap is not None:
         gap = found.active_power_gap
-        glow = _glow((LedRole.TARGET, gap.idle_rooks), (LedRole.ATTACKER, gap.active_rooks))
+        glow = _glow(
+            (LedRole.TARGET, gap.idle_rooks or gap.idle_minors), (LedRole.ATTACKER, gap.active_rooks)
+        )
         return [(BeatRole.CONSTRAINT, power_line(gap), glow)]
     if item.factor.kind is FactorKind.MATERIAL:
         text = what_remains(item.factor)
@@ -313,6 +315,8 @@ def _constraint(board: chess.Board, item: EvidenceItem) -> list[_Said]:
 
 def power_line(gap: PowerGap) -> str:
     rival, side = SIDE_KO[other(gap.side)], SIDE_KO[gap.side]
+    if gap.idle_minors:
+        return f"그만큼 {side}이 싸움에 기물 {gap.gap}개를 더 쓰는 셈이에요."
     idle = f"{rival} {'·'.join(gap.idle_rooks)} 룩"
     count = "하나" if gap.gap == 1 else f"{gap.gap}개"
     return fit(
@@ -386,7 +390,10 @@ def breach_line(board: chess.Board, item: EvidenceItem, found: BreachForecast) -
 
 
 def _escape(board: chess.Board, item: EvidenceItem) -> list[_Said]:
-    found = item.consequence.escape_denied
+    found, lost = item.consequence.escape_denied, item.consequence.castling_lost
+    if lost is not None:
+        text = f"{SIDE_KO[lost]}은 캐슬링할 권리를 잃어 킹이 바로 숨지 못해요."
+        return [(BeatRole.ESCAPE, text, lights_of(item))]
     if found is None:
         return []
     route = found.route
@@ -499,7 +506,7 @@ def counted_beats(board: chess.Board, item: EvidenceItem) -> list[Beat]:
         who = names[0] if len(names) == 1 else f"{josa(names[0], '과/와')} {names[1]}"
         text = f"{josa(breach.target, '이/가')} 뚫리면 {josa(who, '이/가')} 바로 공격받아요."
         counted.append((text, _breach_lights(item, breach)))
-    if found.active_power_gap is not None:
+    if found.active_power_gap is not None and found.active_power_gap.active_rooks:
         gap = found.active_power_gap
         mine, theirs = len(gap.active_rooks), len(gap.active_rooks) - gap.gap
         text = f"열린 줄로 적진까지 닿는 룩은 {SIDE_KO[gap.side]} {mine}개, {SIDE_KO[other(gap.side)]} {theirs}개예요."

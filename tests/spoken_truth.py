@@ -304,6 +304,20 @@ def _hit_from(before: chess.Board, after: chess.Board, color: chess.Color, goal:
         piece = view.remove_piece_at(hunter)
         view.set_piece_at(goal, piece)
         found |= {s for s in view.attacks(goal) if view.color_at(s) == (not color)}
+    # 되잡은 수비 기물이 사라지면서 열리는 길도 있으므로, 맞바꿈을 실제로 끝까지 두어 본다
+    first = after.copy(stack=False)
+    first.turn, first.ep_square = color, None
+    queue, known = [first], {first.board_fen()}
+    while queue and len(known) < 300:
+        now = queue.pop()
+        for move in [m for m in now.legal_moves if m.to_square == goal and now.color_at(goal) == (not now.turn)]:
+            view = now.copy(stack=False)
+            view.push(move)
+            if view.color_at(goal) == color:
+                found |= {s for s in view.attacks(goal) if view.color_at(s) == (not color)}
+            if view.board_fen() not in known:
+                known.add(view.board_fen())
+                queue.append(view)
     return {s for s in found if not before.is_attacked_by(color, s)}
 
 
@@ -339,6 +353,21 @@ def _story(board: chess.Board, text: str) -> list[str]:
             found.append("노는 룩이 아님")
         if any(board.pieces(chess.ROOK, idle) & board.attacks(s) for s in refs):
             found.append("이어진 룩")
+    if m := re.search(r"(백|흑)이 싸움에 기물 (\d)개를 더", text):
+        minors = {
+            chess.WHITE: {chess.B1: 2, chess.G1: 2, chess.C1: 3, chess.F1: 3},
+            chess.BLACK: {chess.B8: 2, chess.G8: 2, chess.C8: 3, chess.F8: 3},
+        }
+        late = {
+            c: sum(board.piece_at(s) == chess.Piece(k, c) for s, k in minors[c].items())
+            for c in chess.COLORS
+        }
+        ours = m[1] == "백"
+        if late[not ours] - late[ours] != int(m[2]):
+            found.append("전개 차이가 다름")
+    if m := re.search(r"(백|흑)은 캐슬링할 권리를 잃어", text):
+        if board.has_castling_rights(m[1] == "백"):
+            found.append("캐슬링 권리가 있음")
     if m := re.search(r"닿는 룩은 (백|흑) (\d)개, (?:백|흑) (\d)개", text):
         side = m[1] == "백"
         if [int(m[2]), int(m[3])] != [len(_reach(board, side)), len(_reach(board, not side))]:

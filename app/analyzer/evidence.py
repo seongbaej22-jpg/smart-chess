@@ -28,6 +28,7 @@ from app.analyzer.consequence import (
     MaterialPath,
     PathKind,
     breach_forecast,
+    development_gap,
     entry_denied,
     material_path,
     power_gap,
@@ -88,6 +89,7 @@ MIN_DEMO_PLIES, MAX_DEMO_PLIES = 2, 4
 PLAN_CANDIDATES = 4
 MAX_ANCHOR_PLIES = 6  # 근거와 대조하는 수순의 길이. 시연은 앞의 2~4수만 한다
 ANCHOR_THRESHOLD = 40  # 근거가 수순과 맞물린다고 인정하는 최소 점수(0~100)
+SMALL_ANCHOR_THRESHOLD = 60  # 어림한 크기가 형세에 견줘 작은 근거에 요구하는 점수
 PLAN_TOLERANCE_CP = 50  # 최선과 이만큼까지 차이 나는 수순은 시연에 써도 되는 좋은 계획으로 본다
 
 # 형세를 설명한다고 말하려면 근거가 이만큼은 커야 한다. 크게 기운 국면을 작은 약점 탓으로
@@ -781,20 +783,22 @@ def _is_structural(board: chess.Board, item: EvidenceItem, beyond: bool) -> bool
 
 
 def _is_verified(item: EvidenceItem, enough: int, severity: Severity, tactical: bool) -> bool:
-    """트랙 A. 수순이 타깃을 노리고, 그래서 무엇을 못 하고 잃는지가 계산됐는가."""
+    """트랙 A. 수순이 타깃을 노리고, 그래서 무엇을 못 하고 잃는지가 계산됐는가.
+
+    손익은 형세가 뚜렷이 기울었을 때(1.2폰 이상)만 요구한다. 조금 편한 형세의 까닭은 대개 당장의 손익이
+    아니라 공간이나 전개이고, 그때는 수순이 그 타깃을 노린다는 확인이면 된다.
+    """
     kind, size = item.factor.kind, item.factor.size_cp
     if _is_forced(item.factor):
         return size >= enough
     if kind is FactorKind.MATERIAL or item.anchor_score < ANCHOR_THRESHOLD:
         return False
-    # 조금 기운 형세는 상대가 나오지 못하는 칸만으로도 까닭이 된다. 뚜렷이 기울었으면 손익이 있어야 한다.
-    slight = severity is Severity.SLIGHT and item.consequence.entry_denied is not None
-    if not item.consequence.is_concrete and not slight:
+    if severity is not Severity.SLIGHT and not item.consequence.is_concrete:
         return False
     if size >= enough:
         return True
-    # 어림한 크기는 작아도 최선 수순이 바로 그 타깃을 친다면 까닭이 맞다. 폰 하나의 약점은 예외다.
-    direct = item.anchor is PlanAnchor.BEST and (
+    # 어림한 크기가 작으면 수순이 더 확실히 맞물려야 한다. 폰 하나의 약점은 한 수 위협까지 있어야 한다.
+    direct = item.anchor_score >= SMALL_ANCHOR_THRESHOLD and (
         kind not in PAWN_WEAKNESSES or bool(item.target_pressure.one_ply)
     )
     return direct and size >= _WORTH_TELLING and (not tactical or _cashes_in(item))
@@ -900,12 +904,17 @@ def summarize(
         route = {denied.route.shield, denied.route.guard} & set(proof.target_squares)
         flees = factor.kind in _HUNTS_KING or (breach is not None and beside)
         denied = denied if route or flees else None
+    gap = power_gap(board, by) if rooks and beside else None
+    if factor.kind is FactorKind.DEVELOPMENT:
+        gap = development_gap(board, by)
+    stuck = factor.kind is FactorKind.KING_CENTER and not board.has_castling_rights(not by)
     return ConsequenceSummary(
-        active_power_gap=power_gap(board, by) if rooks and beside else None,
+        active_power_gap=gap,
         breach_forecast=breach,
         escape_denied=denied,
         material_or_promotion_path=_path_of(board, factor, proof, plan),
         entry_denied=entry_denied(board, proof.target_squares, by),
+        castling_lost=factor.side if stuck else None,
     )
 
 
