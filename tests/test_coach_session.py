@@ -16,7 +16,7 @@ from typing import Any
 import chess
 import httpx
 import pytest
-from coach_table import DEPTH, MOCK_LLM, Clock, ask, open_table
+from coach_table import DEPTH, MOCK_LLM, Clock, as_slots, ask, open_table
 from fastapi.testclient import TestClient
 from starlette.testclient import WebSocketTestSession
 from starlette.websockets import WebSocketDisconnect
@@ -775,7 +775,7 @@ async def test_grounded_llm_sentences_are_used_but_moves_are_not_changed(
     draft = FallbackRuleCoach().script(blunder)
     speaks = [beat.speak for beat in draft.beats]
     speaks[1] = "아쉽지만 퀸을 그냥 내주게 되는 수예요."
-    llm, requests = llm_with(json.dumps({"speaks": speaks}, ensure_ascii=False))
+    llm, requests = llm_with(as_slots(speaks))
     script = await BeatGenerator(llm).generate(blunder)
     assert (script.source, script.beats[1].speak) == (ScriptSource.LLM, speaks[1])
     assert [b.board_action for b in script.beats] == [b.board_action for b in draft.beats]
@@ -800,10 +800,53 @@ async def test_grounded_llm_sentences_are_used_but_moves_are_not_changed(
 async def test_hallucinated_sentences_are_rejected(blunder: BeatRequest, lie: str) -> None:
     draft = FallbackRuleCoach().script(blunder)
     speaks = [lie, *(beat.speak for beat in draft.beats[1:])]
-    llm, requests = llm_with(json.dumps({"speaks": speaks}, ensure_ascii=False))
+    llm, requests = llm_with(as_slots(speaks))
     script = await BeatGenerator(llm).generate(blunder)
-    assert len(requests) == 2  # 이유를 알려 주고 한 번 더 시킨 뒤 포기한다
     assert script == draft
+    assert len(requests) == 1  # 다시 시키면 그만큼 더 기다려야 하므로 초안으로 돌아간다
+
+
+async def test_one_bad_sentence_does_not_discard_the_others(blunder: BeatRequest) -> None:
+    draft = FallbackRuleCoach().script(blunder)
+    speaks = [beat.speak for beat in draft.beats]
+    speaks[0] = "흑 룩이 h8에서 백 킹을 노리고 있어요."  # 팩트에 없는 칸
+    speaks[1] = "아쉽지만 퀸을 그냥 내주게 되는 수예요."
+    script = await BeatGenerator(llm_with(as_slots(speaks))[0]).generate(blunder)
+    assert script.source is ScriptSource.LLM
+    assert [beat.speak for beat in script.beats] == [draft.beats[0].speak, *speaks[1:]]
+
+
+async def test_every_sentence_has_its_own_slot(blunder: BeatRequest) -> None:
+    """개수가 틀릴 수 없게 칸을 강제하고, 이동 설명을 문장과 같은 줄에 두지 않는다."""
+    draft = FallbackRuleCoach().script(blunder)
+    llm, requests = llm_with(as_slots([beat.speak for beat in draft.beats]))
+    assert await BeatGenerator(llm).generate(blunder) == draft
+    schema = requests[0]["response_format"]["json_schema"]["schema"]
+    assert schema["required"] == [f"s{number}" for number in range(1, len(draft.beats) + 1)]
+    lines = requests[0]["messages"][1]["content"].splitlines()
+    for number, beat in enumerate(draft.beats, start=1):
+        assert f"s{number}: {beat.speak}" in lines
+    assert not any("이동 없음" in line for line in lines)
+
+
+async def test_rewriting_can_be_turned_off_without_losing_the_router(
+    blunder: BeatRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LLM_REWRITE", "off")
+    config = LlmConfig.from_env()
+    assert (config.rewrite, config.mode) == (False, "auto")
+    requests: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        content = '{"tool": "ROLLBACK"}'
+        return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
+
+    llm = LlmClient(config, transport=httpx.MockTransport(respond))
+    assert await BeatGenerator(llm).generate(blunder) == FallbackRuleCoach().script(blunder)
+    assert not requests
+    answer = await llm.complete_json([{"role": "user", "content": "?"}], LlmRoute)
+    assert (answer.tool, len(requests)) == ("ROLLBACK", 1)
 
 
 async def test_rule_scripts_obey_the_same_checks_as_the_llm() -> None:

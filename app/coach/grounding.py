@@ -52,7 +52,7 @@ _MID_SENTENCE_END = re.compile(r"[.!?。]\s*\S")
 
 # 초안에 없으면 새로운 주장이 되는 낱말
 _CLAIMS = re.compile(
-    r"유리|불리|앞서|뒤처|열린|열려|막[고아혀힌지]|고립|통과|겹|전초|묶|핀|포크|스큐어|승격|메이트|체크|캐슬링|"
+    r"유리|불리|앞서|뒤처|열린|열려|막(?=[고아는은지])|막[혀혔힌히]|고립|통과|겹|전초|묶|핀|포크|스큐어|승격|메이트|체크|캐슬링|"
     r"공간|중앙|전개|활약|부진|안전|위험|불안|희생|교환|약점|보호|지켜|노리|노려|공격|잡"
 )
 _NEGATIVE = re.compile(r"못|않|없|아니|(?<![가-힣])안\s")
@@ -74,7 +74,7 @@ def unfaithful(text: str, draft: str) -> list[str]:
         (_CLAIMS, "주장"),
         (_SIDE_WORD, "편"),
     ):
-        extra = set(pattern.findall(text.lower())) - set(pattern.findall(draft.lower()))
+        extra = _words(pattern, text) - _words(pattern, draft)
         found += [f"초안에 없는 {name} {word}" for word in sorted(extra)]
     lost = set(_SQUARE.findall(draft)) - set(_SQUARE.findall(text.lower()))
     found += [f"빠진 칸 {square}" for square in sorted(lost)]
@@ -83,6 +83,12 @@ def unfaithful(text: str, draft: str) -> list[str]:
     if _overlap(text, draft) < _MIN_OVERLAP:
         found.append("초안의 뜻이 남아 있지 않음")
     return found
+
+
+def _words(pattern: re.Pattern[str], sentence: str) -> set[str]:
+    """찾은 낱말들. '막혀'와 '막혔'은 같은 말이지만 '막다'와 '막히다'는 다른 말로 본다."""
+    found: list[str] = pattern.findall(sentence.lower())
+    return {re.sub(r"막[혀혔힌]", "막히", word) for word in found}
 
 
 def _overlap(text: str, draft: str) -> float:
