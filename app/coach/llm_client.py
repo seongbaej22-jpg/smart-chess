@@ -70,8 +70,9 @@ class LlmConfig:
     response_timeout_s: float = 30.0
     # 서버가 없을 때 질문마다 연결을 기다리지 않도록 이 시간 동안은 바로 포기한다
     retry_after_s: float = 30.0
-    # False면 해설 문장은 규칙 코치가 바로 만들고, LLM은 알아듣기 어려운 말을 읽는 데만 쓴다
-    rewrite: bool = True
+    # 해설 문장은 규칙 코치가 바로 만들고, LLM은 알아듣기 어려운 말을 읽는 데만 쓴다(사용자 결정).
+    # True면 LLM이 문장도 다듬는다. 3B 모델로는 답마다 4~7초가 더 걸리고 문장은 나아지지 않았다.
+    rewrite: bool = False
 
     @classmethod
     def from_env(cls) -> LlmConfig:
@@ -80,7 +81,7 @@ class LlmConfig:
             base_url=os.environ.get("LLM_BASE_URL") or DEFAULT_BASE_URL,
             model=os.environ.get("LLM_MODEL") or DEFAULT_MODEL,
             mode="mock" if mode == "mock" else "auto",
-            rewrite=os.environ.get("LLM_REWRITE", "on").strip().lower() not in ("off", "0", "false"),
+            rewrite=os.environ.get("LLM_REWRITE", "off").strip().lower() in ("on", "1", "true"),
         )
 
 

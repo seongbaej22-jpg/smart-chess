@@ -581,7 +581,7 @@ def replying(speaks: list[str], prompts: list[str]) -> LlmClient:
         content = as_slots(speaks)
         return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
 
-    return LlmClient(LlmConfig(), transport=httpx.MockTransport(answer))
+    return LlmClient(LlmConfig(rewrite=True), transport=httpx.MockTransport(answer))
 
 
 async def test_llm_sees_only_the_asked_layer() -> None:
