@@ -14,7 +14,7 @@
 - 시뮬레이터 실행: `& $HOME\venvs\smart-chess\Scripts\python -m uvicorn app.main:app` 후 http://127.0.0.1:8000
   - 처음 한 번은 `python -m pip install -e ".[dev]"`로 fastapi, uvicorn, httpx를 설치
   - Windows에서 `--reload`를 붙이면 Stockfish를 실행할 수 없음(uvicorn이 SelectorEventLoop를 씀)
-- 코치 환경변수: `LLM_BASE_URL`(기본 `http://localhost:11434/v1`), `LLM_MODEL`(기본 `qwen2.5:3b`), `LLM_MODE=mock`(LLM 없이 규칙 코치만 사용), `HW_TIME_SCALE`(가상 로봇 속도, 기본 0.5)
+- 코치 환경변수: `LLM_BASE_URL`(기본 `http://localhost:11434/v1`), `LLM_MODEL`(기본 `qwen2.5:3b`), `LLM_MODE=mock`(LLM 없이 규칙 코치만 사용), `LLM_REWRITE=on`(LLM이 해설 문장도 다듬음. 기본은 꺼짐), `HW_TIME_SCALE`(가상 로봇 속도, 기본 0.5)
 - 라이선스: 대학 캡스톤 프로젝트 용도 (python-chess, Stockfish GPL-3.0 사용 무방)
 
 ## 3. 절대 지켜야 할 아키텍처 원칙
@@ -27,8 +27,10 @@
 - [완료] 1단계: `schemas.py`, `fsm.py`, `event_bus.py`, `base.py`, `mock_hw.py`, `motion_planner.py`, `sync_runner.py` (pytest 69개 + mypy --strict 통과)
 - [완료] 2단계: `stockfish_engine.py`, `fact_extractor.py`
 - [완료] 3단계: `app/coach/`(라우터, Beat 해설, 환각 검사), `session_manager.py`(중첩 탐색, RFID 고장 복구), `app/main.py` + `web/index.html`(2D 웹 시뮬레이터)
-- [완료] 형세 설명 3레이어: 진단(0) → 측정(1, 수치와 다색 LED) → 가치(2, 비유와 오해 풀이) → 결과(3, 수순 시연). "왜?"라고 되물으면 다음 레이어로 내려감
-  - 근거: `app/analyzer/evidence.py`(`EvidenceItem`, `PositionDiagnosis`), 경계값 0.4/1.2/2.5는 `severity.py`, 개념 카드 24개는 `app/coach/concept_cards.py`
+- [완료] 형세 설명 3레이어: 진단(0) → 측정(1, 수치와 다색 LED) → 가치(2, 판에서 일어나는 원리와 오해 풀이) → 결과(3, 수순 시연). "왜?"라고 되물으면 다음 레이어로 내려감
+  - 근거: `app/analyzer/evidence.py`(`EvidenceItem`, `PositionDiagnosis`), 경계값 0.4/1.2/2.5는 `severity.py`, 개념 카드 25개는 `app/coach/concept_cards.py`
+  - 증명: 근거마다 5대 축(+전개)과 `target_pressure`(타깃, 공격, 수비, 차단)를 남김. 탐지기 4종은 `pressure.py`, 기물 활동성은 `activity.py`, 타깃 선정과 LED 색은 `proof.py`, 문장은 `app/coach/pressure_lines.py`
+  - LED 색: 타깃 빨강, 겨누는 기물 주황, 앞에서 누르는 칸 초록, 수비에 묶인 기물 파랑, 막는 기물 노랑
   - 개념을 추가할 때: `ConceptId`와 카드를 함께 넣고, 문장은 빈칸을 채운 뒤에도 15~35자(테스트가 확인)
 - [완료] 병렬 트랙: `motion_optimizer.py`, `physics_profile.py` CoreXY 경로 최적화와 리플레이 뷰어 (아직 `motion_planner.py`에 연결하지 않음)
 - [예정] 4단계: 음성(`whisper.cpp` + 1.5초 소프트 커밋), 로컬 TTS, Lichess/Chess.com 플러그인

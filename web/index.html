@@ -24,6 +24,8 @@
     --to: #37c98b;
     --threat: #ff5b4d;
     --warn: #f0a83a;
+    --attack: #ff8a1f;
+    --block: #ffe24a;
     --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, "D2Coding", monospace;
   }
   * { box-sizing: border-box; }
@@ -106,8 +108,9 @@
   .cell.threat { --led: var(--threat); }
   .cell.warned { --led: var(--warn); }
   .cell.red { --led: var(--threat); }
+  .cell.orange { --led: var(--attack); }
   .cell.blue { --led: var(--from); }
-  .cell.yellow { --led: var(--warn); }
+  .cell.yellow { --led: var(--block); }
   .cell.green { --led: var(--to); }
   /* 길로 이어지는 칸은 근거가 되는 칸보다 약하게 켠다. */
   .cell.led.green::after { background: radial-gradient(circle, var(--led) 14%, transparent 40%); box-shadow: none; }
@@ -344,11 +347,17 @@ const PHRASES = {
 };
 const LEGENDS = {
   move: [["--from", "출발"], ["--to", "도착·추천"], ["--threat", "위협"], ["--warn", "문제 칸"]],
-  evidence: [["--threat", "유리한 쪽 기물·칸"], ["--from", "약점"], ["--warn", "막는 기물"], ["--to", "길·갈 수 있는 칸"]],
+  evidence: [["--threat", "타깃·약한 칸"], ["--attack", "겨누는 기물"], ["--to", "앞에서 누르는 칸"], ["--from", "수비에 묶인 기물"], ["--block", "막는 기물"]],
 };
 const SEVERITY = { equal: "비슷함", slight: "조금 유리", clear: "확실히 유리", winning: "크게 앞섬" };
+const AXES = {
+  king_safety: "킹 안전도", material: "기물 점수·전력", piece_activity: "기물 활동성",
+  pawn_structure: "폰 구조", space_center: "공간·중앙", development_initiative: "전개·주도권",
+};
+const PIECES_KO = { pawn: "폰", knight: "나이트", bishop: "비숍", rook: "룩", queen: "퀸", king: "킹" };
+const LINES = { file: "세로줄", rank: "가로줄", diagonal: "대각선", knight: "뛰기", pawn: "폰 공격" };
 const DIAGNOSES = { equal: "호각", evidence: "근거 있음", dynamic_line_only: "수순으로만 기움" };
-const LED_KINDS = ["from", "to", "threat", "warned", "red", "blue", "yellow", "green"];
+const LED_KINDS = ["from", "to", "threat", "warned", "red", "orange", "blue", "yellow", "green"];
 
 let socket = null;
 let state = null;
@@ -524,9 +533,7 @@ function showBeatLeds(beat) {
   evidenceLit = Boolean(highlight?.groups);
   if (highlight || beat.board_action) showLegend(evidenceLit ? "evidence" : "move");
   if (evidenceLit) {
-    // 길을 먼저 켜서, 같은 칸이 겹치면 근거가 되는 색이 남게 한다.
-    const groups = [...highlight.groups].sort((a, b) => (b.role === "path") - (a.role === "path"));
-    for (const group of groups) group.squares.forEach((square) => light(square, group.color));
+    for (const group of highlight.groups) group.squares.forEach((square) => light(square, group.color));
   } else if (highlight) {
     const kind = { threat: "threat", bad: "warned", good: "to", info: "from" }[highlight.tone];
     highlight.squares.forEach((square) => light(square, kind));
@@ -855,11 +862,21 @@ function showEvidence(event) {
     );
   }
   if (id) summary.push(add("근거", concepts[id] ?? id));
+  if (evidence) {
+    const { target_squares, attackers, defenders, blockers } = evidence.target_pressure;
+    const list = (label, items) => items.length && summary.push(add(label, items.join(", ")));
+    const named = ({ square, piece }) => `${square} ${PIECES_KO[piece]}`;
+    summary.push(add("축", AXES[evidence.axis] ?? evidence.axis));
+    list("타깃", target_squares);
+    list("공격", attackers.map((a) => `${named(a)}(${LINES[a.line_type]})`));
+    list("묶인 수비", defenders.filter((d) => d.is_tied_down).map(named));
+    list("차단", blockers.map(named));
+  }
   $("facts-summary").replaceChildren(...summary);
   const shown = { current_layer: event.current_layer, active_concept_id: id };
   if (evidence) {
-    const { layer1_evidence, layer3_plan, priority_score, side } = evidence;
-    Object.assign(shown, { side, priority_score, layer1_evidence, layer3_plan });
+    const { axis, target_pressure, layer1_evidence, layer3_plan, priority_score, side } = evidence;
+    Object.assign(shown, { axis, side, priority_score, target_pressure, layer1_evidence, layer3_plan });
   }
   if (diagnosis && event.symbol) shown.diagnosis = diagnosis;
   showJson("facts", shown);

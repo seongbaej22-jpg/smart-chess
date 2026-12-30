@@ -53,8 +53,12 @@ _MID_SENTENCE_END = re.compile(r"[.!?。]\s*\S")
 # 초안에 없으면 새로운 주장이 되는 낱말
 _CLAIMS = re.compile(
     r"유리|불리|앞서|뒤처|열린|열려|막(?=[고아는은지])|막[혀혔힌히]|고립|통과|겹|전초|묶|핀|포크|스큐어|승격|메이트|체크|캐슬링|"
-    r"공간|중앙|전개|활약|부진|안전|위험|불안|희생|교환|약점|보호|지켜|노리|노려|공격|잡"
+    r"공간|중앙|전개|활약|부진|안전|위험|불안|희생|교환|약점|보호|지켜|노리|노려|공격|잡|"
+    r"겨[누눠]|압박|침투|뚫"
 )
+# 유불리의 정도. 빠지거나 바뀌면 다른 진단이 된다
+_DEGREE = re.compile(r"조금|약간|살짝|확실히|크게|훨씬|많이|비슷")
+_POLITE_END = re.compile(r"요[.!?~]*$")
 _NEGATIVE = re.compile(r"못|않|없|아니|(?<![가-힣])안\s")
 _MIN_OVERLAP = 0.5
 _NUMBER = re.compile(r"(?<![a-hA-H\d])\d+")
@@ -78,6 +82,8 @@ def unfaithful(text: str, draft: str) -> list[str]:
         found += [f"초안에 없는 {name} {word}" for word in sorted(extra)]
     lost = set(_SQUARE.findall(draft)) - set(_SQUARE.findall(text.lower()))
     found += [f"빠진 칸 {square}" for square in sorted(lost)]
+    if set(_DEGREE.findall(text)) != set(_DEGREE.findall(draft)):
+        found.append("초안과 정도가 다름")
     if bool(_NEGATIVE.search(text)) != bool(_NEGATIVE.search(draft)):
         found.append("초안과 긍정·부정이 다름")
     if _overlap(text, draft) < _MIN_OVERLAP:
@@ -88,7 +94,7 @@ def unfaithful(text: str, draft: str) -> list[str]:
 def _words(pattern: re.Pattern[str], sentence: str) -> set[str]:
     """찾은 낱말들. '막혀'와 '막혔'은 같은 말이지만 '막다'와 '막히다'는 다른 말로 본다."""
     found: list[str] = pattern.findall(sentence.lower())
-    return {re.sub(r"막[혀혔힌]", "막히", word) for word in found}
+    return {re.sub(r"막[혀혔힌]", "막히", word).replace("겨눠", "겨누") for word in found}
 
 
 def _overlap(text: str, draft: str) -> float:
@@ -110,6 +116,8 @@ def _malformed(text: str) -> list[str]:
         found.append("한 문장이 아님")
     if _FOREIGN.search(text) or not _HANGUL.search(text):
         found.append("한국어가 아닌 글자")
+    if not _POLITE_END.search(text):
+        found.append("해요체가 아님")
     return found
 
 

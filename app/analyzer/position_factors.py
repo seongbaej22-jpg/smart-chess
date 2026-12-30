@@ -11,7 +11,19 @@ from enum import StrEnum
 
 import chess
 
+from app.analyzer.activity import activity_of, army_activity, escape_squares
 from app.analyzer.fact_extractor import PIECE_VALUES, describe_position, find_pins
+from app.analyzer.pressure import (
+    HEAVY,
+    KingZone,
+    attackers_of,
+    cross_fires,
+    invasion,
+    is_hole,
+    king_zone,
+    weak_squares,
+    winnable,
+)
 from app.core.schemas import CastlingStatus, PieceKind, PieceRef, Schema, Side, Square
 
 MINORS = (chess.KNIGHT, chess.BISHOP)
@@ -29,7 +41,7 @@ class FactorKind(StrEnum):
     # 판의 모양에서 나오는 요소
     MATERIAL = "material"
     KING_FILE = "king_file"  # 킹 쪽 열린 파일에 상대 룩이나 퀸이 있음
-    KING_ATTACK = "king_attack"  # 킹 주변을 상대 기물 여럿이 노림
+    KING_ATTACK = "king_attack"  # 킹과 옆 8칸을 상대 기물 둘 이상이 함께 겨눔
     KING_CENTER = "king_center"  # 캐슬링하지 못한 킹이 가운데에 있음
     PASSED_PAWN = "passed_pawn"
     ISOLATED_PAWN = "isolated_pawn"
@@ -39,8 +51,10 @@ class FactorKind(StrEnum):
     BAD_BISHOP = "bad_bishop"
     PASSIVE_PIECE = "passive_piece"  # 갈 수 있는 칸이 거의 없음
     BISHOP_PAIR = "bishop_pair"
-    ROOK_FILE = "rook_file"
-    ROOK_SEVENTH = "rook_seventh"
+    ROOK_FILE = "rook_file"  # 룩이나 퀸이 열린 파일에서 타깃을 겨눔
+    ROOK_SEVENTH = "rook_seventh"  # 룩이 6~7번째 줄까지 들어가 타깃을 겨눔
+    WEAK_SQUARE = "weak_square"  # 상대 폰이 못 지키는 칸에 화력이 겹침. key_square가 그 칸이다
+    CROSS_FIRE = "cross_fire"  # 기물 하나를 상대 기물 둘 이상이 다른 선으로 함께 겨눔
     PIN = "pin"
     DEVELOPMENT = "development"
     CENTER_SPACE = "center_space"
@@ -64,7 +78,7 @@ class PieceTrait(StrEnum):
     PINS = "pins"  # refs: 묶인 기물, 그 뒤의 기물
     AIMS_AT_KING = "aims_at_king"  # refs: 상대 킹, squares: 킹 옆에서 노리는 칸
     OPEN_LINE = "open_line"  # 자기 폰이 없는 파일에 선 룩
-    ROAMS = "roams"  # amount: 안전하게 갈 수 있는 칸 수
+    FORWARD = "forward"  # amount: 앞에서 안전하게 누르는 칸 수, squares: 그 칸
     CENTRAL = "central"  # squares: 지켜보는 중앙 칸
     ATTACKS = "attacks"  # refs: 노리는 상대 기물(킹 제외)
     AT_HOME = "at_home"  # 아직 시작 칸에 있음
@@ -120,6 +134,8 @@ def position_factors(board: chess.Board) -> tuple[Factor, ...]:
         found += _pawns(board, color)
         found += _minor_pieces(board, color)
         found += _rooks(board, color)
+        found += _weak_squares(board, color)
+        found += _cross_fires(board, color)
     found += _development(board)
     found += _center_space(board)
     return tuple(sorted(found, key=lambda f: (-f.weight_cp, f.kind, _place(f))))
@@ -213,22 +229,19 @@ def _king(board: chess.Board, color: chess.Color) -> list[Factor]:
     found.sort(key=lambda f: -f.weight_cp)
     del found[1:]  # 같은 이야기를 파일마다 되풀이하지 않는다
 
-    zone = chess.SquareSet(chess.BB_KING_ATTACKS[king])
-    attackers = [
-        s
-        for s in chess.SquareSet(board.occupied_co[not color])
-        if board.piece_type_at(s) not in (chess.PAWN, chess.KING) and board.attacks(s) & zone
-    ]
-    if len(attackers) >= 3:
+    zone = king_zone(board, color)
+    assert zone is not None
+    if len(zone.attackers) >= 2:
         found.append(
             Factor(
                 kind=FactorKind.KING_ATTACK,
                 side=side_of(color),
                 good=False,
                 pieces=(king_ref,),
-                others=tuple(piece_ref(board, s) for s in attackers),
-                amount=len(attackers),  # 킹 주변을 노리는 기물 수
-                weight_cp=25 * (len(attackers) - 1),
+                others=tuple(piece_ref(board, s) for s in zone.attackers),
+                key_square=chess.square_name((*zone.overlaps, *zone.hits)[0]),
+                amount=len(zone.attackers),  # 킹 존을 겨누는 기물 수
+                weight_cp=_convergence_weight(board, zone, color),
             )
         )
     central = king_file in (3, 4) and castling is CastlingStatus.LOST
@@ -240,6 +253,7 @@ def _king(board: chess.Board, color: chess.Color) -> list[Factor]:
                 side=side_of(color),
                 good=False,
                 pieces=(king_ref,),
+                others=tuple(piece_ref(board, s) for s in zone.attackers),
                 weight_cp=35,
             )
         )
@@ -255,6 +269,16 @@ def _king(board: chess.Board, color: chess.Color) -> list[Factor]:
             )
         )
     return found
+
+
+def _convergence_weight(board: chess.Board, zone: KingZone, color: chess.Color) -> int:
+    """킹 존에 모인 기물 수로 정하고, 둘 이상이 겹친 칸의 수비가 모자라면 더한다."""
+    weight = 25 * (len(zone.attackers) - 1)
+    if zone.overlaps:
+        spot = zone.overlaps[0]
+        guards = [s for s in attackers_of(board, spot, color) if s != zone.king]
+        weight += 10 if len(guards) >= len(attackers_of(board, spot, not color)) else 20
+    return weight
 
 
 def _back_rank_entries(board: chess.Board, color: chess.Color) -> list[chess.Square]:
@@ -388,39 +412,6 @@ def safe_squares(board: chess.Board, square: chess.Square) -> chess.SquareSet:
     )
 
 
-def piece_moves(board: chess.Board, square: chess.Square) -> chess.SquareSet:
-    """square의 기물이 갈 수 있는 칸. 자기 차례라고 보고, 핀에 묶였으면 그 줄만 센다."""
-    color = board.color_at(square)
-    if color is None:
-        return chess.SquareSet()
-    return board.attacks(square) & ~board.occupied_co[color] & board.pin(color, square)
-
-
-def escape_squares(board: chess.Board, square: chess.Square) -> chess.SquareSet:
-    """square의 기물이 옮겨 가도 손해 보지 않는 칸."""
-    piece = board.piece_at(square)
-    if piece is None:
-        return chess.SquareSet()
-    value, safe = PIECE_VALUES[piece.piece_type], chess.SquareSet()
-    for target in piece_moves(board, square):
-        victim = board.piece_type_at(target)
-        if victim is not None and PIECE_VALUES[victim] >= value:
-            safe.add(target)
-            continue
-        after = board.copy(stack=False)
-        after.remove_piece_at(square)
-        after.set_piece_at(target, piece)
-        hunters = after.attackers(not piece.color, target)
-        cheap = any(
-            PIECE_VALUES[kind] < value
-            for s in hunters
-            if (kind := after.piece_type_at(s)) is not None and kind != chess.KING
-        )
-        if not hunters or (not cheap and after.attackers(piece.color, target)):
-            safe.add(target)
-    return safe
-
-
 def _is_trapped(board: chess.Board, square: chess.Square, color: chess.Color) -> bool:
     """공격받는데 갈 곳이 없는 기물. 핀으로 묶인 기물은 갇힌 것이 아니라 핀으로 다룬다."""
     return (
@@ -448,6 +439,7 @@ def _minor_pieces(board: chess.Board, color: chess.Color) -> list[Factor]:
                 and 3 <= _rank(square, color) <= 5
                 and board.attackers(color, square) & pawns
                 and not chased
+                and is_hole(board, square, color)
             ):
                 found.append(
                     Factor(
@@ -530,32 +522,88 @@ def _is_fixed(board: chess.Board, pawn: chess.Square, color: chess.Color) -> boo
     return board.piece_type_at(pawn + (8 if color == chess.WHITE else -8)) == chess.PAWN
 
 
-# --- 룩 ------------------------------------------------------------------------
+# --- 타깃에 겹친 화력 --------------------------------------------------------------
 
 
 def _rooks(board: chess.Board, color: chess.Color) -> list[Factor]:
-    side = side_of(color)
+    """열린 파일이나 6~7번째 줄의 룩과 퀸. 실제로 겨누는 것이 없으면 근거로 삼지 않는다."""
     found: list[Factor] = []
-    enemy_king = board.king(not color)
-    for square in board.pieces(chess.ROOK, color):
-        ref, file = piece_ref(board, square), chess.BB_FILES[chess.square_file(square)]
-        behind = enemy_king is not None and _rank(enemy_king, color) == 7
-        targets = board.pieces(chess.PAWN, not color) & chess.BB_RANKS[chess.square_rank(square)]
-        if _rank(square, color) == 6 and (behind or targets):
-            found.append(
-                Factor(kind=FactorKind.ROOK_SEVENTH, side=side, good=True, pieces=(ref,), weight_cp=35)
+    for square in _ordered((s for kind in HEAVY for s in board.pieces(kind, color)), color):
+        view, rank = invasion(board, square), _rank(square, color)
+        rook = board.piece_type_at(square) == chess.ROOK
+        inside = rook and rank in (5, 6)
+        rivals = board.rooks & board.occupied_co[not color] & chess.BB_FILES[chess.square_file(square)]
+        if not view.targets or not (inside or (view.open_file and not rivals)):
+            continue
+        pressed = [
+            s
+            for s in view.prey[:2]
+            if len(attackers_of(board, s, color)) >= len(attackers_of(board, s, not color))
+        ]
+        weight = 8 * len(pressed) + (10 if view.castling else 0) + (6 if view.partners else 0)
+        if inside:
+            weight += 35 if rank == 6 else 30
+            weight += 5 if view.open_file else 0
+        else:
+            weight += (15 if rook else 5) + 5 * len(view.entries[:2])
+        found.append(
+            Factor(
+                kind=FactorKind.ROOK_SEVENTH if inside else FactorKind.ROOK_FILE,
+                side=side_of(color),
+                good=True,
+                pieces=(piece_ref(board, square),),
+                others=tuple(piece_ref(board, s) for s in view.prey[:2]),
+                file=chess.FILE_NAMES[chess.square_file(square)] if view.open_file else None,
+                amount=rank + 1,  # 자기 쪽에서 센 줄 번호
+                weight_cp=weight,
             )
-        elif not board.pawns & file and not chess.SquareSet(board.rooks & board.occupied_co[not color] & file):
-            found.append(
-                Factor(
-                    kind=FactorKind.ROOK_FILE,
-                    side=side,
-                    good=True,
-                    pieces=(ref,),
-                    file=ref.square[0],
-                    weight_cp=30,
-                )
+        )
+    return found
+
+
+def _weak_squares(board: chess.Board, color: chess.Color) -> list[Factor]:
+    """color의 화력이 겹친 구멍 가운데 가장 깊은 곳 하나."""
+    if is_endgame(board, color) and is_endgame(board, not color):
+        return []
+    found = weak_squares(board, color)
+    if not found:
+        return []
+    best = found[0]
+    weight = {3: 5, 4: 18, 5: 24}[_rank(best.square, color)]
+    weight += min(12, 4 * best.margin) + (6 if 2 <= chess.square_file(best.square) <= 5 else 0)
+    return [
+        Factor(
+            kind=FactorKind.WEAK_SQUARE,
+            side=side_of(color),
+            good=True,
+            pieces=tuple(piece_ref(board, s) for s in best.attackers),
+            key_square=chess.square_name(best.square),
+            amount=len(best.attackers),  # 겹쳐 겨누는 기물 수(폰 제외)
+            weight_cp=weight,
+        )
+    ]
+
+
+def _cross_fires(board: chess.Board, color: chess.Color) -> list[Factor]:
+    """color의 기물 가운데 상대의 협공을 받는 것. 가장 급한 둘만 본다."""
+    found = []
+    for fire in cross_fires(board, not color)[:2]:
+        kind = board.piece_type_at(fire.target)
+        # 폰이 지키고 있으면 수가 더 많아도 먼저 잡을 수 없으니, 정말 잡을 수 있을 때만 더한다.
+        spare = 8 * fire.margin if winnable(board, fire.target, not color) else 0
+        weight = 20 + spare + (0 if kind == chess.PAWN else 8)
+        weight += 10 if any(board.piece_type_at(s) != chess.PAWN for s in fire.tied) else 0
+        found.append(
+            Factor(
+                kind=FactorKind.CROSS_FIRE,
+                side=side_of(color),
+                good=False,
+                pieces=(piece_ref(board, fire.target),),
+                others=tuple(piece_ref(board, s) for s in fire.attackers),
+                amount=len(fire.attackers),
+                weight_cp=min(60, weight),
             )
+        )
     return found
 
 
@@ -569,6 +617,9 @@ def piece_note(board: chess.Board, square: chess.Square, good: bool) -> PieceNot
         return None
     room = len(safe_squares(board, square))
     name = chess.square_name(square)
+    prey = _ordered(
+        board.attacks(square) & board.occupied_co[not piece.color] & ~board.kings, piece.color
+    )
     if good:
         for pin in find_pins(board):
             if pin.pinner.square == name:
@@ -585,17 +636,19 @@ def piece_note(board: chess.Board, square: chess.Square, good: bool) -> PieceNot
         file = chess.BB_FILES[chess.square_file(square)]
         if piece.piece_type == chess.ROOK and not board.pieces(chess.PAWN, piece.color) & file:
             return PieceNote(trait=PieceTrait.OPEN_LINE)
-        if room >= {chess.KNIGHT: 6, chess.BISHOP: 7, chess.ROOK: 8, chess.QUEEN: 10}[piece.piece_type]:
-            return PieceNote(trait=PieceTrait.ROAMS, amount=room)
+        if prey:
+            # 지키는 기물이 적은 것을 먼저 말한다
+            prey.sort(key=lambda s: len(attackers_of(board, s, not piece.color)))
+            refs = tuple(piece_ref(board, s) for s in prey)
+            return PieceNote(trait=PieceTrait.ATTACKS, refs=refs)
+        forward = activity_of(board, square).forward
+        if len(forward) >= 2:
+            return PieceNote(trait=PieceTrait.FORWARD, squares=forward, amount=len(forward))
         central = [s for s in _ordered(_CENTER, piece.color) if s in board.attacks(square) or s == square]
         if piece.piece_type in MINORS and len(central) >= 2:
             return PieceNote(
                 trait=PieceTrait.CENTRAL, squares=tuple(chess.square_name(s) for s in central)
             )
-        targets = board.attacks(square) & board.occupied_co[not piece.color] & ~board.kings
-        if targets:
-            refs = tuple(piece_ref(board, s) for s in _ordered(targets, piece.color))
-            return PieceNote(trait=PieceTrait.ATTACKS, refs=refs)
         return None
     if is_undeveloped(board, square):
         return PieceNote(trait=PieceTrait.AT_HOME)
@@ -686,18 +739,19 @@ def _center_space(board: chess.Board) -> list[Factor]:
 
 
 def _mobility(board: chess.Board) -> list[Factor]:
+    """기물 하나가 아니라 전체가 얼마나 앞에서 일하는지 견준다."""
     if board.is_check():
-        return []  # 체크를 받으면 둘 수 있는 수가 줄어 비교가 되지 않는다
-    gap = describe_position(board).mobility_diff
-    if abs(gap) < 8:
+        return []  # 체크를 받으면 먼저 피해야 해서 비교가 되지 않는다
+    gap = army_activity(board, chess.WHITE) - army_activity(board, chess.BLACK)
+    if abs(gap) < 2.5:
         return []
     return [
         Factor(
             kind=FactorKind.MOBILITY,
             side=side_of(gap > 0),
             good=True,
-            amount=abs(gap),  # 둘 수 있는 수의 차이
-            weight_cp=min(50, 2 * abs(gap)),
+            amount=round(abs(gap)),  # 평균보다 더 일하는 정도(표준편차)의 차이
+            weight_cp=min(50, round(8 * abs(gap))),
         )
     ]
 

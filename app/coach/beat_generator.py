@@ -2,7 +2,7 @@
 
 역할을 이렇게 나눈다.
 - 규칙 코치: Beat의 개수, 기물 이동, LED, 초안 문장. 엔진 수순에서 그대로 나온다.
-- LLM: 초안 문장을 질문에 맞게 다듬는다. 이동과 LED는 바꿀 수 없다.
+- LLM: LLM_REWRITE=on일 때만 초안 문장을 질문에 맞게 다듬는다. 이동과 LED는 바꿀 수 없다.
 - 검사기: LLM 문장이 팩트를 벗어나면 그 Beat만 초안으로 되돌린다.
 
 형세 설명(레이어 0~3)은 그 레이어의 카드 필드와 수치만 LLM에 보여 주고, 초안에 없는 칸, 기물,
@@ -55,7 +55,7 @@ _LAYER_TOOLS = (CoachTool.EXPLAIN_POSITION, CoachTool.EXPLAIN_LAYER)
 _LAYER_NAMES = {
     Layer.DIAGNOSIS: "진단(누가 얼마나 유리한지)",
     Layer.MEASURE: "측정(판에서 센 수치)",
-    Layer.VALUE: "가치(왜 중요한지, 비유와 원리)",
+    Layer.VALUE: "가치(왜 중요한지, 판에서 일어나는 일)",
     Layer.CONSEQUENCE: "결과(그대로 두면 벌어지는 일)",
 }
 _SUBJECT = re.compile(r"(백|흑)(?:이|은)\s")
@@ -171,7 +171,7 @@ def _layer_prompt(request: BeatRequest, speaks: list[str]) -> list[dict[str, str
                 lines.append(f"측정 기준: {card.layer1_measure.criterion}")
             case Layer.VALUE:
                 value = card.layer2_value
-                lines.append(f"비유: {value.analogy} 원리: {value.principle}")
+                lines.append(f"원리: {value.mechanism} {value.principle}")
                 lines.append(f"오해 풀이: {value.misconception}")
             case Layer.CONSEQUENCE:
                 lines.append(f"결과: {card.layer3_consequence.template}")

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 import chess
 
+from app.analyzer.activity import activity_of
 from app.analyzer.evidence import (
     ConceptId,
     DiagnosisKind,
@@ -20,7 +21,7 @@ from app.analyzer.evidence import (
     piece_evidence,
     static_evidence,
 )
-from app.analyzer.position_factors import FactorKind, piece_moves
+from app.analyzer.position_factors import FactorKind
 from app.coach.korean import other
 from app.coach.schemas import Actor, ExplanationContext, Layer, RouterDecision
 from app.core.schemas import Side
@@ -144,9 +145,15 @@ def _about_piece(
     if not squares:
         return None
     worth = {w.piece.square: w.delta_cp for w in found.worth}
-    square = min(squares, key=lambda s: len(piece_moves(board, s)))
+    square = min(squares, key=lambda s: _work(board, s))
     delta = worth.get(chess.square_name(square))
     return piece_evidence(board, square, delta > 0 if delta is not None else None)
+
+
+def _work(board: chess.Board, square: chess.Square) -> float:
+    if board.piece_type_at(square) in (chess.PAWN, chess.KING):
+        return 0.0
+    return activity_of(board, square).excess
 
 
 def _consequence(

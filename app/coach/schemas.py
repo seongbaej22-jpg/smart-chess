@@ -15,9 +15,9 @@ from app.analyzer.evidence import (
     DiagnosisKind,
     EvidenceItem,
     Layer3Plan,
-    LedGroup,
     PositionDiagnosis,
 )
+from app.analyzer.proof import LedGroup
 from app.analyzer.severity import Severity
 from app.core.schemas import (
     BeatScript,

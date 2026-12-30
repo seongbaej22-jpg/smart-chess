@@ -17,6 +17,7 @@ from typing import Literal
 
 import chess
 
+from app.analyzer.activity import activity_of
 from app.analyzer.position_factors import (
     Factor,
     FactorKind,
@@ -39,6 +40,8 @@ from app.core.schemas import (
 PROBE_DEPTH = 12
 NOTABLE_CP = 50  # 같은 급 기물의 평균과 이만큼 차이 나야 근거로 쓴다. 탐색 오차가 30 안팎이다
 MIN_REASON_CP = 15
+RIVAL_GAP = 0.5  # 굼뜬 기물이 상대의 같은 기물보다 표준편차로 이만큼은 뒤져야 한다
+CP_PER_SPREAD = 40  # 활동성이 평균보다 표준편차 하나만큼 높은 기물의 크기
 DECISIVE_CP = 800  # 승부가 이만큼 기울면 기물을 빼 보아도 점수가 제대로 움직이지 않는다
 
 _KING_KINDS = (FactorKind.KING_FILE, FactorKind.KING_ATTACK, FactorKind.KING_CENTER)
@@ -50,8 +53,15 @@ _PIECE_KINDS = (
     FactorKind.ROOK_SEVENTH,
     FactorKind.TRAPPED_PIECE,
 )
+# 겨누는 타깃이 판에서 확인된 요소. 엔진이 뚜렷이 반대로 볼 때만 버린다
+_AIMED = (FactorKind.ROOK_FILE, FactorKind.ROOK_SEVENTH)
 # 한쪽에 여러 개 있을 수 있어 양쪽을 상쇄하지 않는 요소
-_PER_PIECE = (FactorKind.STRONG_PIECE, FactorKind.WEAK_PIECE, FactorKind.PIN)
+_PER_PIECE = (
+    FactorKind.STRONG_PIECE,
+    FactorKind.WEAK_PIECE,
+    FactorKind.PIN,
+    FactorKind.CROSS_FIRE,
+)
 _BY_WORTH = (FactorKind.STRONG_PIECE, FactorKind.WEAK_PIECE)
 _GROUPS = ((chess.KNIGHT, chess.BISHOP), (chess.ROOK,), (chess.QUEEN,))
 
@@ -120,7 +130,7 @@ class EvaluationReasoner:
             if tactic is None:
                 # 기물이 잡히는 중이면 빼 본 점수에 그 득실이 섞여 기물의 활약과 구별되지 않는다.
                 worth = await self._piece_worth(board)
-                factors = _join_files(_apply_worth(board, factors, worth))
+                factors = _join_fires(_join_files(_apply_worth(board, factors, worth)))
                 factors = await self._measure_kings(board, factors)
         if tactic is not None and mate is None:
             # 같은 전술을 모양만 보고 찾아 둔 것이 있으면 수순으로 확인한 쪽을 남긴다.
@@ -209,7 +219,8 @@ def _apply_worth(
     """모양으로 찾은 요소를 엔진의 측정값과 맞춰 본다.
 
     엔진이 반대로 보는 요소는 버린다. 예를 들어 길이 막혀 보여도 실제로는 중요한 비숍이면
-    '나쁜 비숍'이라고 말하지 않는다. 모양으로 설명되지 않는 기물은 따로 근거로 올린다.
+    '나쁜 비숍'이라고 말하지 않는다. 모양으로 설명되지 않는 기물은 유효 활동성도 같은 쪽을
+    가리킬 때만 따로 근거로 올리고, 둘 가운데 작은 값을 크기로 삼는다.
     """
     delta = {w.piece.square: w.delta_cp for w in worth}
     kept: list[Factor] = []
@@ -217,8 +228,10 @@ def _apply_worth(
     for factor in factors:
         if factor.kind in _PIECE_KINDS and (square := factor.pieces[0].square) in delta:
             measured = delta[square] if factor.good else -delta[square]
-            if measured <= 0:
+            if measured <= (-NOTABLE_CP if factor.kind in _AIMED else 0):
                 continue
+            if factor.kind in _AIMED:
+                measured = max(measured, factor.weight_cp)
             factor = factor.model_copy(update={"engine_cp": measured})
             explained.add(square)
         elif factor.kind is FactorKind.PIN and (square := factor.others[0].square) in delta:
@@ -234,18 +247,33 @@ def _apply_worth(
         good = entry.delta_cp > 0
         if entry.piece.kind is PieceKind.QUEEN and not good:
             continue  # 퀸은 둘뿐이라 상대 퀸이 활약한다는 말과 같은 측정이다
+        origin = chess.parse_square(entry.piece.square)
+        work, rival = activity_of(board, origin).excess, _best_rival(board, origin)
+        if (work > 0) is not good:
+            continue
+        if rival is not None and (work <= rival if good else work > rival - RIVAL_GAP):
+            continue  # 상대의 같은 기물도 비슷하게 일하면 차이의 까닭이 아니다
+        size = min(abs(entry.delta_cp), round(CP_PER_SPREAD * abs(work)))
         kept.append(
             Factor(
                 kind=FactorKind.STRONG_PIECE if good else FactorKind.WEAK_PIECE,
                 side=entry.piece.side,
                 good=good,
                 pieces=(entry.piece,),
-                note=piece_note(board, chess.parse_square(entry.piece.square), good),
-                weight_cp=abs(entry.delta_cp),
-                engine_cp=abs(entry.delta_cp),
+                note=piece_note(board, origin, good),
+                weight_cp=size,
+                engine_cp=size,
             )
         )
     return kept
+
+
+def _best_rival(board: chess.Board, square: chess.Square) -> float | None:
+    """상대의 같은 종류 기물 가운데 가장 활발한 것."""
+    piece = board.piece_at(square)
+    assert piece is not None
+    rivals = board.pieces(piece.piece_type, not piece.color)
+    return max((activity_of(board, s).excess for s in rivals), default=None)
 
 
 def _join_files(factors: list[Factor]) -> list[Factor]:
@@ -268,6 +296,19 @@ def _join_files(factors: list[Factor]) -> list[Factor]:
                 factor = factor.model_copy(update={"engine_cp": rook.engine_cp})
         joined.append(factor)
     return joined
+
+
+def _join_fires(factors: list[Factor]) -> list[Factor]:
+    """협공에 가담한 기물의 활약은 따로 말하지 않고 협공 이야기에 합친다."""
+    strong = {f.pieces[0]: f for f in factors if f.kind is FactorKind.STRONG_PIECE}
+    joined: list[Factor] = []
+    for factor in factors:
+        if factor.kind is FactorKind.CROSS_FIRE:
+            sizes = [strong.pop(ref).size_cp for ref in factor.others if ref in strong]
+            if sizes and max(sizes) > factor.size_cp:
+                factor = factor.model_copy(update={"engine_cp": max(sizes)})
+        joined.append(factor)
+    return [f for f in joined if f.kind is not FactorKind.STRONG_PIECE or f.pieces[0] in strong]
 
 
 def _ranked(factors: Iterable[Factor], side: Side) -> tuple[Factor, ...]:
@@ -296,13 +337,22 @@ def _ranked(factors: Iterable[Factor], side: Side) -> tuple[Factor, ...]:
 
 
 def _same_story(first: Factor, later: Factor) -> bool:
-    """킹 쪽 파일을 잡은 룩을 말했다면, 그 룩의 자리나 핀은 같은 이야기다."""
+    """이미 말한 근거와 같은 기물, 같은 칸의 이야기인가."""
+    weak_pawns = (FactorKind.ISOLATED_PAWN, FactorKind.BACKWARD_PAWN, FactorKind.DOUBLED_PAWN)
+    kinds = {first.kind, later.kind}
+    if FactorKind.CROSS_FIRE in kinds and kinds & {*weak_pawns}:
+        return bool({p.square for p in first.pieces} & {p.square for p in later.pieces})
+    if kinds == {FactorKind.WEAK_SQUARE, FactorKind.OUTPOST}:
+        hole, post = (first, later) if first.kind is FactorKind.WEAK_SQUARE else (later, first)
+        return hole.key_square == post.pieces[0].square
+    if kinds == {FactorKind.KING_FILE, FactorKind.ROOK_SEVENTH}:
+        line, rook = (first, later) if first.kind is FactorKind.KING_FILE else (later, first)
+        return line.others[0] == rook.pieces[0]
     if first.kind is not FactorKind.KING_FILE:
         return False
+    # 킹 쪽 파일을 잡은 룩을 말했다면, 그 룩의 자리나 핀은 같은 이야기다.
     attacker = first.others[0]
-    if later.kind is FactorKind.ROOK_FILE:
-        return later.pieces[0] == attacker
-    return later.kind is FactorKind.PIN and later.pieces[0] == attacker
+    return later.kind in (FactorKind.ROOK_FILE, FactorKind.PIN) and later.pieces[0] == attacker
 
 
 # --- 엔진 수순에서 나오는 요소 ------------------------------------------------------

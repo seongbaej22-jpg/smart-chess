@@ -714,7 +714,7 @@ def llm_with(*answers: str) -> tuple[LlmClient, list[dict[str, Any]]]:
         content = remaining.pop(0) if len(remaining) > 1 else remaining[0]
         return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
 
-    return LlmClient(LlmConfig(), transport=httpx.MockTransport(respond)), requests
+    return LlmClient(LlmConfig(rewrite=True), transport=httpx.MockTransport(respond)), requests
 
 
 async def test_invalid_json_is_retried_exactly_once() -> None:
@@ -829,10 +829,13 @@ async def test_every_sentence_has_its_own_slot(blunder: BeatRequest) -> None:
     assert not any("이동 없음" in line for line in lines)
 
 
-async def test_rewriting_can_be_turned_off_without_losing_the_router(
+async def test_by_default_the_llm_only_reads_what_was_said(
     blunder: BeatRequest, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("LLM_REWRITE", "off")
+    monkeypatch.setenv("LLM_REWRITE", "on")
+    assert LlmConfig.from_env().rewrite
+    monkeypatch.delenv("LLM_REWRITE")
+    monkeypatch.delenv("LLM_MODE", raising=False)
     config = LlmConfig.from_env()
     assert (config.rewrite, config.mode) == (False, "auto")
     requests: list[httpx.Request] = []
