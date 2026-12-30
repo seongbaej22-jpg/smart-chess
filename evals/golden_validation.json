@@ -1,0 +1,395 @@
+{
+ "engine": "Stockfish 16",
+ "depths": [
+  18,
+  22
+ ],
+ "errors": [],
+ "white_eval_pawns": [
+  {
+   "id": "A01",
+   "severity": "slight",
+   "favored": "black",
+   "depth_18": -0.75,
+   "depth_22": -0.75
+  },
+  {
+   "id": "A02",
+   "severity": "slight",
+   "favored": "white",
+   "depth_18": 0.74,
+   "depth_22": 0.7
+  },
+  {
+   "id": "A03",
+   "severity": "winning",
+   "favored": "black",
+   "depth_18": -5.24,
+   "depth_22": -5.31
+  },
+  {
+   "id": "A04",
+   "severity": "clear",
+   "favored": "white",
+   "depth_18": 1.68,
+   "depth_22": 1.63
+  },
+  {
+   "id": "A05",
+   "severity": "slight",
+   "favored": "black",
+   "depth_18": -1.06,
+   "depth_22": -0.93
+  },
+  {
+   "id": "A06",
+   "severity": "slight",
+   "favored": "white",
+   "depth_18": 1.01,
+   "depth_22": 0.84
+  },
+  {
+   "id": "A07",
+   "severity": "slight",
+   "favored": "white",
+   "depth_18": 1.02,
+   "depth_22": 1.04
+  },
+  {
+   "id": "A08",
+   "severity": "clear",
+   "favored": "black",
+   "depth_18": -1.51,
+   "depth_22": -1.41
+  },
+  {
+   "id": "A09",
+   "severity": "clear",
+   "favored": "black",
+   "depth_18": -1.89,
+   "depth_22": -2.12
+  },
+  {
+   "id": "A10",
+   "severity": "clear",
+   "favored": "white",
+   "depth_18": 1.77,
+   "depth_22": 2.03
+  },
+  {
+   "id": "A11",
+   "severity": "clear",
+   "favored": "white",
+   "depth_18": 1.62,
+   "depth_22": 1.45
+  },
+  {
+   "id": "A12",
+   "severity": "winning",
+   "favored": "black",
+   "depth_18": -6.63,
+   "depth_22": -6.64
+  },
+  {
+   "id": "A13",
+   "severity": "winning",
+   "favored": "black",
+   "depth_18": -2.87,
+   "depth_22": -2.89
+  },
+  {
+   "id": "A14",
+   "severity": "winning",
+   "favored": "white",
+   "depth_18": "M2",
+   "depth_22": "M2"
+  },
+  {
+   "id": "A15",
+   "severity": "winning",
+   "favored": "white",
+   "depth_18": 6.01,
+   "depth_22": 5.6
+  },
+  {
+   "id": "A16",
+   "severity": "slight",
+   "favored": "black",
+   "depth_18": -0.74,
+   "depth_22": -0.83
+  },
+  {
+   "id": "A17",
+   "severity": "clear",
+   "favored": "white",
+   "depth_18": 1.88,
+   "depth_22": 1.86
+  },
+  {
+   "id": "A18",
+   "severity": "slight",
+   "favored": "white",
+   "depth_18": 0.58,
+   "depth_22": 0.67
+  },
+  {
+   "id": "A19",
+   "severity": "slight",
+   "favored": "black",
+   "depth_18": -1.1,
+   "depth_22": -0.92
+  },
+  {
+   "id": "A20",
+   "severity": "winning",
+   "favored": "black",
+   "depth_18": -3.62,
+   "depth_22": -3.63
+  },
+  {
+   "id": "B01",
+   "severity": "equal",
+   "favored": null,
+   "depth_18": 0.14,
+   "depth_22": 0.12
+  },
+  {
+   "id": "B02",
+   "severity": "equal",
+   "favored": null,
+   "depth_18": 0.0,
+   "depth_22": 0.0
+  },
+  {
+   "id": "B03",
+   "severity": "equal",
+   "favored": null,
+   "depth_18": 0.0,
+   "depth_22": 0.0
+  },
+  {
+   "id": "B04",
+   "severity": "equal",
+   "favored": null,
+   "depth_18": 0.12,
+   "depth_22": 0.13
+  },
+  {
+   "id": "B05",
+   "severity": "equal",
+   "favored": null,
+   "depth_18": 0.14,
+   "depth_22": 0.06
+  },
+  {
+   "id": "B06",
+   "severity": "equal",
+   "favored": null,
+   "depth_18": -0.18,
+   "depth_22": -0.15
+  },
+  {
+   "id": "B07",
+   "severity": "equal",
+   "favored": null,
+   "depth_18": 0.22,
+   "depth_22": 0.23
+  },
+  {
+   "id": "B08",
+   "severity": "equal",
+   "favored": null,
+   "depth_18": 0.1,
+   "depth_22": 0.08
+  },
+  {
+   "id": "B09",
+   "severity": "slight",
+   "favored": "white",
+   "depth_18": 0.92,
+   "depth_22": 0.74
+  },
+  {
+   "id": "B10",
+   "severity": "clear",
+   "favored": "white",
+   "depth_18": 1.68,
+   "depth_22": 1.87
+  },
+  {
+   "id": "B11",
+   "severity": "winning",
+   "favored": "white",
+   "depth_18": 4.61,
+   "depth_22": 4.77
+  },
+  {
+   "id": "B12",
+   "severity": "winning",
+   "favored": "white",
+   "depth_18": 6.16,
+   "depth_22": 6.37
+  },
+  {
+   "id": "B13",
+   "severity": "winning",
+   "favored": "black",
+   "depth_18": -5.75,
+   "depth_22": -5.9
+  },
+  {
+   "id": "B14",
+   "severity": "winning",
+   "favored": "white",
+   "depth_18": "M1",
+   "depth_22": "M1"
+  },
+  {
+   "id": "B15",
+   "severity": "winning",
+   "favored": "black",
+   "depth_18": -5.09,
+   "depth_22": -5.1
+  },
+  {
+   "id": "C1a",
+   "severity": "slight",
+   "favored": "white",
+   "depth_18": 0.9,
+   "depth_22": 0.94
+  },
+  {
+   "id": "C1b",
+   "severity": "slight",
+   "favored": "black",
+   "depth_18": -0.93,
+   "depth_22": -0.97
+  },
+  {
+   "id": "C2a",
+   "severity": "clear",
+   "favored": "black",
+   "depth_18": -1.7,
+   "depth_22": -1.85
+  },
+  {
+   "id": "C2b",
+   "severity": "clear",
+   "favored": "white",
+   "depth_18": 1.87,
+   "depth_22": 1.97
+  },
+  {
+   "id": "C3a",
+   "severity": "equal",
+   "favored": null,
+   "depth_18": 0.24,
+   "depth_22": 0.22
+  },
+  {
+   "id": "C3b",
+   "severity": "equal",
+   "favored": null,
+   "depth_18": -0.24,
+   "depth_22": -0.18
+  },
+  {
+   "id": "C4a",
+   "severity": "winning",
+   "favored": "white",
+   "depth_18": 5.94,
+   "depth_22": 6.06
+  },
+  {
+   "id": "C4b",
+   "severity": "winning",
+   "favored": "black",
+   "depth_18": -6.14,
+   "depth_22": -6.04
+  },
+  {
+   "id": "C5a",
+   "severity": "clear",
+   "favored": "black",
+   "depth_18": -1.64,
+   "depth_22": -1.57
+  },
+  {
+   "id": "C5b",
+   "severity": "clear",
+   "favored": "white",
+   "depth_18": 1.65,
+   "depth_22": 1.84
+  },
+  {
+   "id": "D01",
+   "severity": "slight",
+   "favored": "white",
+   "depth_18": 0.8,
+   "depth_22": 0.75
+  },
+  {
+   "id": "D02",
+   "severity": "clear",
+   "favored": "black",
+   "depth_18": -1.81,
+   "depth_22": -1.9
+  },
+  {
+   "id": "D03",
+   "severity": "clear",
+   "favored": "black",
+   "depth_18": -1.61,
+   "depth_22": -1.72
+  },
+  {
+   "id": "D04",
+   "severity": "slight",
+   "favored": "black",
+   "depth_18": -0.82,
+   "depth_22": -0.71
+  },
+  {
+   "id": "D05",
+   "severity": "clear",
+   "favored": "white",
+   "depth_18": 1.44,
+   "depth_22": 1.45
+  },
+  {
+   "id": "D06",
+   "severity": "clear",
+   "favored": "black",
+   "depth_18": -1.58,
+   "depth_22": -1.85
+  },
+  {
+   "id": "D07",
+   "severity": "clear",
+   "favored": "black",
+   "depth_18": -1.7,
+   "depth_22": -1.79
+  },
+  {
+   "id": "D08",
+   "severity": "winning",
+   "favored": "black",
+   "depth_18": -4.9,
+   "depth_22": -4.97
+  },
+  {
+   "id": "D09",
+   "severity": "slight",
+   "favored": "black",
+   "depth_18": -0.97,
+   "depth_22": -0.88
+  },
+  {
+   "id": "D10",
+   "severity": "clear",
+   "favored": "black",
+   "depth_18": -1.81,
+   "depth_22": -1.99
+  }
+ ]
+}

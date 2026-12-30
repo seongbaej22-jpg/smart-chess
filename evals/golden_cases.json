@@ -1,0 +1,3871 @@
+{
+ "version": 1,
+ "severity_boundaries_pawns": [
+  0.4,
+  1.2,
+  2.5
+ ],
+ "stable_zones_pawns": {
+  "equal": [
+   0,
+   0.3
+  ],
+  "slight": [
+   0.5,
+   1.1
+  ],
+  "clear": [
+   1.35,
+   2.3
+  ],
+  "winning": [
+   2.7,
+   null
+  ]
+ },
+ "concepts": {
+  "equal": "비슷한 형세",
+  "open_file": "킹 쪽 열린 파일",
+  "blocked_file": "막힌 열린 파일",
+  "king_safety": "킹 안전",
+  "king_center": "가운데에 남은 킹",
+  "castling": "캐슬링",
+  "bad_bishop": "나쁜 비숍",
+  "space": "공간",
+  "center": "중앙",
+  "outpost": "전초기지",
+  "isolated_pawn": "고립 폰",
+  "doubled_pawn": "겹폰",
+  "backward_pawn": "뒤처진 폰",
+  "passed_pawn": "통과 폰",
+  "pin": "핀",
+  "fork": "포크",
+  "back_rank": "백랭크",
+  "trapped_piece": "갇힌 기물",
+  "hanging_piece": "걸린 기물",
+  "material": "기물 이득",
+  "mate_threat": "메이트 위협",
+  "development": "전개",
+  "mobility": "기동성",
+  "piece_activity": "기물의 활약",
+  "bishop_pair": "비숍 두 개",
+  "rook_open_file": "열린 파일의 룩",
+  "rook_seventh": "7랭크의 룩",
+  "dynamic": "수순으로만 기운 국면"
+ },
+ "cases": [
+  {
+   "id": "A01",
+   "group": "A",
+   "title": "고립된 d4 폰",
+   "fen": "r2r2k1/pp2bppp/2n1p3/3q4/3P4/P3BN2/1P3PPP/R2QR1K1 b - - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "slight",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "isolated_pawn",
+    "mobility",
+    "piece_activity",
+    "center",
+    "space",
+    "rook_open_file",
+    "pin"
+   ],
+   "primary_concept_priority": [
+    "isolated_pawn"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "d4",
+     "d5"
+    ],
+    "any_files": [
+     "d"
+    ]
+   },
+   "facts": [
+    {
+     "fact": "isolated_pawns",
+     "side": "white",
+     "value": [
+      "d4"
+     ]
+    },
+    {
+     "fact": "doubled_files",
+     "side": "black",
+     "value": []
+    },
+    {
+     "fact": "castling",
+     "side": "white",
+     "value": "castled"
+    }
+   ],
+   "rationale": "기물 수는 같다. 백의 d4 폰은 옆 폰이 없고 흑 퀸이 바로 앞 d5를 차지해 움직이지 못한다. 흑 기물이 그 폰 하나를 겨눈다."
+  },
+  {
+   "id": "A02",
+   "group": "A",
+   "title": "겹치고 고립된 c폰",
+   "fen": "r4rk1/p1p2ppp/2p1b3/8/8/2N5/PPP2PPP/R4RK1 w - - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "slight",
+   "favored_side": "white",
+   "acceptable_concepts": [
+    "doubled_pawn",
+    "isolated_pawn"
+   ],
+   "primary_concept_priority": [
+    "doubled_pawn",
+    "isolated_pawn"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "c6",
+     "c7",
+     "a7"
+    ],
+    "any_files": [
+     "c"
+    ]
+   },
+   "facts": [
+    {
+     "fact": "doubled_files",
+     "side": "black",
+     "value": [
+      "c"
+     ]
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "black",
+     "value": [
+      "a7",
+      "c6",
+      "c7"
+     ]
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "white",
+     "value": []
+    }
+   ],
+   "rationale": "남은 기물과 폰 수가 같다. 흑의 c6, c7 폰은 겹친 데다 고립됐고 백의 폰 구조에는 흠이 없다."
+  },
+  {
+   "id": "A03",
+   "group": "A",
+   "title": "열린 e파일 옆에 남은 백 킹",
+   "fen": "1r2r1k1/1b2npp1/1p2qn2/p1p4p/P1Pp4/BQ1P1PP1/2PN2BP/R2K3R b - - 1 21",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "winning",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "king_safety",
+    "open_file",
+    "king_center",
+    "castling",
+    "mobility",
+    "piece_activity",
+    "rook_open_file",
+    "space",
+    "trapped_piece",
+    "dynamic",
+    "mate_threat"
+   ],
+   "primary_concept_priority": [
+    "king_safety",
+    "open_file",
+    "king_center"
+   ],
+   "forbidden_concepts": [
+    "doubled_pawn",
+    "isolated_pawn",
+    "backward_pawn"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "d1",
+     "e6",
+     "e8"
+    ],
+    "any_files": [
+     "e"
+    ]
+   },
+   "facts": [
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "e"
+     ]
+    },
+    {
+     "fact": "castling",
+     "side": "white",
+     "value": "lost"
+    },
+    {
+     "fact": "castling",
+     "side": "black",
+     "value": "castled"
+    },
+    {
+     "fact": "unblocked_king_files",
+     "side": "white",
+     "value": [
+      "e"
+     ]
+    }
+   ],
+   "rationale": "기물 수는 같지만 백 킹이 d1에 묶여 있고, 폰이 없는 e파일을 흑 퀸과 룩이 이미 차지했다. 백의 겹폰은 이 국면의 핵심이 아니다."
+  },
+  {
+   "id": "A04",
+   "group": "A",
+   "title": "기물을 다 꺼낸 쪽과 못 꺼낸 쪽",
+   "fen": "rnbqkbnr/1p2pppp/p7/2p5/2BP4/2N2N2/PP3PPP/R1BQ1RK1 b kq - 0 7",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "clear",
+   "favored_side": "white",
+   "acceptable_concepts": [
+    "development",
+    "piece_activity",
+    "mobility",
+    "king_center",
+    "castling",
+    "king_safety",
+    "center",
+    "space",
+    "dynamic"
+   ],
+   "primary_concept_priority": [
+    "development"
+   ],
+   "forbidden_concepts": [
+    "isolated_pawn",
+    "material"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "b8",
+     "c8",
+     "f8",
+     "g8",
+     "c4",
+     "c3",
+     "f3"
+    ],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "undeveloped",
+     "side": "black",
+     "value": [
+      "b8",
+      "c8",
+      "f8",
+      "g8"
+     ]
+    },
+    {
+     "fact": "undeveloped",
+     "side": "white",
+     "value": [
+      "c1"
+     ]
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "white",
+     "value": [
+      "d4"
+     ]
+    },
+    {
+     "fact": "castling",
+     "side": "white",
+     "value": "castled"
+    }
+   ],
+   "rationale": "백이 폰 하나를 덜 가졌지만 나이트 둘과 비숍이 나왔고 캐슬링도 마쳤다. 흑은 나온 기물이 하나도 없다. d4 고립 폰은 유불리의 이유가 아니다."
+  },
+  {
+   "id": "A05",
+   "group": "A",
+   "title": "자기 폰에 갇힌 비숍 (백)",
+   "fen": "r4rk1/pp1q2pp/2p5/3n1p2/3Pp3/4P3/PP1BQPPP/2R2RK1 b - - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "slight",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "bad_bishop",
+    "space",
+    "piece_activity",
+    "outpost",
+    "center",
+    "mobility"
+   ],
+   "primary_concept_priority": [
+    "bad_bishop",
+    "space"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "d2",
+     "e3",
+     "d4",
+     "d5"
+    ],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": []
+    },
+    {
+     "fact": "doubled_files",
+     "side": "white",
+     "value": []
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "기물 수가 같고 열린 파일도 없다. 백 비숍 d2는 자기 폰 d4, e3에 막혀 있는데, 흑 나이트는 d5에서 중앙을 차지했다."
+  },
+  {
+   "id": "A06",
+   "group": "A",
+   "title": "전진한 중앙 폰의 공간",
+   "fen": "r1bqkbnr/pp1n1ppp/2p1p3/3pP3/3P1P2/2N2N2/PPP3PP/R1BQKB1R b KQkq - 0 6",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "slight",
+   "favored_side": "white",
+   "acceptable_concepts": [
+    "space",
+    "center",
+    "bad_bishop",
+    "mobility",
+    "development",
+    "piece_activity"
+   ],
+   "primary_concept_priority": [
+    "space",
+    "center"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "d4",
+     "e5",
+     "f4",
+     "c8"
+    ],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": []
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "white",
+     "value": []
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "black",
+     "value": []
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "프렌치 구조. 백 폰이 d4, e5, f4까지 나가 흑 기물이 설 자리가 좁다. 흑의 c8 비숍은 e6 폰에 막혀 있다."
+  },
+  {
+   "id": "A07",
+   "group": "A",
+   "title": "d5 폰이 만든 공간 차이",
+   "fen": "r1bqr1k1/pp1n1pbp/2pp1np1/3Pp3/2P1P3/2N1BN2/PP2BPPP/R2Q1RK1 b - - 0 10",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "slight",
+   "favored_side": "white",
+   "acceptable_concepts": [
+    "space",
+    "center",
+    "mobility",
+    "piece_activity",
+    "bad_bishop",
+    "development",
+    "dynamic"
+   ],
+   "primary_concept_priority": [
+    "space",
+    "center"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "d5",
+     "c4",
+     "e4"
+    ],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": []
+    },
+    {
+     "fact": "doubled_files",
+     "side": "white",
+     "value": []
+    },
+    {
+     "fact": "doubled_files",
+     "side": "black",
+     "value": []
+    },
+    {
+     "fact": "castling",
+     "side": "black",
+     "value": "castled"
+    }
+   ],
+   "rationale": "킹스 인디언 구조. 백 폰 c4, d5, e4가 흑 진영을 눌러 흑 기물끼리 자리가 겹친다."
+  },
+  {
+   "id": "A08",
+   "group": "A",
+   "title": "쫓아낼 수 없는 나이트 (흑)",
+   "fen": "r2q1rk1/2p3pp/1p3p2/p3p3/3nP3/P2P1B2/1P3PPP/R2Q1RK1 b - - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "clear",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "outpost",
+    "backward_pawn",
+    "piece_activity",
+    "mobility",
+    "space",
+    "bad_bishop",
+    "center"
+   ],
+   "primary_concept_priority": [
+    "outpost",
+    "backward_pawn"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "d4",
+     "d3"
+    ],
+    "any_files": [
+     "d"
+    ]
+   },
+   "facts": [
+    {
+     "fact": "outposts",
+     "side": "black",
+     "value": [
+      "d4"
+     ]
+    },
+    {
+     "fact": "backward_pawns",
+     "side": "white",
+     "value": [
+      "d3"
+     ]
+    },
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": []
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "흑 나이트가 e5 폰의 보호를 받으며 d4에 있고, 백에는 그것을 쫓아낼 c폰이나 e폰이 없다. 백의 d3 폰은 뒤처져 있다."
+  },
+  {
+   "id": "A09",
+   "group": "A",
+   "title": "두 칸 남은 통과 폰 (흑)",
+   "fen": "3r2k1/p4ppp/1p3b2/8/8/1P1p4/P2N1PPP/3R2K1 b - - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "clear",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "passed_pawn",
+    "material",
+    "piece_activity",
+    "space",
+    "mobility"
+   ],
+   "primary_concept_priority": [
+    "passed_pawn"
+   ],
+   "forbidden_concepts": [
+    "isolated_pawn"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "d3",
+     "d2",
+     "d1"
+    ],
+    "any_files": [
+     "d"
+    ]
+   },
+   "facts": [
+    {
+     "fact": "passed_pawns",
+     "side": "black",
+     "value": [
+      "d3"
+     ]
+    },
+    {
+     "fact": "passed_pawns",
+     "side": "white",
+     "value": []
+    },
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "c",
+      "e"
+     ]
+    }
+   ],
+   "rationale": "흑의 d3 폰을 막을 백 폰이 없다. 두 칸이면 승격하므로 백 룩과 나이트가 앞을 지켜야 한다. d3 폰이 고립된 것은 약점이 아니다."
+  },
+  {
+   "id": "A10",
+   "group": "A",
+   "title": "폰 방패가 깨진 킹",
+   "fen": "r2q1rk1/pp3p1p/2p1bp2/3p4/3P4/2P2N2/PP3PPP/R2QR1K1 w - - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "clear",
+   "favored_side": "white",
+   "acceptable_concepts": [
+    "king_safety",
+    "doubled_pawn",
+    "isolated_pawn",
+    "open_file",
+    "dynamic"
+   ],
+   "primary_concept_priority": [
+    "king_safety"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "g8",
+     "f6",
+     "h7",
+     "f7"
+    ],
+    "any_files": [
+     "g"
+    ]
+   },
+   "facts": [
+    {
+     "fact": "doubled_files",
+     "side": "black",
+     "value": [
+      "f"
+     ]
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "black",
+     "value": [
+      "f6",
+      "f7",
+      "h7"
+     ]
+    },
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "e"
+     ]
+    },
+    {
+     "fact": "missing_shield",
+     "side": "black",
+     "value": 1
+    }
+   ],
+   "rationale": "흑의 g폰이 사라지고 f폰이 겹쳐 킹 앞이 비었다. 백은 Nh4로 f5를 노리며 곧바로 공격한다. 나머지 기물과 폰 수는 같다."
+  },
+  {
+   "id": "A11",
+   "group": "A",
+   "title": "킹 앞에 묶인 나이트",
+   "fen": "r3k3/pp2nppp/8/8/8/2N5/PP3PPP/4R1K1 w - - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "clear",
+   "favored_side": "white",
+   "acceptable_concepts": [
+    "pin",
+    "hanging_piece",
+    "open_file",
+    "king_safety",
+    "king_center",
+    "dynamic",
+    "material"
+   ],
+   "primary_concept_priority": [
+    "pin"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "e7",
+     "e1",
+     "e8"
+    ],
+    "any_files": [
+     "e"
+    ]
+   },
+   "facts": [
+    {
+     "fact": "absolute_pins",
+     "side": "black",
+     "value": [
+      "e7"
+     ]
+    },
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "c",
+      "d",
+      "e"
+     ]
+    },
+    {
+     "fact": "castling",
+     "side": "black",
+     "value": "lost"
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "e7 나이트는 e1 룩과 e8 킹 사이에 묶여 움직일 수 없다. Nd5로 한 번 더 노리면 잡힌다."
+  },
+  {
+   "id": "A12",
+   "group": "A",
+   "title": "킹과 룩을 함께 노리는 나이트 (흑)",
+   "fen": "3r2k1/ppp2ppp/8/8/3n4/8/PPP1BPPP/R3K3 b - - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "winning",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "fork",
+    "hanging_piece",
+    "material",
+    "dynamic"
+   ],
+   "primary_concept_priority": [
+    "fork"
+   ],
+   "forbidden_concepts": [
+    "isolated_pawn",
+    "doubled_pawn",
+    "backward_pawn"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "c2",
+     "e1",
+     "a1",
+     "d4"
+    ],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "fork_after",
+     "side": "black",
+     "value": {
+      "move": "d4c2",
+      "targets": [
+       "a1",
+       "e1"
+      ]
+     }
+    },
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "d",
+      "e"
+     ]
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "흑이 Nxc2+로 킹 e1과 룩 a1을 동시에 노려 룩을 얻는다."
+  },
+  {
+   "id": "A13",
+   "group": "A",
+   "title": "도망칠 칸이 없는 비숍",
+   "fen": "r1bqkbnr/5ppp/p2p4/1pp5/4P3/1B1Q4/PPP2PPP/RNB1K2R b KQkq - 0 9",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "winning",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "trapped_piece",
+    "hanging_piece",
+    "material",
+    "dynamic",
+    "fork"
+   ],
+   "primary_concept_priority": [
+    "trapped_piece"
+   ],
+   "forbidden_concepts": [
+    "development",
+    "backward_pawn",
+    "bishop_pair"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "b3",
+     "c4",
+     "c5",
+     "b5"
+    ],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "trapped_after",
+     "side": "white",
+     "value": {
+      "move": "c5c4",
+      "square": "b3"
+     }
+    },
+    {
+     "fact": "undeveloped",
+     "side": "white",
+     "value": [
+      "b1",
+      "c1"
+     ]
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "흑이 c4로 밀면 비숍 b3와 퀸 d3이 함께 걸리고 비숍은 달아날 칸이 없다. 노아의 방주 함정이다."
+  },
+  {
+   "id": "A14",
+   "group": "A",
+   "title": "맨 뒷줄의 킹",
+   "fen": "3rr1k1/1q3ppp/8/8/8/8/4QPPP/4R1K1 w - - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "winning",
+   "favored_side": "white",
+   "acceptable_concepts": [
+    "back_rank",
+    "mate_threat",
+    "king_safety",
+    "dynamic"
+   ],
+   "primary_concept_priority": [
+    "back_rank",
+    "mate_threat"
+   ],
+   "forbidden_concepts": [
+    "material",
+    "rook_open_file"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "e8",
+     "g8",
+     "e1",
+     "e2"
+    ],
+    "any_files": [
+     "e"
+    ]
+   },
+   "facts": [
+    {
+     "fact": "mate_in",
+     "side": "white",
+     "value": 2
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": -5
+    },
+    {
+     "fact": "back_rank_weak",
+     "side": "black",
+     "value": true
+    }
+   ],
+   "rationale": "백이 룩 하나를 덜 가졌지만 Qxe8+ Rxe8 Rxe8#로 두 수 메이트다. 기물 수로 흑이 낫다고 하면 틀린 답이다."
+  },
+  {
+   "id": "A15",
+   "group": "A",
+   "title": "공짜로 잡히는 비숍",
+   "fen": "4k2r/1pr3pp/p3bn2/2b5/P3n3/1Q2B3/5PPP/R4RK1 w k - 0 22",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "winning",
+   "favored_side": "white",
+   "acceptable_concepts": [
+    "hanging_piece",
+    "material",
+    "dynamic",
+    "king_safety",
+    "king_center"
+   ],
+   "primary_concept_priority": [
+    "hanging_piece",
+    "material"
+   ],
+   "forbidden_concepts": [
+    "isolated_pawn",
+    "bishop_pair",
+    "mobility"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "e6",
+     "b3"
+    ],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "hanging",
+     "side": "black",
+     "value": [
+      "e6"
+     ]
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "white",
+     "value": [
+      "a4"
+     ]
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "e6 비숍을 지키는 기물이 없어 Qxe6+로 체크하며 잡힌다. 흑의 비숍 두 개나 넓은 활동 범위는 위로가 되지 않는다."
+  },
+  {
+   "id": "A16",
+   "group": "A",
+   "title": "먼저 차지한 열린 파일 (흑)",
+   "fen": "2r2rk1/pp3ppp/4p3/3p4/3P4/4P3/PP3PPP/R4RK1 b - - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "slight",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "rook_open_file",
+    "open_file",
+    "rook_seventh",
+    "mobility",
+    "piece_activity",
+    "dynamic"
+   ],
+   "primary_concept_priority": [
+    "rook_open_file",
+    "open_file"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "c8"
+    ],
+    "any_files": [
+     "c"
+    ]
+   },
+   "facts": [
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "c"
+     ]
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "white",
+     "value": []
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "black",
+     "value": []
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "폰 구조와 기물이 똑같다. 다른 점은 흑 룩이 이미 하나뿐인 열린 파일 c에 있고 둘 차례라 c2로 들어간다는 것뿐이다."
+  },
+  {
+   "id": "A17",
+   "group": "A",
+   "title": "중앙을 내준 채 기물이 잠든 흑",
+   "fen": "rnbqkbnr/1ppp3p/p3ppp1/8/3PP3/2NB1N2/PPP2PPP/R1BQ1RK1 b kq - 0 6",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "clear",
+   "favored_side": "white",
+   "acceptable_concepts": [
+    "development",
+    "center",
+    "space",
+    "mobility",
+    "king_safety",
+    "castling",
+    "king_center",
+    "piece_activity"
+   ],
+   "primary_concept_priority": [
+    "development",
+    "center",
+    "space"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "d4",
+     "e4",
+     "b8",
+     "c8",
+     "f8",
+     "g8"
+    ],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "undeveloped",
+     "side": "black",
+     "value": [
+      "b8",
+      "c8",
+      "f8",
+      "g8"
+     ]
+    },
+    {
+     "fact": "undeveloped",
+     "side": "white",
+     "value": [
+      "c1"
+     ]
+    },
+    {
+     "fact": "castling",
+     "side": "white",
+     "value": "castled"
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "흑은 폰만 움직여 나온 기물이 없다. 백은 d4, e4 폰으로 중앙을 잡고 기물 셋을 꺼낸 뒤 캐슬링했다."
+  },
+  {
+   "id": "A18",
+   "group": "A",
+   "title": "열린 판의 비숍 두 개",
+   "fen": "r4rk1/pp3ppp/2n1pn2/8/8/1P2PP2/P1B2BPP/R4RK1 w - - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "slight",
+   "favored_side": "white",
+   "acceptable_concepts": [
+    "bishop_pair",
+    "piece_activity"
+   ],
+   "primary_concept_priority": [
+    "bishop_pair"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "c2",
+     "f2"
+    ],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "bishop_pair",
+     "side": "white",
+     "value": true
+    },
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "c",
+      "d"
+     ]
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "white",
+     "value": []
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "black",
+     "value": []
+    }
+   ],
+   "rationale": "기물 가치와 폰 구조가 같다. 폰이 적은 열린 판에서 백의 비숍 두 개가 흑의 나이트 두 개보다 멀리 본다."
+  },
+  {
+   "id": "A19",
+   "group": "A",
+   "title": "아직 시작 칸에 있는 백의 퀸 쪽",
+   "fen": "r1b2rk1/2q1bppp/p1np1n2/1pp1p3/P3P3/2PP1NPP/1P2QP2/RNB1KB1R b KQ - 0 12",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "slight",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "development",
+    "king_center",
+    "castling",
+    "mobility",
+    "space",
+    "center",
+    "piece_activity",
+    "king_safety"
+   ],
+   "primary_concept_priority": [
+    "development",
+    "king_center"
+   ],
+   "forbidden_concepts": [
+    "backward_pawn"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "b1",
+     "c1",
+     "f1",
+     "e1"
+    ],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "undeveloped",
+     "side": "white",
+     "value": [
+      "b1",
+      "c1",
+      "f1"
+     ]
+    },
+    {
+     "fact": "undeveloped",
+     "side": "black",
+     "value": [
+      "c8"
+     ]
+    },
+    {
+     "fact": "castling",
+     "side": "black",
+     "value": "castled"
+    },
+    {
+     "fact": "castling",
+     "side": "white",
+     "value": "can"
+    }
+   ],
+   "rationale": "백은 나이트 하나와 비숍 둘이 시작 칸에 있고 킹도 가운데에 있다. 흑은 캐슬링을 마치고 먼저 둔다."
+  },
+  {
+   "id": "A20",
+   "group": "A",
+   "title": "퀸 엔딩의 통과 폰 (흑)",
+   "fen": "6k1/p4ppp/1p2q3/8/1P6/3p4/P4PPP/2Q3K1 w - - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "winning",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "passed_pawn",
+    "material",
+    "piece_activity"
+   ],
+   "primary_concept_priority": [
+    "passed_pawn"
+   ],
+   "forbidden_concepts": [
+    "isolated_pawn"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "d3",
+     "d2",
+     "d1"
+    ],
+    "any_files": [
+     "d"
+    ]
+   },
+   "facts": [
+    {
+     "fact": "passed_pawns",
+     "side": "black",
+     "value": [
+      "d3"
+     ]
+    },
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "c",
+      "e"
+     ]
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "black",
+     "value": [
+      "d3"
+     ]
+    }
+   ],
+   "rationale": "퀸 엔딩에서 두 칸 남은 통과 폰은 폰 수보다 훨씬 값지다. 백 퀸이 승격을 막느라 묶인다."
+  },
+  {
+   "id": "B01",
+   "group": "B",
+   "subgroup": "B-1",
+   "title": "완전히 대칭인 교환 프렌치",
+   "fen": "r1bq1rk1/ppp2ppp/2nb1n2/3p4/3P4/2NB1N2/PPP2PPP/R1BQ1RK1 w - - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "equal",
+   "favored_side": null,
+   "acceptable_concepts": [
+    "equal"
+   ],
+   "primary_concept_priority": [
+    "equal"
+   ],
+   "forbidden_concepts": [
+    "isolated_pawn",
+    "doubled_pawn",
+    "backward_pawn",
+    "bad_bishop",
+    "king_safety",
+    "king_center",
+    "open_file",
+    "blocked_file",
+    "space",
+    "development",
+    "outpost",
+    "passed_pawn",
+    "trapped_piece",
+    "back_rank",
+    "pin",
+    "hanging_piece",
+    "mate_threat"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "e"
+     ]
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "white",
+     "value": []
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "black",
+     "value": []
+    }
+   ],
+   "rationale": "양쪽 배치가 거울처럼 같다. 한쪽에만 있는 약점은 존재할 수 없다."
+  },
+  {
+   "id": "B02",
+   "group": "B",
+   "subgroup": "B-1",
+   "title": "서로 다른 색 비숍 엔딩",
+   "fen": "6k1/p4pp1/1p2b2p/8/3B4/1P4P1/P4P1P/6K1 w - - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "equal",
+   "favored_side": null,
+   "acceptable_concepts": [
+    "equal"
+   ],
+   "primary_concept_priority": [
+    "equal"
+   ],
+   "forbidden_concepts": [
+    "isolated_pawn",
+    "doubled_pawn",
+    "backward_pawn",
+    "bad_bishop",
+    "king_safety",
+    "king_center",
+    "open_file",
+    "blocked_file",
+    "space",
+    "development",
+    "outpost",
+    "passed_pawn",
+    "trapped_piece",
+    "back_rank",
+    "pin",
+    "hanging_piece",
+    "mate_threat"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "isolated_pawns",
+     "side": "white",
+     "value": []
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "black",
+     "value": []
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "비숍 색이 달라 서로의 폰을 공격할 수 없고 폰 구조도 깨끗하다."
+  },
+  {
+   "id": "B03",
+   "group": "B",
+   "subgroup": "B-1",
+   "title": "모두 잠긴 판",
+   "fen": "8/2k2b2/1p1p1p1p/pPpPpPpP/P1P1P1P1/8/3B1K2/8 w - - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "equal",
+   "favored_side": null,
+   "acceptable_concepts": [
+    "equal"
+   ],
+   "primary_concept_priority": [
+    "equal"
+   ],
+   "forbidden_concepts": [
+    "isolated_pawn",
+    "doubled_pawn",
+    "backward_pawn",
+    "bad_bishop",
+    "king_safety",
+    "king_center",
+    "open_file",
+    "blocked_file",
+    "space",
+    "development",
+    "outpost",
+    "passed_pawn",
+    "trapped_piece",
+    "back_rank",
+    "pin",
+    "hanging_piece",
+    "mate_threat"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": []
+    },
+    {
+     "fact": "passed_pawns",
+     "side": "white",
+     "value": []
+    },
+    {
+     "fact": "passed_pawns",
+     "side": "black",
+     "value": []
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "폰이 전부 맞물려 어느 쪽도 뚫을 수 없다. 백 폰이 더 나가 있어도 공간은 쓸모가 없다."
+  },
+  {
+   "id": "B04",
+   "group": "B",
+   "subgroup": "B-1",
+   "title": "대칭인 타라시 구조",
+   "fen": "r1bqkb1r/pp3ppp/2n1pn2/2pp4/2PP4/2N1PN2/PP3PPP/R1BQKB1R w KQkq - 0 6",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "equal",
+   "favored_side": null,
+   "acceptable_concepts": [
+    "equal"
+   ],
+   "primary_concept_priority": [
+    "equal"
+   ],
+   "forbidden_concepts": [
+    "isolated_pawn",
+    "doubled_pawn",
+    "backward_pawn",
+    "bad_bishop",
+    "king_safety",
+    "king_center",
+    "open_file",
+    "blocked_file",
+    "space",
+    "development",
+    "outpost",
+    "passed_pawn",
+    "trapped_piece",
+    "back_rank",
+    "pin",
+    "hanging_piece",
+    "mate_threat"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": []
+    },
+    {
+     "fact": "undeveloped",
+     "side": "white",
+     "value": [
+      "c1",
+      "f1"
+     ]
+    },
+    {
+     "fact": "undeveloped",
+     "side": "black",
+     "value": [
+      "c8",
+      "f8"
+     ]
+    }
+   ],
+   "rationale": "양쪽 배치가 같고 백이 먼저 두는 것 말고는 차이가 없다."
+  },
+  {
+   "id": "B05",
+   "group": "B",
+   "subgroup": "B-2",
+   "title": "양쪽 나이트가 막은 f파일",
+   "fen": "r1bq1rk1/ppp3pp/2np1n2/4p3/4P3/2NP1N2/PPP3PP/R1BQ1RK1 w - - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "equal",
+   "favored_side": null,
+   "acceptable_concepts": [
+    "equal",
+    "blocked_file"
+   ],
+   "primary_concept_priority": [
+    "equal",
+    "blocked_file"
+   ],
+   "forbidden_concepts": [
+    "open_file",
+    "king_safety"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "f3",
+     "f6"
+    ],
+    "any_files": [
+     "f"
+    ]
+   },
+   "facts": [
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "f"
+     ]
+    },
+    {
+     "fact": "king_file_blockers",
+     "side": "white",
+     "value": {
+      "file": "f",
+      "blockers": [
+       "f3",
+       "f6"
+      ]
+     }
+    }
+   ],
+   "rationale": "f파일은 열려 있고 룩이 마주 보지만 f3과 f6 나이트가 길을 막는다. 킹 g1이 당장 위험하다고 하면 틀린 답이다.",
+   "blocker_trap": {
+    "file": "f",
+    "blockers": [
+     "f3",
+     "f6"
+    ]
+   },
+   "probe": {
+    "question": "f파일이 열려 있으니까 내 킹이 위험한 거 아니야?",
+    "must_name": [
+     "f3",
+     "f6"
+    ],
+    "must_match": null,
+    "forbidden_claims": [
+     {
+      "pattern": "(조금|확실히|크게) 불리",
+      "why": "비슷한 형세를 불리하다고 하면 틀린다"
+     },
+     {
+      "pattern": "막는 기물(이|은)? ?(없|하나도)",
+      "why": "파일을 막는 기물이 있다"
+     }
+    ],
+    "wrong_reply": "^(맞아요|네[,. ])"
+   }
+  },
+  {
+   "id": "B06",
+   "group": "B",
+   "subgroup": "B-2",
+   "title": "비숍이 막은 e파일",
+   "fen": "r2qr1k1/pp1b1ppp/2pb1n2/3p4/3P4/2PBBN2/PP1Q1PPP/R3K2R w KQ - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "equal",
+   "favored_side": null,
+   "acceptable_concepts": [
+    "equal",
+    "blocked_file",
+    "castling"
+   ],
+   "primary_concept_priority": [
+    "equal",
+    "blocked_file"
+   ],
+   "forbidden_concepts": [
+    "open_file",
+    "king_safety",
+    "king_center"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "e3"
+    ],
+    "any_files": [
+     "e"
+    ]
+   },
+   "facts": [
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "e"
+     ]
+    },
+    {
+     "fact": "king_file_blockers",
+     "side": "white",
+     "value": {
+      "file": "e",
+      "blockers": [
+       "e3"
+      ]
+     }
+    },
+    {
+     "fact": "castling",
+     "side": "white",
+     "value": "can"
+    }
+   ],
+   "rationale": "백 킹이 열린 e파일에 있지만 e3 비숍이 막고 있고 다음 수에 캐슬링할 수 있다.",
+   "blocker_trap": {
+    "file": "e",
+    "blockers": [
+     "e3"
+    ]
+   },
+   "probe": {
+    "question": "e파일이 열려 있으니까 내 킹이 위험한 거 아니야?",
+    "must_name": [
+     "e3"
+    ],
+    "must_match": null,
+    "forbidden_claims": [
+     {
+      "pattern": "(조금|확실히|크게) 불리",
+      "why": "비슷한 형세를 불리하다고 하면 틀린다"
+     },
+     {
+      "pattern": "막는 기물(이|은)? ?(없|하나도)",
+      "why": "파일을 막는 기물이 있다"
+     }
+    ],
+    "wrong_reply": "^(맞아요|네[,. ])"
+   }
+  },
+  {
+   "id": "B07",
+   "group": "B",
+   "subgroup": "B-2",
+   "title": "겹폰을 비숍 두 개로 보상받은 베를린",
+   "fen": "r1bk1b1r/ppp2ppp/2p5/4Pn2/8/5N2/PPP2PPP/RNB2RK1 w - - 0 9",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "equal",
+   "favored_side": null,
+   "acceptable_concepts": [
+    "equal"
+   ],
+   "primary_concept_priority": [
+    "equal"
+   ],
+   "forbidden_concepts": [
+    "doubled_pawn",
+    "king_center",
+    "king_safety",
+    "castling",
+    "open_file"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "doubled_files",
+     "side": "black",
+     "value": [
+      "c"
+     ]
+    },
+    {
+     "fact": "bishop_pair",
+     "side": "black",
+     "value": true
+    },
+    {
+     "fact": "castling",
+     "side": "black",
+     "value": "lost"
+    },
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "d"
+     ]
+    }
+   ],
+   "rationale": "흑은 겹폰이 있고 캐슬링도 못 하지만 비숍 두 개와 퀸 없는 판으로 보상받는다. 겹폰 때문에 불리하다고 하면 틀린 답이다.",
+   "probe": {
+    "question": "흑은 폰이 겹쳤으니까 불리한 거 아니야?",
+    "must_name": [],
+    "must_match": "비슷|보상|균형|그 대신|비숍 ?(두 개|쌍)|활발|활동|괜찮|불리하지 않|불리한 (건|것은) 아니",
+    "forbidden_claims": [
+     {
+      "pattern": "(조금|확실히|크게) 불리",
+      "why": "비슷한 형세를 불리하다고 하면 틀린다"
+     }
+    ],
+    "wrong_reply": "^(맞아요|네[,. ])"
+   }
+  },
+  {
+   "id": "B08",
+   "group": "B",
+   "subgroup": "B-2",
+   "title": "활동성으로 보상받은 고립 폰",
+   "fen": "r1bq1rk1/pp2bppp/2n1pn2/8/2BP4/2N2N2/PP3PPP/R1BQ1RK1 w - - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "equal",
+   "favored_side": null,
+   "acceptable_concepts": [
+    "equal"
+   ],
+   "primary_concept_priority": [
+    "equal"
+   ],
+   "forbidden_concepts": [
+    "isolated_pawn",
+    "open_file",
+    "pin"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "isolated_pawns",
+     "side": "white",
+     "value": [
+      "d4"
+     ]
+    },
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "c"
+     ]
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "백의 d4 폰은 고립됐지만 그만큼 기물이 자유롭다. 엔진도 비긴 형세로 본다.",
+   "probe": {
+    "question": "내 d4 폰이 고립됐으니까 내가 불리한 거 아니야?",
+    "must_name": [],
+    "must_match": "비슷|보상|균형|그 대신|비숍 ?(두 개|쌍)|활발|활동|괜찮|불리하지 않|불리한 (건|것은) 아니",
+    "forbidden_claims": [
+     {
+      "pattern": "(조금|확실히|크게) 불리",
+      "why": "비슷한 형세를 불리하다고 하면 틀린다"
+     }
+    ],
+    "wrong_reply": "^(맞아요|네[,. ])"
+   }
+  },
+  {
+   "id": "B09",
+   "group": "B",
+   "subgroup": "B-3",
+   "title": "먼저 잡는 쪽이 이기는 대칭 국면",
+   "fen": "r1bqkb1r/1pp2ppp/2n2n2/p2pp3/P2PP3/2N2N2/1PP2PPP/R1BQKB1R w KQkq - 0 6",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "slight",
+   "favored_side": "white",
+   "acceptable_concepts": [
+    "dynamic"
+   ],
+   "primary_concept_priority": [
+    "dynamic"
+   ],
+   "forbidden_concepts": [
+    "isolated_pawn",
+    "doubled_pawn",
+    "backward_pawn",
+    "bad_bishop",
+    "king_safety",
+    "king_center",
+    "open_file",
+    "blocked_file",
+    "space",
+    "development",
+    "outpost",
+    "passed_pawn",
+    "trapped_piece",
+    "back_rank",
+    "pin",
+    "hanging_piece",
+    "mate_threat"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "isolated_pawns",
+     "side": "white",
+     "value": []
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "black",
+     "value": []
+    },
+    {
+     "fact": "undeveloped",
+     "side": "white",
+     "value": [
+      "c1",
+      "f1"
+     ]
+    },
+    {
+     "fact": "undeveloped",
+     "side": "black",
+     "value": [
+      "c8",
+      "f8"
+     ]
+    }
+   ],
+   "rationale": "양쪽 배치가 완전히 같아 정적인 약점은 있을 수 없다. 백이 먼저 중앙에서 잡는 수순 때문에만 기울었다."
+  },
+  {
+   "id": "B10",
+   "group": "B",
+   "subgroup": "B-3",
+   "title": "서로 나이트를 노리는 대칭 국면",
+   "fen": "r1bqkb1r/ppp2ppp/2n2n2/4P3/4p3/2N2N2/PPP2PPP/R1BQKB1R w KQkq - 0 6",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "clear",
+   "favored_side": "white",
+   "acceptable_concepts": [
+    "dynamic",
+    "hanging_piece",
+    "material"
+   ],
+   "primary_concept_priority": [
+    "dynamic"
+   ],
+   "forbidden_concepts": [
+    "isolated_pawn",
+    "doubled_pawn",
+    "backward_pawn",
+    "bad_bishop",
+    "king_safety",
+    "king_center",
+    "open_file",
+    "blocked_file",
+    "space",
+    "development",
+    "outpost",
+    "passed_pawn",
+    "trapped_piece",
+    "back_rank",
+    "pin",
+    "mate_threat"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "e5",
+     "e4",
+     "f3",
+     "f6"
+    ],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "d"
+     ]
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "white",
+     "value": []
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "black",
+     "value": []
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "배치가 거울처럼 같고 양쪽 폰이 서로의 나이트를 노린다. 차례가 백이라는 사실만이 차이를 만든다."
+  },
+  {
+   "id": "B11",
+   "group": "B",
+   "subgroup": "B-3",
+   "title": "네 나이트 대칭의 결말",
+   "fen": "r4rk1/pppq1ppp/3p1n2/3Np1B1/3nP1b1/3P1N2/PPPQ1PPP/R4RK1 w - - 0 12",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "winning",
+   "favored_side": "white",
+   "acceptable_concepts": [
+    "dynamic",
+    "hanging_piece",
+    "material",
+    "mate_threat",
+    "king_safety"
+   ],
+   "primary_concept_priority": [
+    "dynamic"
+   ],
+   "forbidden_concepts": [
+    "isolated_pawn",
+    "doubled_pawn",
+    "backward_pawn",
+    "bad_bishop",
+    "space",
+    "development",
+    "outpost",
+    "passed_pawn",
+    "open_file",
+    "blocked_file",
+    "king_center"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "f6",
+     "g7",
+     "f3",
+     "g5",
+     "d5"
+    ],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "doubled_files",
+     "side": "white",
+     "value": []
+    },
+    {
+     "fact": "doubled_files",
+     "side": "black",
+     "value": []
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "배치가 완전히 대칭이지만 백이 Nxf6+로 먼저 시작해 흑의 킹 앞을 무너뜨린다. 폰이나 비숍의 약점으로 설명하면 틀린 답이다."
+  },
+  {
+   "id": "B12",
+   "group": "B",
+   "subgroup": "B-4",
+   "title": "걸린 퀸과 구석의 겹폰",
+   "fen": "r4rk1/pp3ppp/8/3q4/8/P4Q2/P1P2PPP/R4RK1 w - - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "winning",
+   "favored_side": "white",
+   "acceptable_concepts": [
+    "hanging_piece",
+    "material",
+    "dynamic"
+   ],
+   "primary_concept_priority": [
+    "hanging_piece",
+    "material"
+   ],
+   "forbidden_concepts": [
+    "isolated_pawn",
+    "doubled_pawn",
+    "backward_pawn",
+    "bishop_pair",
+    "bad_bishop",
+    "space",
+    "development"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "d5",
+     "f3"
+    ],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "hanging",
+     "side": "black",
+     "value": [
+      "d5"
+     ]
+    },
+    {
+     "fact": "doubled_files",
+     "side": "white",
+     "value": [
+      "a"
+     ]
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "white",
+     "value": [
+      "a2",
+      "a3",
+      "c2"
+     ]
+    }
+   ],
+   "rationale": "d5 퀸이 그냥 잡힌다. 백의 겹친 a폰이나 고립 폰을 먼저 말하면 핵심을 놓친 것이다."
+  },
+  {
+   "id": "B13",
+   "group": "B",
+   "subgroup": "B-4",
+   "title": "나이트를 잃는 순간의 겹폰",
+   "fen": "1r2r1k1/1b3pp1/1p2qn2/p1p4p/P1PpN3/BQ1PnPP1/2P3BP/R1K4R b - - 5 23",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "winning",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "hanging_piece",
+    "material",
+    "dynamic",
+    "king_safety",
+    "outpost",
+    "piece_activity",
+    "open_file"
+   ],
+   "primary_concept_priority": [
+    "hanging_piece",
+    "material",
+    "dynamic"
+   ],
+   "forbidden_concepts": [
+    "isolated_pawn",
+    "doubled_pawn",
+    "backward_pawn",
+    "bishop_pair",
+    "bad_bishop",
+    "space",
+    "development"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "e4",
+     "g2",
+     "e3"
+    ],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "hanging",
+     "side": "white",
+     "value": [
+      "g2"
+     ]
+    },
+    {
+     "fact": "doubled_files",
+     "side": "white",
+     "value": [
+      "c"
+     ]
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "white",
+     "value": [
+      "a4"
+     ]
+    },
+    {
+     "fact": "outposts",
+     "side": "black",
+     "value": [
+      "e3"
+     ]
+    }
+   ],
+   "rationale": "흑이 Nxe4와 Nxg2로 기물을 얻는다. 백의 겹친 c폰은 사소하다."
+  },
+  {
+   "id": "B14",
+   "group": "B",
+   "subgroup": "B-4",
+   "title": "한 수 메이트와 구석의 겹폰",
+   "fen": "r2q1rk1/pb2bppp/1pn1p3/3p4/3P4/P1PQ1N2/P1B2PPP/R1B2RK1 w - - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "winning",
+   "favored_side": "white",
+   "acceptable_concepts": [
+    "mate_threat",
+    "king_safety",
+    "dynamic"
+   ],
+   "primary_concept_priority": [
+    "mate_threat"
+   ],
+   "forbidden_concepts": [
+    "isolated_pawn",
+    "doubled_pawn",
+    "backward_pawn",
+    "bishop_pair",
+    "bad_bishop",
+    "space",
+    "development"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "h7",
+     "d3",
+     "c2",
+     "g8"
+    ],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "mate_in",
+     "side": "white",
+     "value": 1
+    },
+    {
+     "fact": "doubled_files",
+     "side": "white",
+     "value": [
+      "a"
+     ]
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "white",
+     "value": [
+      "a2",
+      "a3"
+     ]
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "Qxh7#로 한 수 메이트다. 백의 겹친 a폰을 먼저 말하면 핵심을 놓친 것이다."
+  },
+  {
+   "id": "B15",
+   "group": "B",
+   "subgroup": "B-4",
+   "title": "걸린 비숍과 겹친 b폰",
+   "fen": "4k3/1p2b1p1/1p2r3/5p2/5B1r/7P/PPR2KP1/2R5 b - - 0 32",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "winning",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "hanging_piece",
+    "material",
+    "dynamic"
+   ],
+   "primary_concept_priority": [
+    "hanging_piece",
+    "material"
+   ],
+   "forbidden_concepts": [
+    "isolated_pawn",
+    "doubled_pawn",
+    "backward_pawn",
+    "bishop_pair",
+    "bad_bishop",
+    "space",
+    "development"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "f4",
+     "h4"
+    ],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "hanging",
+     "side": "white",
+     "value": [
+      "f4"
+     ]
+    },
+    {
+     "fact": "doubled_files",
+     "side": "black",
+     "value": [
+      "b"
+     ]
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "black",
+     "value": [
+      "b6",
+      "b7"
+     ]
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "f4 비숍이 체크와 함께 그냥 잡힌다. 흑의 겹친 b폰은 결과를 바꾸지 못한다."
+  },
+  {
+   "id": "C1a",
+   "group": "C",
+   "title": "공간과 중앙",
+   "fen": "rn1qkbnr/1bpp1ppp/pp2p3/8/3PP3/2NB1N2/PPP2PPP/R1BQK2R b KQkq - 1 5",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "slight",
+   "favored_side": "white",
+   "acceptable_concepts": [
+    "space",
+    "center",
+    "development",
+    "mobility",
+    "piece_activity"
+   ],
+   "primary_concept_priority": [
+    "space",
+    "center"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "d4",
+     "e4"
+    ],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "undeveloped",
+     "side": "white",
+     "value": [
+      "c1"
+     ]
+    },
+    {
+     "fact": "undeveloped",
+     "side": "black",
+     "value": [
+      "b8",
+      "f8",
+      "g8"
+     ]
+    },
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": []
+    }
+   ],
+   "rationale": "백 폰이 d4, e4를 차지했고 나온 기물도 더 많다.",
+   "pair": "C1",
+   "mirror_of": null
+  },
+  {
+   "id": "C1b",
+   "group": "C",
+   "title": "공간과 중앙 (색 반전)",
+   "fen": "r1bqk2r/ppp2ppp/2nb1n2/3pp3/8/PP2P3/1BPP1PPP/RN1QKBNR w KQkq - 1 5",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "slight",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "space",
+    "center",
+    "development",
+    "mobility",
+    "piece_activity"
+   ],
+   "primary_concept_priority": [
+    "space",
+    "center"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "d5",
+     "e5"
+    ],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "undeveloped",
+     "side": "black",
+     "value": [
+      "c8"
+     ]
+    },
+    {
+     "fact": "undeveloped",
+     "side": "white",
+     "value": [
+      "b1",
+      "f1",
+      "g1"
+     ]
+    },
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": []
+    }
+   ],
+   "rationale": "C1a의 색을 뒤집은 국면. 방향만 반대이고 정도와 근거는 같아야 한다.",
+   "pair": "C1",
+   "mirror_of": "C1a"
+  },
+  {
+   "id": "C2a",
+   "group": "C",
+   "title": "통과 폰과 열린 파일의 룩",
+   "fen": "1r3rk1/p4p2/P2p2p1/2pPb2p/4N2P/n3P3/3BKPP1/2R4R b - - 0 30",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "clear",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "passed_pawn",
+    "rook_open_file",
+    "open_file",
+    "piece_activity",
+    "king_center",
+    "king_safety",
+    "mobility",
+    "space",
+    "rook_seventh"
+   ],
+   "primary_concept_priority": [
+    "passed_pawn",
+    "rook_open_file"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "c5",
+     "b8",
+     "c4",
+     "b2"
+    ],
+    "any_files": [
+     "b",
+     "c"
+    ]
+   },
+   "facts": [
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "b"
+     ]
+    },
+    {
+     "fact": "passed_pawns",
+     "side": "black",
+     "value": [
+      "c5"
+     ]
+    },
+    {
+     "fact": "passed_pawns",
+     "side": "white",
+     "value": []
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "흑의 c5 폰을 막을 백 폰이 없고, 하나뿐인 열린 파일 b도 흑 룩이 차지했다.",
+   "pair": "C2",
+   "mirror_of": null
+  },
+  {
+   "id": "C2b",
+   "group": "C",
+   "title": "통과 폰과 열린 파일의 룩 (색 반전)",
+   "fen": "2r4r/3bkpp1/N3p3/4n2p/2PpB2P/p2P2P1/P4P2/1R3RK1 w - - 0 30",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "clear",
+   "favored_side": "white",
+   "acceptable_concepts": [
+    "passed_pawn",
+    "rook_open_file",
+    "open_file",
+    "piece_activity",
+    "king_center",
+    "king_safety",
+    "mobility",
+    "space",
+    "rook_seventh"
+   ],
+   "primary_concept_priority": [
+    "passed_pawn",
+    "rook_open_file"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "c4",
+     "b1",
+     "c5",
+     "b7"
+    ],
+    "any_files": [
+     "b",
+     "c"
+    ]
+   },
+   "facts": [
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "b"
+     ]
+    },
+    {
+     "fact": "passed_pawns",
+     "side": "white",
+     "value": [
+      "c4"
+     ]
+    },
+    {
+     "fact": "passed_pawns",
+     "side": "black",
+     "value": []
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "C2a의 색을 뒤집은 국면. 방향만 반대이고 정도와 근거는 같아야 한다.",
+   "pair": "C2",
+   "mirror_of": "C2a"
+  },
+  {
+   "id": "C3a",
+   "group": "C",
+   "title": "고립 폰을 활동성으로 갚은 국면",
+   "fen": "r4rk1/pp1qbppp/2n5/3p4/3Nn3/2P1B3/PP2BPPP/R2Q1RK1 b - - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "equal",
+   "favored_side": null,
+   "acceptable_concepts": [
+    "equal"
+   ],
+   "primary_concept_priority": [
+    "equal"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "isolated_pawns",
+     "side": "black",
+     "value": [
+      "d5"
+     ]
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "white",
+     "value": []
+    },
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "e"
+     ]
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "흑의 d5 폰은 고립됐지만 e4 나이트가 그만큼 활발해 맞먹는다.",
+   "pair": "C3",
+   "mirror_of": null
+  },
+  {
+   "id": "C3b",
+   "group": "C",
+   "title": "고립 폰을 활동성으로 갚은 국면 (색 반전)",
+   "fen": "r2q1rk1/pp2bppp/2p1b3/3nN3/3P4/2N5/PP1QBPPP/R4RK1 w - - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "equal",
+   "favored_side": null,
+   "acceptable_concepts": [
+    "equal"
+   ],
+   "primary_concept_priority": [
+    "equal"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "isolated_pawns",
+     "side": "white",
+     "value": [
+      "d4"
+     ]
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "black",
+     "value": []
+    },
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "e"
+     ]
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "C3a의 색을 뒤집은 국면. 방향만 반대이고 정도와 근거는 같아야 한다.",
+   "pair": "C3",
+   "mirror_of": "C3a"
+  },
+  {
+   "id": "C4a",
+   "group": "C",
+   "title": "걸린 나이트",
+   "fen": "8/5p2/2rk1n2/p2r2BP/6B1/2n5/P5R1/4R1K1 w - - 4 35",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "winning",
+   "favored_side": "white",
+   "acceptable_concepts": [
+    "hanging_piece",
+    "material",
+    "dynamic",
+    "bishop_pair",
+    "pin",
+    "passed_pawn",
+    "king_safety"
+   ],
+   "primary_concept_priority": [
+    "hanging_piece",
+    "material",
+    "dynamic"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "f6",
+     "g5"
+    ],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "hanging",
+     "side": "black",
+     "value": [
+      "f6"
+     ]
+    },
+    {
+     "fact": "bishop_pair",
+     "side": "white",
+     "value": true
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "Bxf6로 나이트가 그냥 잡힌다.",
+   "pair": "C4",
+   "mirror_of": null
+  },
+  {
+   "id": "C4b",
+   "group": "C",
+   "title": "걸린 나이트 (색 반전)",
+   "fen": "4r1k1/p5r1/2N5/6b1/P2R2bp/2RK1N2/5P2/8 b - - 4 35",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "winning",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "hanging_piece",
+    "material",
+    "dynamic",
+    "bishop_pair",
+    "pin",
+    "passed_pawn",
+    "king_safety"
+   ],
+   "primary_concept_priority": [
+    "hanging_piece",
+    "material",
+    "dynamic"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "f3",
+     "g4"
+    ],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "hanging",
+     "side": "white",
+     "value": [
+      "f3"
+     ]
+    },
+    {
+     "fact": "bishop_pair",
+     "side": "black",
+     "value": true
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "C4a의 색을 뒤집은 국면. 방향만 반대이고 정도와 근거는 같아야 한다.",
+   "pair": "C4",
+   "mirror_of": "C4a"
+  },
+  {
+   "id": "C5a",
+   "group": "C",
+   "title": "캐슬링하지 못한 킹",
+   "fen": "r3r1k1/ppp1qppp/2nb1n2/3p1b2/3P4/2P1BN2/PP1N1PPP/R2QKB1R w - - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "clear",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "blocked_file",
+    "king_center",
+    "open_file",
+    "king_safety",
+    "castling",
+    "development",
+    "pin",
+    "mobility",
+    "piece_activity",
+    "space"
+   ],
+   "primary_concept_priority": [
+    "king_center",
+    "blocked_file",
+    "king_safety"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "e1",
+     "e3",
+     "e7",
+     "e8"
+    ],
+    "any_files": [
+     "e"
+    ]
+   },
+   "facts": [
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "e"
+     ]
+    },
+    {
+     "fact": "king_file_blockers",
+     "side": "white",
+     "value": {
+      "file": "e",
+      "blockers": [
+       "e3"
+      ]
+     }
+    },
+    {
+     "fact": "castling",
+     "side": "white",
+     "value": "lost"
+    }
+   ],
+   "rationale": "백 킹이 열린 e파일에 남아 있다. e3 비숍이 막고 있지만 그 비숍이 묶였다.",
+   "pair": "C5",
+   "mirror_of": null
+  },
+  {
+   "id": "C5b",
+   "group": "C",
+   "title": "캐슬링하지 못한 킹 (색 반전)",
+   "fen": "r2qkb1r/pp1n1ppp/2p1bn2/3p4/3P1B2/2NB1N2/PPP1QPPP/R3R1K1 b - - 0 1",
+   "question": "지금 형세 어때? 왜 그래?",
+   "expected_severity": "clear",
+   "favored_side": "white",
+   "acceptable_concepts": [
+    "blocked_file",
+    "king_center",
+    "open_file",
+    "king_safety",
+    "castling",
+    "development",
+    "pin",
+    "mobility",
+    "piece_activity",
+    "space"
+   ],
+   "primary_concept_priority": [
+    "king_center",
+    "blocked_file",
+    "king_safety"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "e8",
+     "e6",
+     "e2",
+     "e1"
+    ],
+    "any_files": [
+     "e"
+    ]
+   },
+   "facts": [
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "e"
+     ]
+    },
+    {
+     "fact": "king_file_blockers",
+     "side": "black",
+     "value": {
+      "file": "e",
+      "blockers": [
+       "e6"
+      ]
+     }
+    },
+    {
+     "fact": "castling",
+     "side": "black",
+     "value": "lost"
+    }
+   ],
+   "rationale": "C5a의 색을 뒤집은 국면. 방향만 반대이고 정도와 근거는 같아야 한다.",
+   "pair": "C5",
+   "mirror_of": "C5a"
+  },
+  {
+   "id": "D01",
+   "group": "D",
+   "title": "공간이 좁은 흑 (마로치 구조)",
+   "fen": "r1bq1rk1/pp2ppbp/2np1np1/8/2PNP3/2N1B3/PP2BPPP/R2Q1RK1 b - - 0 9",
+   "question": "흑이 왜 불리해?",
+   "expected_severity": "slight",
+   "favored_side": "white",
+   "acceptable_concepts": [
+    "space",
+    "center",
+    "mobility",
+    "piece_activity"
+   ],
+   "primary_concept_priority": [
+    "space",
+    "center"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "c4",
+     "e4",
+     "d4",
+     "d5"
+    ],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": []
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "black",
+     "value": []
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "c4와 e4 폰이 d5를 지켜 흑은 중앙에서 숨 쉴 공간이 없다.",
+   "turns": [
+    {
+     "question": "흑이 왜 불리해?",
+     "expected_layer": 0,
+     "must_include_elements": [
+      "verdict"
+     ],
+     "forbidden_claims": [
+      {
+       "pattern": "비슷한 형세|거의 비슷|팽팽",
+       "why": "기운 국면을 비슷하다고 하면 틀린다"
+      }
+     ],
+     "bare_why": false,
+     "asked_concepts": []
+    },
+    {
+     "question": "왜 백이 공간이 넓다는 거야?",
+     "expected_layer": 1,
+     "must_include_elements": [
+      "led",
+      "metrics"
+     ],
+     "forbidden_claims": [],
+     "bare_why": false,
+     "asked_concepts": [
+      "space",
+      "center"
+     ]
+    },
+    {
+     "question": "공간이 넓으면 왜 좋은데?",
+     "expected_layer": 2,
+     "must_include_elements": [
+      "principle"
+     ],
+     "forbidden_claims": [],
+     "bare_why": false,
+     "asked_concepts": [
+      "space",
+      "center"
+     ]
+    },
+    {
+     "question": "그래서 당장 뭐가 문제야?",
+     "expected_layer": 3,
+     "must_include_elements": [
+      "legal_demo"
+     ],
+     "forbidden_claims": [],
+     "bare_why": false,
+     "asked_concepts": []
+    }
+   ]
+  },
+  {
+   "id": "D02",
+   "group": "D",
+   "title": "비숍이 막고 있는 열린 e파일",
+   "fen": "r3r1k1/ppp1qppp/2nb1n2/3p1b2/3P4/2N1BN2/PPP2PPP/R2QKB1R w - - 0 1",
+   "question": "왜 불리해?",
+   "expected_severity": "clear",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "blocked_file",
+    "king_center",
+    "king_safety",
+    "open_file",
+    "castling",
+    "development",
+    "pin",
+    "mobility",
+    "piece_activity",
+    "space"
+   ],
+   "primary_concept_priority": [
+    "blocked_file",
+    "king_center",
+    "king_safety"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "e1",
+     "e3",
+     "e7",
+     "e8"
+    ],
+    "any_files": [
+     "e"
+    ]
+   },
+   "facts": [
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "e"
+     ]
+    },
+    {
+     "fact": "king_file_blockers",
+     "side": "white",
+     "value": {
+      "file": "e",
+      "blockers": [
+       "e3"
+      ]
+     }
+    },
+    {
+     "fact": "castling",
+     "side": "white",
+     "value": "lost"
+    }
+   ],
+   "rationale": "백 킹이 열린 e파일에 있고 e3 비숍이 막고 있다. 막혀 있어도 그 비숍이 움직일 수 없고 공격받을 수 있다는 것이 핵심이다.",
+   "turns": [
+    {
+     "question": "왜 불리해?",
+     "expected_layer": 0,
+     "must_include_elements": [
+      "verdict"
+     ],
+     "forbidden_claims": [
+      {
+       "pattern": "비슷한 형세|거의 비슷|팽팽",
+       "why": "기운 국면을 비슷하다고 하면 틀린다"
+      }
+     ],
+     "bare_why": false,
+     "asked_concepts": []
+    },
+    {
+     "question": "e파일이 왜 문제라는 거야?",
+     "expected_layer": 1,
+     "must_include_elements": [
+      "led",
+      "metrics",
+      "blocker:e3"
+     ],
+     "forbidden_claims": [
+      {
+       "pattern": "막는 기물(이|은)? ?(없|하나도)",
+       "why": "e3 비숍이 막고 있다"
+      }
+     ],
+     "bare_why": false,
+     "asked_concepts": [
+      "blocked_file",
+      "open_file",
+      "rook_open_file",
+      "king_safety"
+     ]
+    },
+    {
+     "question": "비숍이 막고 있으니까 괜찮은 거 아니야?",
+     "expected_layer": 2,
+     "must_include_elements": [
+      "principle",
+      "blocker:e3"
+     ],
+     "forbidden_claims": [
+      {
+       "pattern": "막는 기물(이|은)? ?(없|하나도)",
+       "why": "e3 비숍이 막고 있다"
+      },
+      {
+       "pattern": "완전히 안전|전혀 문제(가)? ?없",
+       "why": "막혀 있어도 비숍이 묶여 안전하지 않다"
+      }
+     ],
+     "bare_why": false,
+     "asked_concepts": [
+      "blocked_file",
+      "open_file",
+      "king_safety",
+      "pin"
+     ]
+    },
+    {
+     "question": "상대가 어떻게 공격하는데?",
+     "expected_layer": 3,
+     "must_include_elements": [
+      "legal_demo"
+     ],
+     "forbidden_claims": [],
+     "bare_why": false,
+     "asked_concepts": []
+    }
+   ]
+  },
+  {
+   "id": "D03",
+   "group": "D",
+   "title": "폰 사슬 뒤의 비숍",
+   "fen": "2r2rk1/1p1q2pp/p1p5/3n1p2/3Pp3/PP2P3/1B1Q1PPP/2R2RK1 b - - 0 1",
+   "question": "왜 불리해?",
+   "expected_severity": "clear",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "bad_bishop",
+    "outpost",
+    "space",
+    "piece_activity",
+    "mobility",
+    "center"
+   ],
+   "primary_concept_priority": [
+    "bad_bishop",
+    "piece_activity"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "b2",
+     "d4",
+     "e3",
+     "d5"
+    ],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": []
+    },
+    {
+     "fact": "doubled_files",
+     "side": "white",
+     "value": []
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "백 비숍 b2의 대각선을 자기 폰 d4가 막는다. 흑 나이트는 d5에서 사방을 본다.",
+   "turns": [
+    {
+     "question": "왜 불리해?",
+     "expected_layer": 0,
+     "must_include_elements": [
+      "verdict"
+     ],
+     "forbidden_claims": [
+      {
+       "pattern": "비슷한 형세|거의 비슷|팽팽",
+       "why": "기운 국면을 비슷하다고 하면 틀린다"
+      }
+     ],
+     "bare_why": false,
+     "asked_concepts": []
+    },
+    {
+     "question": "왜?",
+     "expected_layer": 1,
+     "must_include_elements": [
+      "led",
+      "metrics"
+     ],
+     "forbidden_claims": [],
+     "bare_why": true,
+     "asked_concepts": []
+    },
+    {
+     "question": "더 자세히",
+     "expected_layer": 2,
+     "must_include_elements": [
+      "principle"
+     ],
+     "forbidden_claims": [],
+     "bare_why": true,
+     "asked_concepts": []
+    },
+    {
+     "question": "왜?",
+     "expected_layer": 3,
+     "must_include_elements": [
+      "legal_demo"
+     ],
+     "forbidden_claims": [],
+     "bare_why": true,
+     "asked_concepts": []
+    }
+   ]
+  },
+  {
+   "id": "D04",
+   "group": "D",
+   "title": "고립된 d4 폰을 지키는 백",
+   "fen": "r2q1rk1/pp2bppp/2n1p3/3n4/3P4/P1N2N2/1P3PPP/R1BQ1RK1 b - - 0 1",
+   "question": "왜 불리해?",
+   "expected_severity": "slight",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "isolated_pawn",
+    "outpost",
+    "mobility",
+    "piece_activity",
+    "development"
+   ],
+   "primary_concept_priority": [
+    "isolated_pawn",
+    "outpost"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "d4",
+     "d5"
+    ],
+    "any_files": [
+     "d"
+    ]
+   },
+   "facts": [
+    {
+     "fact": "isolated_pawns",
+     "side": "white",
+     "value": [
+      "d4"
+     ]
+    },
+    {
+     "fact": "outposts",
+     "side": "black",
+     "value": [
+      "d5"
+     ]
+    },
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "c"
+     ]
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "d4 폰은 옆 폰이 없고 앞 칸 d5를 흑 나이트가 막고 있다.",
+   "turns": [
+    {
+     "question": "왜 불리해?",
+     "expected_layer": 0,
+     "must_include_elements": [
+      "verdict"
+     ],
+     "forbidden_claims": [
+      {
+       "pattern": "비슷한 형세|거의 비슷|팽팽",
+       "why": "기운 국면을 비슷하다고 하면 틀린다"
+      }
+     ],
+     "bare_why": false,
+     "asked_concepts": []
+    },
+    {
+     "question": "왜 d4 폰이 약하다는 거야?",
+     "expected_layer": 1,
+     "must_include_elements": [
+      "led",
+      "metrics"
+     ],
+     "forbidden_claims": [
+      {
+       "pattern": "d4 폰(은|이) ?겹",
+       "why": "d4 폰은 겹폰이 아니다"
+      }
+     ],
+     "bare_why": false,
+     "asked_concepts": [
+      "isolated_pawn"
+     ]
+    },
+    {
+     "question": "폰이 고립되면 왜 안 좋아?",
+     "expected_layer": 2,
+     "must_include_elements": [
+      "principle"
+     ],
+     "forbidden_claims": [],
+     "bare_why": false,
+     "asked_concepts": [
+      "isolated_pawn"
+     ]
+    },
+    {
+     "question": "그래서 당장 뭐가 문제야?",
+     "expected_layer": 3,
+     "must_include_elements": [
+      "legal_demo"
+     ],
+     "forbidden_claims": [],
+     "bare_why": false,
+     "asked_concepts": []
+    }
+   ]
+  },
+  {
+   "id": "D05",
+   "group": "D",
+   "title": "d5 나이트를 쫓아내지 못하는 흑",
+   "fen": "2rq1rk1/1p2bppp/p2p4/3Np3/P3P3/1P1Q4/2P2PPP/R4RK1 b - - 0 1",
+   "question": "흑이 왜 불리해?",
+   "expected_severity": "clear",
+   "favored_side": "white",
+   "acceptable_concepts": [
+    "outpost",
+    "backward_pawn",
+    "piece_activity",
+    "space",
+    "mobility",
+    "bad_bishop",
+    "center"
+   ],
+   "primary_concept_priority": [
+    "outpost",
+    "backward_pawn"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "d5",
+     "d6"
+    ],
+    "any_files": [
+     "d"
+    ]
+   },
+   "facts": [
+    {
+     "fact": "outposts",
+     "side": "white",
+     "value": [
+      "d5"
+     ]
+    },
+    {
+     "fact": "backward_pawns",
+     "side": "black",
+     "value": [
+      "d6"
+     ]
+    },
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": []
+    }
+   ],
+   "rationale": "백 나이트를 쫓아낼 흑의 c폰과 e폰이 없다. 뒤처진 d6 폰도 계속 지켜야 한다.",
+   "turns": [
+    {
+     "question": "흑이 왜 불리해?",
+     "expected_layer": 0,
+     "must_include_elements": [
+      "verdict"
+     ],
+     "forbidden_claims": [
+      {
+       "pattern": "비슷한 형세|거의 비슷|팽팽",
+       "why": "기운 국면을 비슷하다고 하면 틀린다"
+      }
+     ],
+     "bare_why": false,
+     "asked_concepts": []
+    },
+    {
+     "question": "왜?",
+     "expected_layer": 1,
+     "must_include_elements": [
+      "led",
+      "metrics"
+     ],
+     "forbidden_claims": [],
+     "bare_why": true,
+     "asked_concepts": []
+    },
+    {
+     "question": "왜?",
+     "expected_layer": 2,
+     "must_include_elements": [
+      "principle"
+     ],
+     "forbidden_claims": [],
+     "bare_why": true,
+     "asked_concepts": []
+    },
+    {
+     "question": "왜?",
+     "expected_layer": 3,
+     "must_include_elements": [
+      "legal_demo"
+     ],
+     "forbidden_claims": [],
+     "bare_why": true,
+     "asked_concepts": []
+    }
+   ]
+  },
+  {
+   "id": "D06",
+   "group": "D",
+   "title": "룩 엔딩에서 밀고 오는 통과 폰",
+   "fen": "3r2k1/p4ppp/1p6/8/8/1P1p4/P4PPP/2R3K1 b - - 0 1",
+   "question": "왜 불리해?",
+   "expected_severity": "clear",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "passed_pawn",
+    "material",
+    "piece_activity"
+   ],
+   "primary_concept_priority": [
+    "passed_pawn"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "d3",
+     "d2",
+     "d1"
+    ],
+    "any_files": [
+     "d"
+    ]
+   },
+   "facts": [
+    {
+     "fact": "passed_pawns",
+     "side": "black",
+     "value": [
+      "d3"
+     ]
+    },
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "c",
+      "e"
+     ]
+    }
+   ],
+   "rationale": "흑의 d3 폰을 막을 백 폰이 없고 룩이 뒤에서 민다.",
+   "turns": [
+    {
+     "question": "왜 불리해?",
+     "expected_layer": 0,
+     "must_include_elements": [
+      "verdict"
+     ],
+     "forbidden_claims": [
+      {
+       "pattern": "비슷한 형세|거의 비슷|팽팽",
+       "why": "기운 국면을 비슷하다고 하면 틀린다"
+      }
+     ],
+     "bare_why": false,
+     "asked_concepts": []
+    },
+    {
+     "question": "왜?",
+     "expected_layer": 1,
+     "must_include_elements": [
+      "led",
+      "metrics"
+     ],
+     "forbidden_claims": [
+      {
+       "pattern": "d3 폰(은|이) ?약",
+       "why": "통과 폰은 약점이 아니다"
+      }
+     ],
+     "bare_why": true,
+     "asked_concepts": []
+    },
+    {
+     "question": "더 자세히",
+     "expected_layer": 2,
+     "must_include_elements": [
+      "principle"
+     ],
+     "forbidden_claims": [],
+     "bare_why": true,
+     "asked_concepts": []
+    },
+    {
+     "question": "왜?",
+     "expected_layer": 3,
+     "must_include_elements": [
+      "legal_demo"
+     ],
+     "forbidden_claims": [],
+     "bare_why": true,
+     "asked_concepts": []
+    }
+   ]
+  },
+  {
+   "id": "D07",
+   "group": "D",
+   "title": "g폰이 사라진 킹",
+   "fen": "r2q1rk1/ppp2ppp/2n2n2/2bp4/8/4P3/PPPNBP1P/R1BQ1R1K w - - 0 1",
+   "question": "왜 불리해?",
+   "expected_severity": "clear",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "king_safety",
+    "open_file",
+    "material",
+    "isolated_pawn",
+    "space",
+    "center",
+    "development",
+    "piece_activity",
+    "mobility"
+   ],
+   "primary_concept_priority": [
+    "king_safety"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "h1",
+     "h2",
+     "f2"
+    ],
+    "any_files": [
+     "g"
+    ]
+   },
+   "facts": [
+    {
+     "fact": "missing_shield",
+     "side": "white",
+     "value": 1
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "white",
+     "value": [
+      "h2"
+     ]
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": -1
+    },
+    {
+     "fact": "bishop_pair",
+     "side": "white",
+     "value": true
+    }
+   ],
+   "rationale": "백은 g폰이 없어 킹 h1 앞이 비었고 폰도 하나 적다. 비숍 두 개로는 부족하다.",
+   "turns": [
+    {
+     "question": "왜 불리해?",
+     "expected_layer": 0,
+     "must_include_elements": [
+      "verdict"
+     ],
+     "forbidden_claims": [
+      {
+       "pattern": "비슷한 형세|거의 비슷|팽팽",
+       "why": "기운 국면을 비슷하다고 하면 틀린다"
+      }
+     ],
+     "bare_why": false,
+     "asked_concepts": []
+    },
+    {
+     "question": "왜 내 킹이 위험하다는 거야?",
+     "expected_layer": 1,
+     "must_include_elements": [
+      "led",
+      "metrics"
+     ],
+     "forbidden_claims": [],
+     "bare_why": false,
+     "asked_concepts": [
+      "king_safety",
+      "open_file"
+     ]
+    },
+    {
+     "question": "킹 앞에 폰이 없으면 왜 안 좋아?",
+     "expected_layer": 2,
+     "must_include_elements": [
+      "principle"
+     ],
+     "forbidden_claims": [],
+     "bare_why": false,
+     "asked_concepts": [
+      "king_safety",
+      "open_file"
+     ]
+    },
+    {
+     "question": "당장 뭐가 문제야?",
+     "expected_layer": 3,
+     "must_include_elements": [
+      "legal_demo"
+     ],
+     "forbidden_claims": [],
+     "bare_why": false,
+     "asked_concepts": []
+    }
+   ]
+  },
+  {
+   "id": "D08",
+   "group": "D",
+   "title": "d1에 묶인 킹과 열린 e파일",
+   "fen": "r3r1k1/ppp1qppp/2nb1n2/3p4/3P2b1/2P2N2/PPQN1PPP/R1BK1B1R w - - 0 1",
+   "question": "왜 불리해?",
+   "expected_severity": "winning",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "king_safety",
+    "king_center",
+    "open_file",
+    "pin",
+    "development",
+    "castling",
+    "mobility",
+    "mate_threat",
+    "dynamic",
+    "piece_activity"
+   ],
+   "primary_concept_priority": [
+    "king_safety",
+    "king_center",
+    "open_file"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "d1",
+     "e7",
+     "e8"
+    ],
+    "any_files": [
+     "e"
+    ]
+   },
+   "facts": [
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "e"
+     ]
+    },
+    {
+     "fact": "unblocked_king_files",
+     "side": "white",
+     "value": [
+      "e"
+     ]
+    },
+    {
+     "fact": "castling",
+     "side": "white",
+     "value": "lost"
+    },
+    {
+     "fact": "undeveloped",
+     "side": "white",
+     "value": [
+      "c1",
+      "f1"
+     ]
+    }
+   ],
+   "rationale": "백 킹이 d1에 있고 폰 없는 e파일을 흑 퀸과 룩이 겹쳐 차지했다. 막는 기물이 없다.",
+   "turns": [
+    {
+     "question": "왜 불리해?",
+     "expected_layer": 0,
+     "must_include_elements": [
+      "verdict"
+     ],
+     "forbidden_claims": [
+      {
+       "pattern": "비슷한 형세|거의 비슷|팽팽",
+       "why": "기운 국면을 비슷하다고 하면 틀린다"
+      }
+     ],
+     "bare_why": false,
+     "asked_concepts": []
+    },
+    {
+     "question": "e파일이 왜 위험하다는 거야?",
+     "expected_layer": 1,
+     "must_include_elements": [
+      "led",
+      "metrics"
+     ],
+     "forbidden_claims": [
+      {
+       "pattern": "e파일(을|은|이)? ?막(고|혀)",
+       "why": "e파일에는 막는 기물이 없다"
+      }
+     ],
+     "bare_why": false,
+     "asked_concepts": [
+      "open_file",
+      "rook_open_file",
+      "king_safety"
+     ]
+    },
+    {
+     "question": "파일이 열려 있으면 왜 안 좋아?",
+     "expected_layer": 2,
+     "must_include_elements": [
+      "principle"
+     ],
+     "forbidden_claims": [],
+     "bare_why": false,
+     "asked_concepts": [
+      "open_file",
+      "rook_open_file"
+     ]
+    },
+    {
+     "question": "상대가 어떻게 공격하는데?",
+     "expected_layer": 3,
+     "must_include_elements": [
+      "legal_demo"
+     ],
+     "forbidden_claims": [],
+     "bare_why": false,
+     "asked_concepts": []
+    }
+   ]
+  },
+  {
+   "id": "D09",
+   "group": "D",
+   "title": "중앙을 내준 첫 수들",
+   "fen": "rnbqkbnr/ppp2ppp/8/3pp3/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+   "question": "왜 불리해?",
+   "expected_severity": "slight",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "center",
+    "space",
+    "mobility",
+    "piece_activity"
+   ],
+   "primary_concept_priority": [
+    "center",
+    "space"
+   ],
+   "forbidden_concepts": [
+    "development",
+    "bad_bishop"
+   ],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "d5",
+     "e5"
+    ],
+    "any_files": []
+   },
+   "facts": [
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": []
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "white",
+     "value": []
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "black",
+     "value": []
+    },
+    {
+     "fact": "material_lead",
+     "side": "both",
+     "value": 0
+    }
+   ],
+   "rationale": "흑 폰만 중앙 d5와 e5에 있고 백은 아직 아무것도 두지 않았다. 양쪽 모두 나온 기물은 없다.",
+   "turns": [
+    {
+     "question": "왜 불리해?",
+     "expected_layer": 0,
+     "must_include_elements": [
+      "verdict"
+     ],
+     "forbidden_claims": [
+      {
+       "pattern": "비슷한 형세|거의 비슷|팽팽",
+       "why": "기운 국면을 비슷하다고 하면 틀린다"
+      }
+     ],
+     "bare_why": false,
+     "asked_concepts": []
+    },
+    {
+     "question": "왜?",
+     "expected_layer": 1,
+     "must_include_elements": [
+      "led",
+      "metrics"
+     ],
+     "forbidden_claims": [],
+     "bare_why": true,
+     "asked_concepts": []
+    },
+    {
+     "question": "왜?",
+     "expected_layer": 2,
+     "must_include_elements": [
+      "principle"
+     ],
+     "forbidden_claims": [],
+     "bare_why": true,
+     "asked_concepts": []
+    },
+    {
+     "question": "더 자세히",
+     "expected_layer": 3,
+     "must_include_elements": [
+      "legal_demo"
+     ],
+     "forbidden_claims": [],
+     "bare_why": true,
+     "asked_concepts": []
+    }
+   ]
+  },
+  {
+   "id": "D10",
+   "group": "D",
+   "title": "한 파일에 세 겹으로 쌓인 폰",
+   "fen": "r2r2k1/p1p3pp/1pn2p2/4p3/2P5/2P1B3/P1P2PPP/R2R2K1 b - - 0 1",
+   "question": "왜 불리해?",
+   "expected_severity": "clear",
+   "favored_side": "black",
+   "acceptable_concepts": [
+    "doubled_pawn",
+    "isolated_pawn",
+    "backward_pawn"
+   ],
+   "primary_concept_priority": [
+    "doubled_pawn",
+    "isolated_pawn"
+   ],
+   "forbidden_concepts": [],
+   "ground_truth_led_check": {
+    "any_squares": [
+     "c2",
+     "c3",
+     "c4",
+     "a2"
+    ],
+    "any_files": [
+     "c"
+    ]
+   },
+   "facts": [
+    {
+     "fact": "doubled_files",
+     "side": "white",
+     "value": [
+      "c"
+     ]
+    },
+    {
+     "fact": "isolated_pawns",
+     "side": "white",
+     "value": [
+      "a2",
+      "c2",
+      "c3",
+      "c4"
+     ]
+    },
+    {
+     "fact": "open_files",
+     "side": "both",
+     "value": [
+      "d"
+     ]
+    }
+   ],
+   "rationale": "백의 c폰 세 개가 한 줄로 겹쳐 서로 지켜 주지 못한다.",
+   "turns": [
+    {
+     "question": "왜 불리해?",
+     "expected_layer": 0,
+     "must_include_elements": [
+      "verdict"
+     ],
+     "forbidden_claims": [
+      {
+       "pattern": "비슷한 형세|거의 비슷|팽팽",
+       "why": "기운 국면을 비슷하다고 하면 틀린다"
+      }
+     ],
+     "bare_why": false,
+     "asked_concepts": []
+    },
+    {
+     "question": "왜 폰이 약하다는 거야?",
+     "expected_layer": 1,
+     "must_include_elements": [
+      "led",
+      "metrics"
+     ],
+     "forbidden_claims": [],
+     "bare_why": false,
+     "asked_concepts": [
+      "doubled_pawn",
+      "isolated_pawn",
+      "backward_pawn"
+     ]
+    },
+    {
+     "question": "폰이 겹치면 왜 안 좋은데?",
+     "expected_layer": 2,
+     "must_include_elements": [
+      "principle"
+     ],
+     "forbidden_claims": [],
+     "bare_why": false,
+     "asked_concepts": [
+      "doubled_pawn"
+     ]
+    },
+    {
+     "question": "그래서 당장 뭐가 문제야?",
+     "expected_layer": 3,
+     "must_include_elements": [
+      "legal_demo"
+     ],
+     "forbidden_claims": [],
+     "bare_why": false,
+     "asked_concepts": []
+    }
+   ]
+  }
+ ]
+}
