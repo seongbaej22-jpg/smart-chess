@@ -11,7 +11,7 @@ from collections.abc import Iterable
 
 import chess
 
-from evals import truth
+from evals import relations, truth
 from evals.answer import Answer, Spoken
 
 KINDS = {
@@ -37,12 +37,8 @@ _COLORED = re.compile(r"(백|흑)(?:의)?\s*" + _KIND)
 _OPEN_FILE = re.compile(r"열린\s*([a-h])\s?파일|([a-h])\s?파일(?:이|은|도)?\s*(?:열려|열린|뚫려|비어)")
 _NOT_OPEN = re.compile(r"(?:닫힌|막힌|반쯤 열린)\s*$")
 _MATE = re.compile(r"(\d+)\s?수\s?(?:안에|만에|뒤에|메이트)")
-# 'd5 퀸을 지키는 기물이 하나도 없어요'
-_UNGUARDED = re.compile(_SQ + r"[^.]{0,12}지키는 기물이 (?:하나도 )?없")
 # 'c6 나이트는 갈 수 있는 칸이 5개', 'b2 비숍은 2칸만 갈 수 있고'
 _ROOM = re.compile(_SQ + r"[^.]{0,12}?(?:갈 수 있는 칸이 (\d+)|(\d+)\s?칸(?:만|까지)? 갈 수)")
-# 'd4 폰은 공격 1개를 받고 수비는 2개'
-_DUEL = re.compile(_SQ + r"[^.]{0,8}공격(?:은|을)? (\d+)개[^.]{0,8}수비(?:는|를)? (\d+)개")
 # 'e8 룩이 멀리까지 닿아요'
 _FAR = re.compile(_SQ + r"[^.]{0,6}멀리(?:까지)?\s*(?:닿|뻗|본|바라)")
 _FAR_SQUARES = 3  # 한 방향으로 이만큼도 못 가면 멀리 닿는다고 할 수 없다
@@ -74,21 +70,16 @@ def problems(line: Spoken, base_fen: str, *, mate_known: int | None = None) -> l
     for m in _SAN.finditer(text):
         if not any(_legal_san(b, m[1]) for b in boards):
             found.append(f"둘 수 없는 수 {m[1]}")
-    for m in _UNGUARDED.finditer(text):
-        if not any(_guards(b, m[1]) == 0 for b in boards):
-            found.append(f"{m[1]}을(를) 지키는 기물이 있음")
     for m in _ROOM.finditer(text):
         said = int(m[2] or m[3])
         if not any(said == len(truth.free_squares(b, chess.parse_square(m[1]))) for b in boards):
             found.append(f"{m[1]} 기물이 갈 수 있는 칸은 {said}개가 아님")
-    for m in _DUEL.finditer(text):
-        if not any((int(m[2]), int(m[3])) == (_hunters(b, m[1]), _guards(b, m[1])) for b in boards):
-            found.append(f"{m[1]}의 공격·수비 수가 다름")
     for m in _FAR.finditer(text):
         along = re.search(r"([a-h])\s?파일", text[: m.start()])
         file = along[1] if along is not None else None
         if not any(truth.longest_reach(b, chess.parse_square(m[1]), file) >= _FAR_SQUARES for b in boards):
             found.append(f"{m[1]} 기물은 가까이에서 길이 막혀 멀리 닿지 않음")
+    found += relations.problems(text, boards)
     mate = _MATE.search(text) if "메이트" in text else None
     if mate is not None and mate_known is None:
         found.append(f"강제 메이트가 아닌데 {mate[1]}수 메이트라고 말함")
@@ -140,17 +131,6 @@ def _can_reach(board: chess.Board, color: str | None, kind: str, square: str) ->
         ):
             return True
     return False
-
-
-def _guards(board: chess.Board, square: str) -> int | None:
-    """그 칸의 기물을 지키는 자기편 기물 수. 빈칸이면 None."""
-    color = board.color_at(chess.parse_square(square))
-    return None if color is None else len(board.attackers(color, chess.parse_square(square)))
-
-
-def _hunters(board: chess.Board, square: str) -> int | None:
-    color = board.color_at(chess.parse_square(square))
-    return None if color is None else len(board.attackers(not color, chess.parse_square(square)))
 
 
 def _word(color: chess.Color) -> tuple[str, ...]:

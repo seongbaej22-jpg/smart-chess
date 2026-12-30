@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 
@@ -19,7 +20,7 @@ import chess
 
 from evals import metrics, text_check, truth
 from evals.answer import Answer, Evidence
-from evals.claims import holds, named_pieces
+from evals.claims import UNDECIDABLE, holds, named_pieces
 from evals.faults import Fault, agrees, contradicts_question, evades, flips_verdict, repeated_share
 from evals.golden import Case, Turn
 from evals.reference import DEPTH, MATE_CP, Reference, passed
@@ -82,6 +83,7 @@ class Check:
 class Grade:
     checks: tuple[Check, ...]
     faults: tuple[Fault, ...]
+    unverified: tuple[tuple[str, int], ...] = ()  # 채점기가 맞는지 확인하지 못한 수치·개념과 횟수
 
 
 def grade(
@@ -90,10 +92,12 @@ def grade(
     reference.prefetch(_needed(cases, answers))
     checks: list[Check] = []
     faults: list[Fault] = []
+    skipped: list[str] = []
     for case in cases:
         given = answers[case.id]
         first = given[0]
         mate = _mate(case, reference)
+        skipped += unverified(case, given, mate)
         faults += find_contradictions(case, given)
         checks.append(grade_grounded(case, given, mate))
         match case.group:
@@ -119,7 +123,20 @@ def grade(
         if case.mirror_of is not None:
             origin = by_id[case.mirror_of]
             checks += grade_symmetry(case, answers[origin.id][0], answers[case.id][0])
-    return Grade(tuple(_apply_gates(checks, faults)), tuple(faults))
+    counted = Counter(skipped)
+    return Grade(tuple(_apply_gates(checks, faults)), tuple(faults), tuple(counted.most_common()))
+
+
+def unverified(case: Case, answers: Sequence[Answer], mate: int | None) -> list[str]:
+    """코치가 댔지만 채점기가 다시 셀 줄 모르는 수치와 개념. 조용히 넘어가지 않도록 리포트에 적는다."""
+    found = []
+    for item in (*answers[0].evidence, *(a.active for a in answers if a.active is not None)):
+        found += [
+            f"수치 {key}" for key in item.metrics if metrics.recompute(key, case.board, item, mate=mate) is None
+        ]
+        if item.concept not in UNDECIDABLE and holds(item, case.board, forced_mate=mate is not None) is None:
+            found.append(f"개념 {item.concept}")
+    return found
 
 
 def _apply_gates(checks: Sequence[Check], faults: Sequence[Fault]) -> list[Check]:
@@ -433,6 +450,13 @@ def topic_problem(case: Case, index: int, answers: Sequence[Answer]) -> str | No
     return None
 
 
+# 숫자, 우리말로 센 수, '이 파일에는 폰이 없다'처럼 0을 말한 것
+_COUNTED = re.compile(
+    r"\d|(?<![가-힣])(한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s?(개|칸|곳|번|줄|기)"
+    r"|[a-h]\s?파일(에는?|엔) (백 |흑 )?폰이 (하나도 )?없"
+)
+
+
 def layer1_problems(case: Case, turn: Turn, answer: Answer, mate: int | None) -> list[str]:
     problems = []
     # 핵심 칸 하나, 또는 핵심 파일을 따라 세 칸 이상 켜야 한다. 우연히 스친 칸은 세지 않는다
@@ -443,9 +467,7 @@ def layer1_problems(case: Case, turn: Turn, answer: Answer, mate: int | None) ->
         problems += metric_problems(case, answer.active, mate)
         if (wrong := led_problem(answer.active, case.board, forced_mate=mate is not None)) is not None:
             problems.append(wrong)
-    if not re.search(r"\d", re.sub(r"[a-h][1-8]", "", answer.text)) and not re.search(
-        r"(?<![가-힣])(한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s?(개|칸|곳|번|줄|기)", answer.text
-    ):
+    if not _COUNTED.search(re.sub(r"[a-h][1-8]", "", answer.text)):
         problems.append(f"잰 수치를 말하지 않음: “{answer.text}”")
     return problems + _missing_blockers(case, turn, answer)
 
@@ -624,6 +646,7 @@ class Scores:
     unit: dict[str, float]  # 세부 항목에서 몫 1이 갖는 점수
     solved: dict[str, bool]  # 치명 결함이 없고, 얻을 수 있던 몫의 80% 이상을 얻었는지
     faults: tuple[Fault, ...]
+    unverified: tuple[tuple[str, int], ...] = ()
 
     @property
     def automatic(self) -> float:
@@ -656,6 +679,7 @@ def summarize(result: Grade, explain: float | None = None) -> Scores:
         unit=unit,
         solved={i: i not in faulty and lost[i] <= 0.2 * worth[i] + 1e-9 for i in ids},
         faults=result.faults,
+        unverified=result.unverified,
     )
 
 

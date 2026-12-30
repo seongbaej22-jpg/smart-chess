@@ -20,6 +20,9 @@ VALUE: dict[chess.PieceType, int] = {
     chess.KING: 100,
 }
 CENTER = chess.SquareSet([chess.D4, chess.E4, chess.D5, chess.E5])
+WIDE_CENTER = chess.SquareSet(chess.square(f, r) for r in range(2, 6) for f in range(2, 6))  # c3~f6
+WIDE_MIDDLE = chess.SquareSet(chess.square(f, r) for r in (3, 4) for f in range(2, 6))  # c4~f5
+OFFICERS = (chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN)
 SIDES: dict[str, chess.Color] = {"white": chess.WHITE, "black": chess.BLACK}
 
 
@@ -212,6 +215,92 @@ def pawn_front(board: chess.Board, color: chess.Color) -> int:
     )
 
 
+# --- 앞에서 누르는 칸 --------------------------------------------------------------
+
+
+def attackers(board: chess.Board, square: chess.Square, color: chess.Color) -> chess.SquareSet:
+    return board.attackers(color, square)
+
+
+def free_attackers(board: chess.Board, square: chess.Square, color: chess.Color) -> chess.SquareSet:
+    """square를 노리는 color의 기물 가운데, 핀에 묶여 그 칸으로 갈 수 없는 기물을 뺀 것."""
+    return chess.SquareSet(
+        s for s in board.attackers(color, square) if square in board.pin(color, s)
+    )
+
+
+def safe_squares(board: chess.Board, square: chess.Square) -> chess.SquareSet:
+    """옮겨 가도 더 싼 기물에 잡히거나 공짜로 잡히지 않는 칸. 같거나 비싼 기물을 잡는 칸은 안전하다."""
+    piece = board.piece_at(square)
+    if piece is None:
+        return chess.SquareSet()
+    value, safe = VALUE[piece.piece_type], chess.SquareSet()
+    for name in free_squares(board, square):
+        target = chess.parse_square(name)
+        victim = board.piece_type_at(target)
+        after = board.copy(stack=False)
+        after.remove_piece_at(square)
+        after.set_piece_at(target, piece)
+        hunters = [after.piece_type_at(s) for s in after.attackers(not piece.color, target)]
+        cheaper = any(VALUE[kind] < value for kind in hunters if kind is not None)
+        guarded = bool(after.attackers(piece.color, target))
+        if (victim is not None and VALUE[victim] >= value) or not hunters or (guarded and not cheaper):
+            safe.add(target)
+    return safe
+
+
+def forward_squares(board: chess.Board, square: chess.Square) -> frozenset[str]:
+    """안전한 칸 가운데 적진(5~8랭크), 넓은 중앙(c4~f5), 상대 킹 옆이거나 상대 기물이 선 칸."""
+    color = board.color_at(square)
+    if color is None:
+        return frozenset()
+    king = board.king(not color)
+    return names(
+        s
+        for s in safe_squares(board, square)
+        if advance(s, color) >= 5
+        or s in WIDE_MIDDLE
+        or board.color_at(s) == (not color)
+        or (king is not None and chess.square_distance(king, s) <= 1)
+    )
+
+
+def army_forward(board: chess.Board, color: chess.Color) -> frozenset[str]:
+    """폰과 킹을 뺀 기물들이 앞에서 안전하게 누르는 칸을 합친 것."""
+    found: frozenset[str] = frozenset()
+    for kind in OFFICERS:
+        for square in board.pieces(kind, color):
+            found |= forward_squares(board, square)
+    return found
+
+
+def moves_to_attack(
+    board: chess.Board, square: chess.Square, goal: chess.Square, *, safely: bool
+) -> int | None:
+    """다른 기물이 그대로일 때 goal을 겨누기까지 걸리는 최소 수. safely면 안전한 칸으로만 다닌다."""
+    piece = board.piece_at(square)
+    if piece is None:
+        return None
+    empty = board.copy(stack=False)
+    empty.remove_piece_at(square)
+    spots, seen, turns = {square}, {square}, 0
+    while spots:
+        reached: set[chess.Square] = set()
+        for spot in spots:
+            view = empty.copy(stack=False)
+            view.set_piece_at(spot, piece)
+            if goal in view.attacks(spot):
+                return turns
+            if safely:
+                reached |= set(safe_squares(view, spot))
+            else:
+                reached |= {s for s in view.attacks(spot) if view.color_at(s) != piece.color}
+        spots = reached - seen
+        seen |= spots
+        turns += 1
+    return None
+
+
 def undeveloped(board: chess.Board, color: chess.Color) -> frozenset[str]:
     """아직 시작 칸에 있는 나이트와 비숍."""
     start = chess.Board()
@@ -302,6 +391,16 @@ def castling_state(board: chess.Board, color: chess.Color) -> str:
     if file <= 2 and not any(r < file for r in rooks):
         return "castled"
     return "lost"
+
+
+def castling_stoppers(board: chess.Board, color: chess.Color, *, long: bool) -> frozenset[str]:
+    """캐슬링할 권리가 있는데, 킹이 지나야 하는 칸 가운데 상대가 공격하는 칸."""
+    allowed = board.has_queenside_castling_rights if long else board.has_kingside_castling_rights
+    if not allowed(color):
+        return frozenset()
+    home = 0 if color == chess.WHITE else 7
+    path = (chess.square(f, home) for f in ((3, 2) if long else (5, 6)))
+    return names(s for s in path if board.is_attacked_by(not color, s))
 
 
 def back_rank_weak(board: chess.Board, color: chess.Color) -> bool:
@@ -428,17 +527,60 @@ def trapped(board: chess.Board, square: chess.Square) -> bool:
 # --- 기물의 질 -------------------------------------------------------------------
 
 
+def pawn_chasers(board: chess.Board, square: chess.Square, color: chess.Color) -> frozenset[str]:
+    """square에 선 color의 기물을 지금이나 나중에 공격할 수 있는, 옆 파일의 상대 폰."""
+    enemy = _front(square, color, 1) & board.pieces(chess.PAWN, not color)
+    return names(p for p in enemy if chess.square_file(p) != chess.square_file(square))
+
+
 def outposts(board: chess.Board, color: chess.Color) -> frozenset[str]:
     """자기 폰이 받치고, 상대 폰이 쫓아낼 수 없는 4~6랭크의 나이트와 비숍."""
-    pawns, enemy = board.pieces(chess.PAWN, color), board.pieces(chess.PAWN, not color)
+    pawns = board.pieces(chess.PAWN, color)
+    return names(
+        s
+        for s in board.pieces(chess.KNIGHT, color) | board.pieces(chess.BISHOP, color)
+        if 4 <= advance(s, color) <= 6
+        and board.attackers(color, s) & pawns
+        and not pawn_chasers(board, s, color)
+    )
+
+
+def holes(board: chess.Board, color: chess.Color) -> frozenset[str]:
+    """상대 폰이 다시는 지킬 수 없고, color의 기물이 상대보다 적지 않게 노리는 4~6랭크 칸."""
+    if not board.pieces(chess.PAWN, not color):
+        return frozenset()
+    return names(
+        s
+        for s in chess.SQUARES
+        if 4 <= advance(s, color) <= 6
+        and board.color_at(s) != (not color)
+        and not pawn_chasers(board, s, color)
+        and any(board.piece_type_at(a) in OFFICERS for a in free_attackers(board, s, color))
+        and len(free_attackers(board, s, color)) >= len(free_attackers(board, s, not color))
+    )
+
+
+def shared_targets(board: chess.Board, color: chess.Color) -> frozenset[str]:
+    """color의 기물 둘 이상이 서로 다른 줄로 함께 노리는 상대 기물(킹 제외)."""
     found = []
-    for s in board.pieces(chess.KNIGHT, color) | board.pieces(chess.BISHOP, color):
-        chasers = [
-            p for p in _front(s, color, 1) & enemy if chess.square_file(p) != chess.square_file(s)
-        ]
-        if 4 <= advance(s, color) <= 6 and board.attackers(color, s) & pawns and not chasers:
-            found.append(s)
+    for target in chess.SquareSet(board.occupied_co[not color] & ~board.kings):
+        lines = {
+            _line(board, s, target)
+            for s in free_attackers(board, target, color)
+            if board.piece_type_at(s) != chess.KING
+        }
+        if len(lines) >= 2:
+            found.append(target)
     return names(found)
+
+
+def _line(board: chess.Board, attacker: chess.Square, target: chess.Square) -> object:
+    """공격이 들어오는 줄. 나이트와 폰은 저마다 다른 줄로 센다."""
+    if board.piece_type_at(attacker) in (chess.KNIGHT, chess.PAWN):
+        return attacker
+    df = chess.square_file(target) - chess.square_file(attacker)
+    dr = chess.square_rank(target) - chess.square_rank(attacker)
+    return ((df > 0) - (df < 0), (dr > 0) - (dr < 0), "line")
 
 
 def same_color_pawns(board: chess.Board, square: chess.Square) -> frozenset[str]:
@@ -470,11 +612,11 @@ def bishop_pair(board: chess.Board, color: chess.Color) -> bool:
 
 
 def rooks_on_open_files(board: chess.Board, color: chess.Color) -> frozenset[str]:
-    """자기 폰이 없는 파일에 선 룩."""
+    """자기 폰이 없는 파일에 선 룩과 퀸."""
     own = board.pieces(chess.PAWN, color)
     return names(
         s
-        for s in board.pieces(chess.ROOK, color)
+        for s in board.pieces(chess.ROOK, color) | board.pieces(chess.QUEEN, color)
         if not own & chess.BB_FILES[chess.square_file(s)]
     )
 

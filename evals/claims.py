@@ -51,15 +51,6 @@ def _marks(finder: Callable[[chess.Board, chess.Color], frozenset[str]]) -> Rule
     return rule
 
 
-def _more(measure: Callable[[chess.Board, chess.Color], int]) -> Rule:
-    """이득을 본다는 쪽의 값이 정말 더 큰지 본다."""
-
-    def rule(board: chess.Board, _: Evidence, __: chess.Color, favors: chess.Color) -> bool:
-        return measure(board, favors) > measure(board, not favors)
-
-    return rule
-
-
 def _open_file(board: chess.Board, e: Evidence, owner: chess.Color, _: chess.Color) -> bool:
     return any(not f.blockers and f.attacker in e.squares for f in truth.king_files(board, owner))
 
@@ -112,7 +103,7 @@ def _pin(board: chess.Board, e: Evidence, _: chess.Color, favors: chess.Color) -
     return any(p.pinner in e.squares and p.pinned in e.squares for p in truth.pins(board, not favors))
 
 
-def _boards(board: chess.Board, e: Evidence) -> list[chess.Board]:
+def positions(board: chess.Board, e: Evidence) -> list[chess.Board]:
     """지금 판과, 근거에 딸린 시연 수순을 따라간 국면들."""
     view = chess.Board(e.demo_fen) if e.demo_fen is not None else board.copy()
     boards = [board, view.copy()]
@@ -129,9 +120,14 @@ def _fork(board: chess.Board, e: Evidence, _: chess.Color, favors: chess.Color) 
     """지금이나 시연 수순의 한 국면에서, 두 기물을 함께 노리는 기물이 있는지."""
     return any(
         truth.fork_squares(b, s)
-        for b in _boards(board, e)
+        for b in positions(board, e)
         for s in chess.SquareSet(b.occupied_co[favors])
     )
+
+
+def _outpost(board: chess.Board, e: Evidence, _: chess.Color, favors: chess.Color) -> bool:
+    """전초기지에 선 기물이거나, 상대 폰이 못 지키는 약한 칸을 충분한 기물로 노리는 경우."""
+    return bool((truth.outposts(board, favors) | truth.holes(board, favors)) & e.squares)
 
 
 def _hanging(board: chess.Board, e: Evidence, _: chess.Color, favors: chess.Color) -> bool:
@@ -159,7 +155,7 @@ def _trapped(board: chess.Board, e: Evidence, owner: chess.Color, _: chess.Color
     """안전하게 갈 칸이 하나도 없는 기물. 시연 수순에서 갇히는 것도 포함한다."""
     return any(
         truth.trapped(b, s) or not _safe_exits(b, s)
-        for b in _boards(board, e)
+        for b in positions(board, e)
         for s in map(chess.parse_square, e.squares)
         if b.color_at(s) == owner and b.piece_type_at(s) not in (chess.PAWN, chess.KING)
     )
@@ -201,12 +197,22 @@ def _development(board: chess.Board, _: Evidence, __: chess.Color, favors: chess
     return len(truth.undeveloped(board, not favors)) > len(truth.undeveloped(board, favors))
 
 
+def _mobility(board: chess.Board, _: Evidence, __: chess.Color, favors: chess.Color) -> bool:
+    """둘 수 있는 수가 더 많거나, 앞에서 안전하게 누르는 칸이 더 많아야 한다."""
+    return truth.legal_move_count(board, favors) > truth.legal_move_count(board, not favors) or len(
+        truth.army_forward(board, favors)
+    ) > len(truth.army_forward(board, not favors))
+
+
 _RULES: dict[str, Rule] = {
     "isolated_pawn": _marks(truth.isolated_pawns),
     "doubled_pawn": _marks(truth.doubled_pawns),
     "backward_pawn": _marks(truth.backward_pawns),
     "passed_pawn": _marks(truth.passed_pawns),
-    "outpost": _marks(truth.outposts),
+    "outpost": _outpost,
+    "cross_fire": lambda b, e, _, favors: bool(
+        truth.shared_targets(b, favors) & (set(e.aimed[:1]) or e.squares)
+    ),
     "rook_open_file": _marks(truth.rooks_on_open_files),
     "rook_seventh": _marks(truth.rooks_on_seventh),
     "open_file": _open_file,
@@ -225,6 +231,6 @@ _RULES: dict[str, Rule] = {
     "space": _space,
     "center": _center,
     "development": _development,
-    "mobility": _more(truth.legal_move_count),
+    "mobility": _mobility,
     "piece_activity": _activity,
 }

@@ -191,7 +191,7 @@ def _concept(item: EvidenceItem) -> str:
 
 
 def _evidence(item: EvidenceItem) -> Evidence:
-    plan = item.layer3_plan
+    plan, factor = item.layer3_plan, item.factor
     return Evidence(
         concept=_concept(item),
         side=str(item.side),
@@ -201,8 +201,11 @@ def _evidence(item: EvidenceItem) -> Evidence:
             LedGroup(str(g.role), str(g.color), tuple(g.squares))
             for g in item.layer1_evidence.led_groups
         ),
-        blockers=tuple(ref.square for ref in item.factor.blockers),
+        blockers=tuple(ref.square for ref in factor.blockers),
         demo=tuple(plan.demo_moves_uci) if plan is not None else (),
         demo_fen=plan.start_fen if plan is not None else None,
         plan_aligned=plan.plan_aligned if plan is not None else None,
+        subject=factor.pieces[0].square if factor.pieces else None,
+        others=tuple(ref.square for ref in factor.others),
+        aimed=tuple(item.target_pressure.target_squares),
     )

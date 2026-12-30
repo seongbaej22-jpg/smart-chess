@@ -16,7 +16,7 @@ import chess
 import httpx
 import pytest
 
-from evals import adapter, faults, report, scoring, text_check, truth
+from evals import adapter, faults, metrics, report, scoring, text_check, truth
 from evals.answer import Answer, Evidence, LedGroup, Spoken
 from evals.claims import holds
 from evals.golden import GOLDEN, Case, load
@@ -712,6 +712,95 @@ def test_model_run_follows_the_product_llm_settings(monkeypatch: pytest.MonkeyPa
     monkeypatch.setenv("LLM_BASE_URL", "http://model/v1")
     config = adapter._llm_config("ollama", "qwen2.5:3b")
     assert (config.rewrite, config.base_url, config.model) == (False, "http://model/v1", "qwen2.5:3b")
+
+
+# --- 기물 사이의 관계와 화력 수치 ----------------------------------------------------------
+
+E08, D08, E10 = CASES["E08"].fen, CASES["D08"].fen, CASES["E10"].fen
+
+
+def relation_errors(fen: str, text: str) -> list[str]:
+    return text_check.problems(Spoken(text, (), None, fen, fen), fen)
+
+
+@pytest.mark.parametrize(
+    ("fen", "text"),
+    [
+        (E08, "c5 나이트가 b3 퀸을 겨눠요."),
+        (E08, "옆 폰이 없는 백 a5 폰을 a8 룩이 겨눠요."),
+        (E08, "d2 비숍은 a5 폰을 지키느라 묶여 있어요."),
+        (D08, "열린 e파일에서 e8 룩이 백 킹 옆 e1을 겨눠요."),  # 퀸 뒤에서 함께 노린다
+        (E10, "b6 비숍과 e8 룩이 백 e3 룩을 함께 겨눠요."),
+        (E10, "e3 공격이 2개, 수비도 2개라 여유가 없어요."),
+        (E10, "지금 h3을 지키는 기물은 없어요."),
+        (D08, "앞에서 누르는 칸이 백 1개, 흑 3개예요."),
+        (D08, "d2 나이트는 e1을 지키러 오는 데 3수 걸려요."),
+    ],
+)
+def test_true_relations_are_not_blamed(fen: str, text: str) -> None:
+    assert relation_errors(fen, text) == []
+
+
+@pytest.mark.parametrize(
+    ("fen", "text"),
+    [
+        (E08, "옆 폰이 없는 백 a3 폰을 a8 룩이 겨눠요."),  # a5 폰이 사이를 막는다
+        (CASES["E06"].fen, "앞이 막힌 백 b3 폰을 c5 폰이 겨눠요."),  # c5 폰은 b4와 d4만 노린다
+        (E08, "옆 폰이 없는 백 g2 폰을 e7 퀸이 겨눠요."),
+        (E08, "f1 비숍은 a5 폰을 지키느라 묶여 있어요."),
+        (E10, "b6 비숍과 g5 나이트가 백 e3 룩을 함께 겨눠요."),
+        (E10, "e3 공격은 3개인데 수비는 2개뿐이에요."),
+        (E10, "지금 e3 룩을 지키는 기물은 없어요."),
+        (D08, "앞에서 누르는 칸이 백 1개, 흑 7개예요."),
+        (D08, "d2 나이트는 e1을 지키러 오는 데 1수 걸려요."),
+        (D08, "e1을 겨눠서 백은 긴 캐슬링을 못 해요."),
+        (E08, "흑 폰이 못 지키는 e4에 백 화력이 겹쳐요."),
+    ],
+)
+def test_false_relations_are_caught(fen: str, text: str) -> None:
+    assert relation_errors(fen, text) != []
+
+
+def test_pressure_metrics_are_recounted() -> None:
+    board = chess.Board(E10)
+    fire = Evidence("cross_fire", "white", "black", subject="e3", others=("b6", "e8"), aimed=("e3",))
+    real = {
+        "attacker_count": 2, "defender_count": 2, "piece_attackers": 2, "is_pawn_undefendable_hole": 1,
+        "tied_defender_count": 0, "white_forward_squares": len(truth.army_forward(board, chess.WHITE)),
+    }  # fmt: skip
+    assert {key: metrics.recompute(key, board, fire) for key in real} == real
+    assert metrics.recompute("attacker_count", board, replace(fire, aimed=())) is None
+    case = CASES["E10"]
+    wrong = replace(fire, metrics={"attacker_count": 3})
+    assert scoring.metric_problems(case, wrong, None) == ["cross_fire.attacker_count: 코치 3, 실제 2"]
+
+
+def test_shared_attack_and_hole_must_exist() -> None:
+    board = chess.Board(E10)
+    fire = Evidence("cross_fire", "white", "black", subject="e3", aimed=("e3",))
+    assert holds(fire, board) is True
+    assert holds(replace(fire, aimed=("d5",)), board) is False
+    hole = Evidence("outpost", "black", "black", leds=(LedGroup("target", "red", ("b4",)),))
+    assert holds(hole, CASES["E07"].board) is True  # c5 폰과 b8 룩이 노리고 백 폰은 못 지킨다
+    assert holds(replace(hole, leds=(LedGroup("target", "red", ("f3",)),)), CASES["E07"].board) is False
+
+
+def test_unknown_metrics_are_reported_not_ignored() -> None:
+    case = CASES["A01"]
+    answer = ideal(case)[0]
+    odd = replace(answer.evidence[0], metrics={"mystery": 3.0})
+    changed = {i: ideal(c) for i, c in CASES.items()} | {"A01": [replace(answer, evidence=(odd,), active=None)]}
+    scores = scoring.summarize(scoring.grade(tuple(CASES.values()), changed, FAKE))
+    assert ("수치 mystery", 1) in scores.unverified
+    assert "수치 mystery 1번" in report.terminal(scores, judged=False)
+
+
+def test_saying_a_file_has_no_pawns_is_a_measurement() -> None:
+    lit = tuple(sorted(CASES["D08"].led_squares))
+    counted = (say(CASES["D08"], "e파일에는 폰이 없어 e7 퀸이 멀리까지 닿아요.", lit=lit),)
+    vague = (say(CASES["D08"], "열린 파일은 폰이 없는 세로줄이에요.", lit=lit),)
+    assert "잰 수치" not in layer_problems("D08", 1, spoken=counted)
+    assert "잰 수치를 말하지 않음" in layer_problems("D08", 1, spoken=vague)
 
 
 # --- 시험지 검증기 ---------------------------------------------------------------------

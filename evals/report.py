@@ -40,6 +40,8 @@ def terminal(scores: Scores, judged: bool, diff: Mapping[str, Any] | None = None
         old = "" if diff is None or f"L{n}" not in diff["layers"] else f"{diff['layers'][f'L{n}'][0]:.0%} → "
         shown_layers.append(f"L{n} {old}{rate:.0%}")
     lines.append("  D군 레이어별 통과율  " + "  ".join(shown_layers))
+    if scores.unverified:
+        lines.append(f"  채점기가 확인하지 못한 것  {_skipped(scores)}")
     if diff is not None:
         lines += ["", f"  이전 대비 {diff['total']:+.1f}점", f"  새로 맞힘: {_ids(diff['gained'])}", f"  새로 틀림: {_ids(diff['broken'])}"]
         lines += [f"  주의: {text}" for text in _cautions(diff)]
@@ -78,6 +80,7 @@ def to_json(
             for c in checks
             if not c.ok
         ],
+        "unverified": dict(scores.unverified),
         "verdicts": [{"case": v.case_id, "scores": v.scores, "comment": v.comment} for v in verdicts],
         "answers": {i: [a.dump() for a in given] for i, given in answers.items()},
     }
@@ -174,6 +177,14 @@ def markdown(
         ids = [c.id for c in cases if (c.subgroup or c.group) == group]
         if ids:
             out.append(f"| {group} | {sum(scores.solved[i] for i in ids)} / {len(ids)} |")
+    if scores.unverified:
+        out += [
+            "",
+            "**채점기가 확인하지 못한 것**: 아래 수치와 개념은 채점기가 다시 셀 줄 몰라 맞았는지 틀렸는지 모릅니다. "
+            "점수를 깎지도 주지도 않았습니다.",
+            "",
+            f"{_skipped(scores)}",
+        ]
     if diff:
         out += [
             "",
@@ -267,6 +278,10 @@ def _cautions(diff: Mapping[str, Any]) -> list[str]:
     if diff["commits"][0] != diff["commits"][1]:
         found.append("채점한 코치의 버전이 다릅니다.")
     return found
+
+
+def _skipped(scores: Scores) -> str:
+    return ", ".join(f"{name} {count}번" for name, count in scores.unverified)
 
 
 def _ids(ids: Sequence[str]) -> str:

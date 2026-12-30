@@ -43,6 +43,7 @@
   "back_rank": "백랭크",
   "trapped_piece": "갇힌 기물",
   "hanging_piece": "걸린 기물",
+  "cross_fire": "협공",
   "material": "기물 이득",
   "mate_threat": "메이트 위협",
   "development": "전개",
@@ -69,7 +70,8 @@
     "center",
     "space",
     "rook_open_file",
-    "pin"
+    "pin",
+    "cross_fire"
    ],
    "primary_concept_priority": [
     "isolated_pawn"
@@ -2044,7 +2046,8 @@
     "king_safety",
     "outpost",
     "piece_activity",
-    "open_file"
+    "open_file",
+    "cross_fire"
    ],
    "primary_concept_priority": [
     "hanging_piece",
@@ -4710,7 +4713,8 @@
     "king_safety",
     "hanging_piece",
     "dynamic",
-    "space"
+    "space",
+    "cross_fire"
    ],
    "primary_concept_priority": [
     "pin",
@@ -4860,7 +4864,8 @@
     "piece_activity",
     "space",
     "center",
-    "dynamic"
+    "dynamic",
+    "cross_fire"
    ],
    "primary_concept_priority": [
     "king_safety",

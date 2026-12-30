@@ -29,6 +29,9 @@ class Evidence:
     demo: tuple[str, ...] = ()
     demo_fen: str | None = None  # 시연을 시작하는 국면. 한 수 쉰 국면일 수 있다
     plan_aligned: bool | None = None
+    subject: str | None = None  # 코치가 주인공으로 든 기물의 칸
+    others: tuple[str, ...] = ()  # 함께 든 상대 기물의 칸
+    aimed: tuple[str, ...] = ()  # 화력이 꽂힌다고 한 칸. 공격 수와 수비 수는 첫 칸에서 센 값이다
 
     @property
     def squares(self) -> frozenset[str]:
