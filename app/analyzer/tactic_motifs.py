@@ -11,11 +11,11 @@ from dataclasses import dataclass
 
 import chess
 
+from app.analyzer.activity import escape_squares
 from app.analyzer.fact_extractor import PIECE_VALUES, find_pins, fork_targets
 from app.analyzer.position_factors import (
     Factor,
     FactorKind,
-    escape_squares,
     king_escapes,
     piece_ref,
     side_of,

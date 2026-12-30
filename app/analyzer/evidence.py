@@ -17,25 +17,25 @@ from typing import Literal
 
 import chess
 
+from app.analyzer.activity import activity_of, escape_squares, forward_squares, piece_moves
 from app.analyzer.eval_reasons import EvaluationReasoner, EvaluationReasons, PieceWorth
-from app.analyzer.fact_extractor import describe_position
+from app.analyzer.fact_extractor import PIECE_VALUES, describe_position
 from app.analyzer.position_factors import (
     MINORS,
     WIDE_CENTER,
     Factor,
     FactorKind,
     center_control,
-    escape_squares,
     is_passed,
     is_undeveloped,
     king_escapes,
     own_view,
-    piece_moves,
     piece_note,
     piece_ref,
     position_factors,
-    same_color_pawns,
 )
+from app.analyzer.pressure import TargetPressure, king_zone
+from app.analyzer.proof import LedGroup, entry_squares, leds, promotion_path, prove, sleeping_pieces
 from app.analyzer.severity import Severity, severity_of, symbol_of
 from app.analyzer.stockfish_engine import StockfishEngine
 from app.analyzer.tactic_motifs import line_gain_cp, line_steps
@@ -51,6 +51,7 @@ from app.core.schemas import (
 )
 
 MAX_EVIDENCE = 4
+DIVERGENCE_CP = 50  # 형세가 기물 차이보다 이만큼 크면 기물 말고 다른 까닭이 있다고 본다
 MIN_DEMO_PLIES, MAX_DEMO_PLIES = 2, 4
 PLAN_CANDIDATES = 4
 PLAN_TOLERANCE_CP = 50  # 최선과 이만큼까지 차이 나는 수순은 시연에 써도 되는 좋은 계획으로 본다
@@ -59,7 +60,7 @@ PLAN_TOLERANCE_CP = 50  # 최선과 이만큼까지 차이 나는 수순은 시�
 # 돌리지 않기 위한 기준이다.
 _ENOUGH_CP = {Severity.SLIGHT: 20, Severity.CLEAR: 30, Severity.WINNING: 75}
 _WORTH_TELLING = 20  # 크게 기운 국면에서 이보다 작은 근거는 말하지 않는다
-_MATE_TIER, _TACTIC_TIER, _MATERIAL_TIER = 10_000, 2_000, 1_000
+_MATE_TIER, _TACTIC_TIER, _MATERIAL_TIER, _KING_TIER = 10_000, 2_000, 1_000, 600
 _TOP_POSITIONAL = 500
 
 
@@ -92,6 +93,18 @@ class ConceptId(StrEnum):
     PIECE_ACTIVITY = "piece_activity"
     SEVENTH_RANK = "seventh_rank"
     MATERIAL = "material"
+    CROSS_FIRE = "cross_fire"
+
+
+class EvaluationAxis(StrEnum):
+    """형세를 판단하는 축. 적힌 순서가 치명적인 순서다."""
+
+    KING_SAFETY = "king_safety"
+    MATERIAL = "material"
+    PIECE_ACTIVITY = "piece_activity"
+    PAWN_STRUCTURE = "pawn_structure"
+    SPACE_CENTER = "space_center"
+    DEVELOPMENT_INITIATIVE = "development_initiative"  # 앞의 다섯을 돕는 동적인 축
 
 
 class ConceptCategory(StrEnum):
@@ -139,7 +152,52 @@ _CONCEPT_OF: dict[FactorKind, ConceptId] = {
     FactorKind.HANGING_PIECE: ConceptId.HANGING_PIECE,
     FactorKind.STRONG_PIECE: ConceptId.PIECE_ACTIVITY,
     FactorKind.WEAK_PIECE: ConceptId.PIECE_ACTIVITY,
+    FactorKind.WEAK_SQUARE: ConceptId.OUTPOST,
+    FactorKind.CROSS_FIRE: ConceptId.CROSS_FIRE,
 }
+
+_AXIS_OF: dict[EvaluationAxis, tuple[FactorKind, ...]] = {
+    EvaluationAxis.KING_SAFETY: (
+        FactorKind.KING_FILE,
+        FactorKind.KING_ATTACK,
+        FactorKind.KING_CENTER,
+        FactorKind.BACK_RANK,
+        FactorKind.CHECKMATE,
+    ),
+    EvaluationAxis.MATERIAL: (
+        FactorKind.MATERIAL,
+        FactorKind.HANGING_PIECE,
+        FactorKind.FORK,
+        FactorKind.SKEWER,
+        FactorKind.DISCOVERED_ATTACK,
+        FactorKind.TACTIC,
+    ),
+    EvaluationAxis.PIECE_ACTIVITY: (
+        FactorKind.ROOK_FILE,
+        FactorKind.ROOK_SEVENTH,
+        FactorKind.CROSS_FIRE,
+        FactorKind.OUTPOST,
+        FactorKind.BAD_BISHOP,
+        FactorKind.BISHOP_PAIR,
+        FactorKind.PASSIVE_PIECE,
+        FactorKind.TRAPPED_PIECE,
+        FactorKind.STRONG_PIECE,
+        FactorKind.WEAK_PIECE,
+        FactorKind.MOBILITY,
+    ),
+    EvaluationAxis.PAWN_STRUCTURE: (
+        FactorKind.PASSED_PAWN,
+        FactorKind.WEAK_SQUARE,
+        FactorKind.ISOLATED_PAWN,
+        FactorKind.DOUBLED_PAWN,
+        FactorKind.BACKWARD_PAWN,
+    ),
+    EvaluationAxis.SPACE_CENTER: (FactorKind.CENTER_SPACE,),
+    EvaluationAxis.DEVELOPMENT_INITIATIVE: (FactorKind.DEVELOPMENT, FactorKind.PIN),
+}
+AXIS_OF = {kind: axis for axis, kinds in _AXIS_OF.items() for kind in kinds}
+# 크기가 비슷한 근거끼리는 더 치명적인 축을 먼저 말한다
+_AXIS_EDGE = dict(zip(EvaluationAxis, (30, 25, 20, 12, 6, 0), strict=True))
 
 
 def concept_of(factor: Factor) -> ConceptId | None:
@@ -150,34 +208,6 @@ def concept_of(factor: Factor) -> ConceptId | None:
 
 
 # --- 데이터 형식 ----------------------------------------------------------------
-
-
-class LedRole(StrEnum):
-    ADVANTAGE = "advantage"  # 유리하게 쓰이는 기물이나 칸
-    WEAKNESS = "weakness"  # 약점이 되는 기물이나 칸
-    BLOCKER = "blocker"  # 길을 막는 기물
-    PATH = "path"  # 파일, 대각선, 승격 길처럼 이어지는 칸
-
-
-class LedColor(StrEnum):
-    RED = "red"
-    BLUE = "blue"
-    YELLOW = "yellow"
-    GREEN = "green"
-
-
-LED_COLORS = {
-    LedRole.ADVANTAGE: LedColor.RED,
-    LedRole.WEAKNESS: LedColor.BLUE,
-    LedRole.BLOCKER: LedColor.YELLOW,
-    LedRole.PATH: LedColor.GREEN,
-}
-
-
-class LedGroup(Schema):
-    role: LedRole
-    color: LedColor
-    squares: tuple[Square, ...]
 
 
 class Layer1Evidence(Schema):
@@ -211,12 +241,20 @@ class Layer3Plan(Schema):
 class EvidenceItem(Schema):
     concept_id: ConceptId
     category: ConceptCategory
+    axis: EvaluationAxis
     priority_score: int
     side: Side  # 이 특징을 가진 쪽. 약점이면 약점을 가진 쪽이다
     favors: Side  # 이 특징으로 이득을 보는 쪽
+    target_pressure: TargetPressure  # 어느 타깃에 누구의 화력이 겹치고 누가 묶였는지
     layer1_evidence: Layer1Evidence
     layer3_plan: Layer3Plan | None
     factor: Factor  # 기물, 막는 기물, 파일 등 문장에 쓰는 세부 내용
+
+    @property
+    def is_aimed(self) -> bool:
+        """타깃과 그것을 겨누는 기물이 모두 판에서 확인된 근거."""
+        proof = self.target_pressure
+        return bool(proof.target_squares and proof.attackers)
 
 
 class DiagnosisKind(StrEnum):
@@ -237,6 +275,8 @@ class PositionDiagnosis(Schema):
     symbol: str
     leader: Side | None
     kind: DiagnosisKind
+    # 유리한 쪽에서 본 형세 점수 - 기물 차이. 비슷한 형세거나 수순이 승부를 정하면 None
+    material_eval_divergence: int | None
     evidence: tuple[EvidenceItem, ...]  # 유리한 쪽의 근거. 중요한 순서다
     counters: tuple[EvidenceItem, ...]  # 불리한 쪽에도 있는 좋은 점
     # 근거로 쓰지 않았지만 판에 있는 특징. 사용자가 콕 집어 물을 때만 쓴다
@@ -276,14 +316,18 @@ class EvidenceExtractor:
             for side in Side
         }
         severity = severity_of(reasons.white_cp, reasons.white_mate_in)
+        divergence = _divergence(board, reasons)
+        beyond = _beyond_material(board, reasons.leader, divergence)
 
         def items(factors: Iterable[Factor]) -> list[EvidenceItem]:
-            found = (_item(board, f, severity, plans[f.favors]) for f in factors)
+            found = (_item(board, f, severity, plans[f.favors], beyond) for f in factors)
             return _by_priority(item for item in found if item is not None)
 
         leader = reasons.leader
         causes = items(reasons.favoring(leader)) if leader is not None else []
         unnamed = [f for f in reasons.favoring(leader) if concept_of(f) is None] if leader else []
+        if beyond:
+            causes = _bind_material(causes)
         kind = _kind_of(severity, causes, unnamed)
         if kind is not DiagnosisKind.EVIDENCE:
             causes = []
@@ -302,6 +346,7 @@ class EvidenceExtractor:
             symbol=symbol_of(reasons.white_cp, reasons.white_mate_in),
             leader=leader,
             kind=kind,
+            material_eval_divergence=divergence,
             evidence=tuple(causes[:MAX_EVIDENCE]),
             counters=tuple(counters[:MAX_EVIDENCE]),
             observations=tuple(i for i in seen if (i.concept_id, i.side) not in told),
@@ -353,6 +398,50 @@ class EvidenceExtractor:
         return tuple(moves)
 
 
+def _divergence(board: chess.Board, reasons: EvaluationReasons) -> int | None:
+    """형세 점수가 기물 차이보다 얼마나 더 큰지. 전술로 기물이 곧 바뀌면 견줄 수 없다."""
+    if reasons.leader is None or reasons.white_mate_in is not None:
+        return None
+    if any(_is_forced(f) for f in (*reasons.for_white, *reasons.for_black)):
+        return None
+    return abs(reasons.white_cp) - material_lead(board, reasons.leader)
+
+
+def _beyond_material(board: chess.Board, leader: Side | None, divergence: int | None) -> bool:
+    """기물 차이만으로는 형세가 설명되지 않으면 True. 그 나머지를 타깃 근거로 설명해야 한다.
+
+    기물을 많이 앞선 쪽의 점수는 본래 기물 차이보다 크게 나오므로 셋 이상 앞서면 따지지 않는다.
+    """
+    if leader is None or divergence is None:
+        return False
+    lead = material_lead(board, leader)
+    return lead < 300 and divergence >= max(DIVERGENCE_CP, lead // 2)
+
+
+def material_lead(board: chess.Board, side: Side) -> int:
+    """side가 상대보다 더 가진 기물 가치(cp). 적게 가졌으면 음수다."""
+    white = sum(
+        PIECE_VALUES[kind] * (len(board.pieces(kind, True)) - len(board.pieces(kind, False)))
+        for kind in (chess.PAWN, chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN)
+    )
+    return white if side is Side.WHITE else -white
+
+
+def _bind_material(causes: list[EvidenceItem]) -> list[EvidenceItem]:
+    """기물 차이를 혼자 앞세우지 않고, 가장 큰 타깃 근거 바로 뒤에 붙인다."""
+    material = [i for i in causes if i.concept_id is ConceptId.MATERIAL]
+    aimed = [
+        i
+        for i in causes
+        if i.is_aimed and i.category is ConceptCategory.POSITIONAL and i not in material
+    ]
+    if not material or not aimed:
+        return causes
+    bound = material[0].model_copy(update={"priority_score": aimed[0].priority_score})
+    rest = [i for i in causes if i is not aimed[0] and i not in material]
+    return [aimed[0], bound, *rest]
+
+
 def _known_plans(board: chess.Board, side: Side, facts: AnalysisFactBundle) -> _Plans:
     """팩트에 이미 있는 수순만 쓴다. 불리한 쪽의 계획까지 따로 분석하면 답이 늦어진다."""
     color = side is Side.WHITE
@@ -369,15 +458,18 @@ def _known_plans(board: chess.Board, side: Side, facts: AnalysisFactBundle) -> _
 def static_evidence(board: chess.Board, concept: ConceptId) -> EvidenceItem | None:
     """엔진 없이 판의 모양만으로 찾은 근거. 개념을 묻는 말에 바로 답할 때 쓴다."""
     found = (f for f in position_factors(board) if concept_of(f) is concept)
-    return next((_item(board, f, Severity.EQUAL, None) for f in found), None)
+    return next((_item(board, f, Severity.EQUAL, None, False) for f in found), None)
 
 
 def piece_evidence(board: chess.Board, square: chess.Square, good: bool | None) -> EvidenceItem | None:
-    """기물 하나를 콕 집어 물었을 때의 측정값. good은 엔진이 본 활약 여부, 모르면 None."""
+    """기물 하나를 콕 집어 물었을 때의 측정값. good은 엔진이 본 활약 여부다.
+
+    None이면 유효 활동성이 같은 종류의 평균보다 높은지로 정한다.
+    """
     piece = board.piece_at(square)
     if piece is None or piece.piece_type in (chess.PAWN, chess.KING):
         return None
-    strong = bool(good)
+    strong = activity_of(board, square).excess > 0 if good is None else good
     factor = Factor(
         kind=FactorKind.STRONG_PIECE if strong else FactorKind.WEAK_PIECE,
         side=Side.WHITE if piece.color else Side.BLACK,
@@ -386,7 +478,7 @@ def piece_evidence(board: chess.Board, square: chess.Square, good: bool | None) 
         note=piece_note(board, square, strong),
         weight_cp=0,
     )
-    return _item(board, factor, Severity.EQUAL, None)
+    return _item(board, factor, Severity.EQUAL, None, False)
 
 
 def _kind_of(
@@ -423,28 +515,38 @@ def _is_forced(factor: Factor) -> bool:
 
 
 def _item(
-    board: chess.Board, factor: Factor, severity: Severity, plans: _Plans | None
+    board: chess.Board,
+    factor: Factor,
+    severity: Severity,
+    plans: _Plans | None,
+    beyond_material: bool,
 ) -> EvidenceItem | None:
     concept = concept_of(factor)
     if concept is None:
         return None
     tactical = concept in TACTICAL_CONCEPTS
+    proof = prove(board, factor)
     return EvidenceItem(
         concept_id=concept,
         category=ConceptCategory.TACTICAL if tactical else ConceptCategory.POSITIONAL,
-        priority_score=_priority(factor, severity),
+        axis=AXIS_OF[factor.kind],
+        priority_score=_priority(factor, severity, proof, beyond_material),
         side=factor.side,
         favors=factor.favors,
-        layer1_evidence=measure(board, factor),
+        target_pressure=proof,
+        layer1_evidence=measure(board, factor, proof),
         layer3_plan=plans.matching(factor) if plans is not None else None,
         factor=factor,
     )
 
 
-def _priority(factor: Factor, severity: Severity) -> int:
-    """메이트 > 기물을 얻는 전술 > 이미 벌어진 기물 차이 > 나머지 순서다.
+def _priority(
+    factor: Factor, severity: Severity, proof: TargetPressure, beyond_material: bool
+) -> int:
+    """메이트 > 기물을 얻는 전술 > 이미 벌어진 기물 차이 > 킹 존에 겹친 화력 > 나머지 순서다.
 
-    크게 기운 국면에서 겹폰 같은 작은 약점은 형세의 까닭이 아니므로 10분의 1로 줄인다.
+    나머지는 크기에 축의 치명도를 더해 견준다. 겨누는 타깃이 없는 모양만의 근거는 반으로 줄인다.
+    크게 기운 까닭이 이미 기물 차이에 있으면 겹폰 같은 작은 약점은 10분의 1로 줄인다.
     """
     size = factor.size_cp
     if factor.kind in (FactorKind.CHECKMATE, FactorKind.BACK_RANK) and size >= _MATE_TIER:
@@ -453,10 +555,19 @@ def _priority(factor: Factor, severity: Severity) -> int:
         return _TACTIC_TIER + size
     if factor.kind is FactorKind.MATERIAL and size >= 100:
         return _MATERIAL_TIER + size
+    aimed = bool(proof.target_squares and proof.attackers)
+    if factor.kind is FactorKind.KING_ATTACK:
+        # 엔진이 퀸을 빼 보고 잰 위험이 기물 하나만큼 크면 기물 차이와 나란히 견준다.
+        grave = factor.engine_cp is not None and factor.engine_cp >= 100
+        return (_MATERIAL_TIER if grave else _KING_TIER) + min(size, _TOP_POSITIONAL)
     score = min(size, _TOP_POSITIONAL)
-    if severity is Severity.WINNING and factor.kind not in _KING_KINDS and size < 75:
-        score //= 10
-    return score
+    small = severity is Severity.WINNING and factor.kind not in _KING_KINDS and size < 75
+    if small and not (beyond_material and aimed):
+        return score // 10
+    return score + _AXIS_EDGE[AXIS_OF[factor.kind]] if aimed else score // 2
+
+
+_PER_PIECE = (ConceptId.PIECE_ACTIVITY, ConceptId.PIN, ConceptId.CROSS_FIRE)
 
 
 def _by_priority(items: Iterable[EvidenceItem]) -> list[EvidenceItem]:
@@ -464,7 +575,7 @@ def _by_priority(items: Iterable[EvidenceItem]) -> list[EvidenceItem]:
     kept: dict[tuple[ConceptId, Side, str], EvidenceItem] = {}
     for item in sorted(items, key=lambda i: (-i.priority_score, i.concept_id, _place(i))):
         piece = item.factor.pieces[0].square if item.factor.pieces else ""
-        apart = item.concept_id in (ConceptId.PIECE_ACTIVITY, ConceptId.PIN)
+        apart = item.concept_id in _PER_PIECE
         kept.setdefault((item.concept_id, item.side, piece if apart else ""), item)
     return list(kept.values())
 
@@ -479,7 +590,7 @@ def _place(item: EvidenceItem) -> tuple[int, int]:
 # --- 레이어 1: 수치와 LED ----------------------------------------------------------
 
 
-def _pair(board: chess.Board, name: str, count: Callable[[chess.Color], int]) -> dict[str, int]:
+def _pair(name: str, count: Callable[[chess.Color], int]) -> dict[str, int]:
     return {f"white_{name}": count(chess.WHITE), f"black_{name}": count(chess.BLACK)}
 
 
@@ -489,65 +600,60 @@ def compare(board: chess.Board, concept: ConceptId) -> dict[str, int]:
     sides = {chess.WHITE: facts.white, chess.BLACK: facts.black}
     match concept:
         case ConceptId.CENTRAL_SPACE:
-            return _pair(board, "center_ctrl", lambda c: len(center_control(board, c)))
+            return _pair("center_ctrl", lambda c: len(center_control(board, c))) | _pair(
+                "entry_squares", lambda c: len(entry_squares(board, c))
+            )
         case ConceptId.PIECE_ACTIVITY:
-            return _pair(board, "legal_moves", lambda c: sides[c].mobility)
+            return _pair("forward_squares", lambda c: len(forward_squares(board, c)))
         case ConceptId.ISOLATED_PAWN:
-            return _pair(board, "isolated_pawns", lambda c: sides[c].isolated_pawn_count)
+            return _pair("isolated_pawns", lambda c: sides[c].isolated_pawn_count)
         case ConceptId.DOUBLED_PAWN:
-            return _pair(board, "doubled_pawns", lambda c: sides[c].doubled_pawn_count)
+            return _pair("doubled_pawns", lambda c: sides[c].doubled_pawn_count)
         case ConceptId.PASSED_PAWN:
             return _pair(
-                board,
                 "passed_pawns",
                 lambda c: sum(is_passed(board, s, c) for s in board.pieces(chess.PAWN, c)),
             )
         case ConceptId.BISHOP_PAIR:
-            return _pair(board, "bishops", lambda c: len(board.pieces(chess.BISHOP, c)))
+            return _pair("bishops", lambda c: len(board.pieces(chess.BISHOP, c)))
         case ConceptId.DEVELOPMENT:
-            return _pair(board, "undeveloped", lambda c: _undeveloped(board, c))
+            return _pair("undeveloped", lambda c: _undeveloped(board, c))
         case ConceptId.MATERIAL:
-            return _pair(board, "material", lambda c: _points(board, c))
+            return _pair("material", lambda c: _points(board, c)) | _pair(
+                "sleeping_pieces", lambda c: len(sleeping_pieces(board, c))
+            )
         case ConceptId.KING_SAFETY:
-            return _pair(board, "king_attackers", lambda c: len(_king_attackers(board, c)))
+            return _pair("king_attackers", lambda c: _king_attackers(board, c))
         case ConceptId.BAD_BISHOP:
-            return _piece_pair(board, chess.BISHOP)
+            return _piece_pair(chess.BISHOP, None, board, _room)
         case _:
             return {}
 
 
-def measure(board: chess.Board, factor: Factor) -> Layer1Evidence:
+def measure(
+    board: chess.Board, factor: Factor, proof: TargetPressure | None = None
+) -> Layer1Evidence:
     """요소 하나를 수치와 LED 묶음으로 바꾼다. 모두 판에서 다시 세어 확인할 수 있다."""
     concept = concept_of(factor)
+    proof = proof if proof is not None else prove(board, factor)
     metrics = compare(board, concept) if concept is not None else {}
-    good, bad = LedRole.ADVANTAGE, LedRole.WEAKNESS
-    own = good if factor.good else bad
+    metrics |= proof.metrics
     pieces, others = _at(factor.pieces), _at(factor.others)
-    leds: list[tuple[LedRole, Iterable[chess.Square]]] = [
-        (LedRole.BLOCKER, _at(factor.blockers)),
-        (own, pieces),
-        (bad if factor.good else good, others),
-    ]
     white = factor.side is Side.WHITE
     match factor.kind:
         case FactorKind.KING_FILE:
-            goal = chess.square(chess.square_file(others[0]), chess.square_rank(pieces[0]))
             metrics |= {"pawns_on_file": 0, "blockers": len(factor.blockers)}
             if factor.blockers:
                 metrics |= _duel(board, _at(factor.blockers)[0], "blocker")
-            leds.append((LedRole.PATH, chess.SquareSet.between(others[0], goal)))
         case FactorKind.ROOK_FILE:
-            file = chess.SquareSet(chess.BB_FILES[chess.square_file(pieces[0])])
-            heavy = chess.SquareSet(board.rooks | board.queens) & file
+            heavy = (board.rooks | board.queens) & chess.BB_FILES[chess.square_file(pieces[0])]
             metrics |= {"pawns_on_file": 0} | _pair(
-                board, "heavy_on_file", lambda c: len(heavy & board.occupied_co[c])
+                "heavy_on_file", lambda c: chess.popcount(heavy & board.occupied_co[c])
             )
-            leds.append((LedRole.PATH, board.attacks(pieces[0]) & file))
         case FactorKind.KING_ATTACK:
             zone = chess.SquareSet(chess.BB_KING_ATTACKS[pieces[0]])
             hit = [s for s in zone if board.is_attacked_by(not white, s)]
             metrics["attacked_squares_near_king"] = len(hit)
-            leds.append((LedRole.PATH, hit))
         case FactorKind.KING_CENTER:
             metrics |= {
                 "castling_rights": int(board.has_castling_rights(white)),
@@ -556,23 +662,11 @@ def measure(board: chess.Board, factor: Factor) -> Layer1Evidence:
         case FactorKind.CHECKMATE:
             metrics["mate_in"] = factor.amount
         case FactorKind.BACK_RANK:
-            king = pieces[0]
-            walls = chess.SquareSet(chess.BB_KING_ATTACKS[king]) & board.occupied_co[white]
-            walls &= ~chess.SquareSet(chess.BB_RANKS[chess.square_rank(king)])
             metrics["king_escape_squares"] = len(king_escapes(board, white))
             if factor.amount:
                 metrics["mate_in"] = factor.amount
-            leds.insert(0, (LedRole.BLOCKER, walls))
         case FactorKind.PASSED_PAWN:
-            pawn = pieces[0]
-            path = [
-                s
-                for s in chess.SquareSet(chess.BB_FILES[chess.square_file(pawn)])
-                if (s > pawn if white else s < pawn)
-            ]
-            metrics["squares_to_promotion"] = len(path)
-            leds.insert(0, (LedRole.BLOCKER, [s for s in path if board.piece_at(s)]))
-            leds.append((LedRole.PATH, path))
+            metrics["squares_to_promotion"] = len(promotion_path(board, pieces[0]))
         case FactorKind.BACKWARD_PAWN:
             stop = pieces[0] + (8 if white else -8)
             enemy = board.pieces(chess.PAWN, not white)
@@ -582,21 +676,17 @@ def measure(board: chess.Board, factor: Factor) -> Layer1Evidence:
                 ),
                 "front_square_guards": len(board.attackers(not white, stop) & enemy),
             }
-            leds.append((LedRole.PATH, [stop]))
         case FactorKind.OUTPOST:
             supports = board.attackers(white, pieces[0]) & board.pieces(chess.PAWN, white)
             metrics |= {"pawn_supporters": len(supports), "pawn_chasers": 0}
-            leds.append((LedRole.PATH, supports))
         case FactorKind.BAD_BISHOP:
-            metrics = _piece_pair(board, chess.BISHOP, pieces[0])
+            metrics |= _piece_pair(chess.BISHOP, pieces[0], board, _room)
             metrics["same_color_pawns"] = factor.amount
-            leds.insert(0, (LedRole.BLOCKER, same_color_pawns(board, pieces[0])))
-            leds.append((LedRole.PATH, piece_moves(board, pieces[0])))
         case FactorKind.PASSIVE_PIECE | FactorKind.WEAK_PIECE | FactorKind.STRONG_PIECE:
             kind = board.piece_type_at(pieces[0])
             assert kind is not None
-            metrics = _piece_pair(board, kind, pieces[0])
-            leds.append((LedRole.PATH, piece_moves(board, pieces[0])))
+            # 기물 하나를 말할 때는 양쪽 전체가 아니라 같은 종류의 상대 기물과 견준다.
+            metrics = proof.metrics | _piece_pair(kind, pieces[0], board, _pressing)
         case FactorKind.TRAPPED_PIECE:
             metrics |= {"escape_squares": len(escape_squares(board, pieces[0]))}
             metrics |= _duel(board, pieces[0], "piece")
@@ -604,9 +694,8 @@ def measure(board: chess.Board, factor: Factor) -> Layer1Evidence:
             metrics |= _duel(board, pieces[0], "pawn")
         case FactorKind.ROOK_SEVENTH:
             rank = chess.SquareSet(chess.BB_RANKS[chess.square_rank(pieces[0])])
-            pawns = rank & board.pieces(chess.PAWN, not white)
-            metrics["pawns_on_rank"] = len(pawns)
-            leds.append((bad, pawns))
+            metrics["rank_from_own_side"] = factor.amount
+            metrics["pawns_on_rank"] = len(rank & board.pieces(chess.PAWN, not white))
         case FactorKind.PIN:
             metrics |= {
                 "pinned_piece_moves": len(piece_moves(board, others[0])),
@@ -614,54 +703,36 @@ def measure(board: chess.Board, factor: Factor) -> Layer1Evidence:
                     board.is_pinned(not white, others[0])
                 ),
             }
-            leds.append((LedRole.PATH, chess.SquareSet.between(pieces[0], others[1])))
-        case FactorKind.HANGING_PIECE:
+        case FactorKind.HANGING_PIECE | FactorKind.CROSS_FIRE:
             metrics |= _duel(board, pieces[0], "piece")
         case FactorKind.FORK | FactorKind.SKEWER | FactorKind.DISCOVERED_ATTACK:
             metrics["targets"] = len(factor.others)
-        case FactorKind.CENTER_SPACE:
-            leds = [
-                (good, center_control(board, white)),
-                (bad, center_control(board, not white)),
-            ]
-        case FactorKind.MOBILITY:
-            busiest = max(_officers(board, white), key=lambda s: len(piece_moves(board, s)), default=None)
-            stuck = min(_officers(board, not white), key=lambda s: len(piece_moves(board, s)), default=None)
-            leds = [(good, [] if busiest is None else [busiest]), (bad, [] if stuck is None else [stuck])]
-        case FactorKind.MATERIAL:
-            kinds = {chess.PIECE_NAMES.index(kind.value) for kind in factor.surplus}
-            leds = [(good, [s for k in kinds for s in board.pieces(k, white)])]
-    if factor.key_square is not None:
-        leds.append((LedRole.PATH, [chess.parse_square(factor.key_square)]))
-    return Layer1Evidence(metrics=metrics, led_groups=_groups(leds))
+    return Layer1Evidence(metrics=metrics, led_groups=leds(board, factor, proof))
 
 
-def _groups(leds: Iterable[tuple[LedRole, Iterable[chess.Square]]]) -> tuple[LedGroup, ...]:
-    """앞에 적은 묶음이 칸을 먼저 차지한다. LED 하나는 한 가지 색만 낼 수 있기 때문이다."""
-    taken: set[chess.Square] = set()
-    chosen: dict[LedRole, list[Square]] = {}
-    for role, squares in leds:
-        for square in squares:
-            if square not in taken:
-                taken.add(square)
-                chosen.setdefault(role, []).append(chess.square_name(square))
-    return tuple(
-        LedGroup(role=role, color=LED_COLORS[role], squares=tuple(squares))
-        for role, squares in chosen.items()
-    )
+def _room(board: chess.Board, square: chess.Square) -> int:
+    return len(piece_moves(board, square))
+
+
+def _pressing(board: chess.Board, square: chess.Square) -> int:
+    return len(activity_of(board, square).forward)
 
 
 def _piece_pair(
-    board: chess.Board, kind: chess.PieceType, subject: chess.Square | None = None
+    kind: chess.PieceType,
+    subject: chess.Square | None,
+    board: chess.Board,
+    count: Callable[[chess.Board, chess.Square], int],
 ) -> dict[str, int]:
-    """같은 종류의 기물이 갈 수 있는 칸 수. subject가 아닌 쪽은 가장 활발한 기물로 센다."""
+    """같은 종류의 기물을 count로 센 값. subject가 아닌 쪽은 가장 활발한 기물로 센다."""
     counts: dict[str, int] = {}
+    unit = "moves" if count is _room else "forward_squares"
     for color, side in ((chess.WHITE, "white"), (chess.BLACK, "black")):
-        rooms = [len(piece_moves(board, s)) for s in board.pieces(kind, color)]
+        squares = list(board.pieces(kind, color))
         if subject is not None and board.color_at(subject) == color:
-            rooms = [len(piece_moves(board, subject))]
-        if rooms:
-            counts[f"{side}_{chess.piece_name(kind)}_moves"] = max(rooms)
+            squares = [subject]
+        if squares:
+            counts[f"{side}_{chess.piece_name(kind)}_{unit}"] = max(count(board, s) for s in squares)
     return counts
 
 
@@ -675,19 +746,10 @@ def _duel(board: chess.Board, square: chess.Square, name: str) -> dict[str, int]
     }
 
 
-def _king_attackers(board: chess.Board, color: chess.Color) -> list[chess.Square]:
-    """color의 킹 옆 칸을 노리는 상대 기물(폰과 킹 제외)."""
-    king = board.king(color)
-    if king is None:
-        return []
-    zone = chess.SquareSet(chess.BB_KING_ATTACKS[king])
-    return [s for s in _officers(board, not color) if board.attacks(s) & zone]
-
-
-def _officers(board: chess.Board, color: chess.Color) -> list[chess.Square]:
-    kinds = (*MINORS, chess.ROOK, chess.QUEEN)
-    squares = (s for kind in kinds for s in board.pieces(kind, color))
-    return sorted(squares, key=lambda s: own_view(s, color))
+def _king_attackers(board: chess.Board, color: chess.Color) -> int:
+    """color의 킹과 옆 8칸을 겨누는 상대 기물(폰과 킹 제외)의 수."""
+    zone = king_zone(board, color)
+    return len(zone.attackers) if zone is not None else 0
 
 
 def _undeveloped(board: chess.Board, color: chess.Color) -> int:
@@ -764,6 +826,8 @@ def _touches(
     actors = set(_at(factor.pieces if factor.good else factor.others))
     targets = set(_at(factor.others if factor.good else factor.pieces)) | set(_at(factor.blockers))
     area: set[chess.Square] = set()
+    if factor.kind is FactorKind.WEAK_SQUARE and factor.key_square is not None:
+        area = {chess.parse_square(factor.key_square)}
     king_hunt = factor.kind in (
         FactorKind.KING_FILE,
         FactorKind.KING_ATTACK,

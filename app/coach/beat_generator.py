@@ -55,7 +55,7 @@ _LAYER_TOOLS = (CoachTool.EXPLAIN_POSITION, CoachTool.EXPLAIN_LAYER)
 _LAYER_NAMES = {
     Layer.DIAGNOSIS: "진단(누가 얼마나 유리한지)",
     Layer.MEASURE: "측정(판에서 센 수치)",
-    Layer.VALUE: "가치(왜 중요한지, 비유와 원리)",
+    Layer.VALUE: "가치(왜 중요한지, 판에서 일어나는 일)",
     Layer.CONSEQUENCE: "결과(그대로 두면 벌어지는 일)",
 }
 _SUBJECT = re.compile(r"(백|흑)(?:이|은)\s")
@@ -171,7 +171,7 @@ def _layer_prompt(request: BeatRequest, speaks: list[str]) -> list[dict[str, str
                 lines.append(f"측정 기준: {card.layer1_measure.criterion}")
             case Layer.VALUE:
                 value = card.layer2_value
-                lines.append(f"비유: {value.analogy} 원리: {value.principle}")
+                lines.append(f"원리: {value.mechanism} {value.principle}")
                 lines.append(f"오해 풀이: {value.misconception}")
             case Layer.CONSEQUENCE:
                 lines.append(f"결과: {card.layer3_consequence.template}")

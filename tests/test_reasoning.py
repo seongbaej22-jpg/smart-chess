@@ -22,14 +22,18 @@ from app.analyzer.evidence import (
     DiagnosisKind,
     EvidenceExtractor,
     EvidenceItem,
-    LedColor,
-    LedRole,
     PositionDiagnosis,
     measure,
     static_evidence,
 )
 from app.analyzer.fact_extractor import FactExtractor, describe_position
-from app.analyzer.position_factors import Factor, FactorKind, position_factors
+from app.analyzer.position_factors import (
+    Factor,
+    FactorKind,
+    center_control,
+    position_factors,
+)
+from app.analyzer.proof import LedColor, LedRole
 from app.analyzer.severity import Severity, leader_of, severity_of, symbol_of
 from app.analyzer.stockfish_engine import StockfishEngine
 from app.coach.beat_generator import BeatGenerator
@@ -140,10 +144,11 @@ def test_blocked_and_open_files_are_different_concepts_with_different_leds() -> 
     assert static_evidence(chess.Board(UNBLOCKED_FILE), ConceptId.BLOCKED_OPEN_FILE) is None
     colors = {g.role: g.color for g in blocked.layer1_evidence.led_groups}
     assert colors[LedRole.BLOCKER] is LedColor.YELLOW
-    assert colors[LedRole.ADVANTAGE] is LedColor.RED
+    assert colors[LedRole.TARGET] is LedColor.RED
+    assert colors[LedRole.ATTACKER] is LedColor.ORANGE
     assert lit(blocked)[LedRole.BLOCKER] == ("e2",)
-    assert lit(blocked)[LedRole.ADVANTAGE] == ("e8",)
-    assert lit(blocked)[LedRole.WEAKNESS] == ("e1",)
+    assert lit(blocked)[LedRole.ATTACKER] == ("e8",)
+    assert lit(blocked)[LedRole.TARGET] == ("e1",)
     assert LedRole.BLOCKER not in lit(opened)
     metrics = blocked.layer1_evidence.metrics
     board = chess.Board(BLOCKED_FILE)
@@ -192,9 +197,11 @@ async def test_central_space_counts_squares_that_the_board_confirms() -> None:
     item = found.find(ConceptId.CENTRAL_SPACE)
     assert item is not None and item.favors is Side.WHITE
     metrics, leds = item.layer1_evidence.metrics, lit(item)
-    assert metrics["white_center_ctrl"] == len(leds[LedRole.ADVANTAGE])
-    assert metrics["black_center_ctrl"] == len(leds[LedRole.WEAKNESS])
-    assert metrics["white_center_ctrl"] > metrics["black_center_ctrl"]
+    held = {chess.square_name(s) for s in center_control(chess.Board(SPACE), chess.WHITE)}
+    assert metrics["white_center_ctrl"] == len(held) > metrics["black_center_ctrl"]
+    # 빨강은 상대 진영에서 누르는 칸, 초록은 나머지 지배하는 칸이다
+    assert set(leds[LedRole.TARGET]) | set(leds.get(LedRole.CONTROL, ())) <= held
+    assert all(square[1] in "56" for square in leds[LedRole.TARGET])
     assert item in found.evidence
 
 
@@ -264,7 +271,7 @@ def test_cards_follow_the_three_layer_schema() -> None:
         assert card.layer3_consequence.demo in DemoMode
         spoken = (
             card.layer1_measure.criterion,
-            card.layer2_value.analogy,
+            card.layer2_value.mechanism,
             card.layer2_value.principle,
             card.layer2_value.misconception,
             card.layer3_consequence.template,
@@ -418,7 +425,7 @@ async def test_drill_down_from_diagnosis_to_demo_and_back() -> None:
         assert (layer_of(table).current_layer, layer_of(table).active_concept_id) == (2, concept)
         value = CARDS[concept].layer2_value
         spoken = [beat.speak for beat in table.last_script().beats]
-        assert {value.analogy, value.principle, value.misconception} <= set(spoken)
+        assert {value.mechanism, value.principle, value.misconception} <= set(spoken)
         assert table.session.exploring_depth == 0  # 여기까지는 기물을 움직이지 않는다
 
         await table.say("왜?")
@@ -590,8 +597,8 @@ async def test_llm_sees_only_the_asked_layer() -> None:
     for layer in (Layer.MEASURE, Layer.VALUE):
         await BeatGenerator(replying(["-"], prompts)).generate(space_request(layer))
     measured, valued = prompts[0], prompts[-1]
-    assert "center_ctrl" in measured and card.layer2_value.analogy not in measured
-    assert card.layer2_value.analogy in valued and "center_ctrl" not in valued
+    assert "center_ctrl" in measured and card.layer2_value.mechanism not in measured
+    assert card.layer2_value.mechanism in valued and "center_ctrl" not in valued
     for text in (measured, valued):
         assert card.layer3_consequence.template not in text
 
@@ -599,18 +606,19 @@ async def test_llm_sees_only_the_asked_layer() -> None:
 async def test_llm_sentences_that_leave_the_facts_fall_back_one_by_one() -> None:
     request = space_request(Layer.VALUE)
     draft = FallbackRuleCoach().script(request)
-    good = draft.beats[1].speak.replace("빨리", "빠르게")
+    good = draft.beats[1].speak.replace("돌아가야 해요", "돌아가게 돼요")
     assert good != draft.beats[1].speak
     speaks = [
-        "넓은 방에서 h7 룩을 옮기기 쉬운 것과 같아요.",  # 판에 없는 기물과 칸
+        "가운데 h7 룩은 어느 쪽이든 한두 수면 닿아요.",  # 판에 없는 기물과 칸
         good,
         "흑은 곧 체크메이트를 당하게 되는 상황이에요.",  # 초안에 없는 주장
+        *(beat.speak for beat in draft.beats[3:]),
     ]
     script = await BeatGenerator(replying(speaks, [])).generate(request)
     assert [beat.speak for beat in script.beats] == [
         draft.beats[0].speak,
         good,
-        draft.beats[2].speak,
+        *(beat.speak for beat in draft.beats[2:]),
     ]
     assert script.source is ScriptSource.LLM
     assert [beat.highlight for beat in script.beats] == [beat.highlight for beat in draft.beats]

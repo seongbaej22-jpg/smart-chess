@@ -53,7 +53,8 @@ _MID_SENTENCE_END = re.compile(r"[.!?。]\s*\S")
 # 초안에 없으면 새로운 주장이 되는 낱말
 _CLAIMS = re.compile(
     r"유리|불리|앞서|뒤처|열린|열려|막(?=[고아는은지])|막[혀혔힌히]|고립|통과|겹|전초|묶|핀|포크|스큐어|승격|메이트|체크|캐슬링|"
-    r"공간|중앙|전개|활약|부진|안전|위험|불안|희생|교환|약점|보호|지켜|노리|노려|공격|잡"
+    r"공간|중앙|전개|활약|부진|안전|위험|불안|희생|교환|약점|보호|지켜|노리|노려|공격|잡|"
+    r"겨[누눠]|압박|침투|뚫"
 )
 # 유불리의 정도. 빠지거나 바뀌면 다른 진단이 된다
 _DEGREE = re.compile(r"조금|약간|살짝|확실히|크게|훨씬|많이|비슷")
@@ -93,7 +94,7 @@ def unfaithful(text: str, draft: str) -> list[str]:
 def _words(pattern: re.Pattern[str], sentence: str) -> set[str]:
     """찾은 낱말들. '막혀'와 '막혔'은 같은 말이지만 '막다'와 '막히다'는 다른 말로 본다."""
     found: list[str] = pattern.findall(sentence.lower())
-    return {re.sub(r"막[혀혔힌]", "막히", word) for word in found}
+    return {re.sub(r"막[혀혔힌]", "막히", word).replace("겨눠", "겨누") for word in found}
 
 
 def _overlap(text: str, draft: str) -> float:

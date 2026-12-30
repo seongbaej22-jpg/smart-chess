@@ -10,7 +10,9 @@ import chess
 
 from app.analyzer.position_factors import FactorKind, position_factors
 from app.coach.korean import KIND_KO, SIDE_KO, fit, josa, other
-from app.coach.layers import explain_layer, headline, standing_line
+from app.analyzer.proof import prove
+from app.coach.layers import explain_layer, standing_line
+from app.coach.pressure_lines import headline
 from app.coach.moves import MoveView, as_event, as_noun, leds, move_beat, tactic_at, view_move
 from app.coach.schemas import BeatRequest, CoachTool, HandPlacement
 from app.core.schemas import (
@@ -210,7 +212,7 @@ def _consequence(facts: AnalysisFactBundle) -> Beat:
     for factor in position_factors(after):
         if factor.kind in _LASTING_WEAKNESSES and factor.side is facts.side:
             leds_on = leds(factor.squares, HighlightTone.BAD)
-            return Beat(speak=headline(factor), highlight=leds_on)
+            return Beat(speak=headline(after, factor, prove(after, factor)), highlight=leds_on)
     return Beat(speak=_evaluation(facts))
 
 
