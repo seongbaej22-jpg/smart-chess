@@ -622,9 +622,16 @@ async def test_llm_sentences_that_leave_the_facts_fall_back_one_by_one() -> None
         ("그 줄은 지금 폰에 막혔지만 곧 힘이 커져요.", "지금 폰에 막혀 있어도 곧 힘이 커져요.", True),
         ("지금은 e2 비숍이 막고 있어서 괜찮아요.", "지금은 e2 비숍이 막아서 괜찮아요.", True),
         ("지금은 e2 비숍이 막혀 있어서 괜찮아요.", "지금은 e2 비숍이 막아서 괜찮아요.", False),
+        # 실제 모델이 냈던 문장: '조금'이 빠져 진단이 세지고, 말투와 문법이 어긋났다
+        ("현재 흑이 불리한 형세예요.", "지금은 흑이 조금 불리한 형세예요.", False),
+        (
+            "넓은 공간이 기물을 필요한 곳에 빨리 보내는 것을 좋습니다.",
+            "공간이 넓으면 기물을 필요한 곳에 빨리 보내요.",
+            False,
+        ),
     ],
 )
-def test_blocking_and_being_blocked_are_different_claims(
+def test_rewording_must_keep_the_claim_degree_and_tone(
     text: str, draft: str, accepted: bool
 ) -> None:
     assert (unfaithful(text, draft) == []) is accepted
