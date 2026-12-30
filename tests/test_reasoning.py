@@ -13,7 +13,7 @@ import random
 import chess
 import httpx
 import pytest
-from coach_table import Table, ask, open_table
+from coach_table import Table, as_slots, ask, open_table
 
 from app.analyzer.evidence import (
     ConceptCategory,
@@ -34,6 +34,7 @@ from app.analyzer.severity import Severity, leader_of, severity_of, symbol_of
 from app.analyzer.stockfish_engine import StockfishEngine
 from app.coach.beat_generator import BeatGenerator
 from app.coach.concept_cards import CARDS, find_concept
+from app.coach.grounding import unfaithful
 from app.coach.korean import josa
 from app.coach.layers import CLOSING_LINE, explain_layer
 from app.coach.llm_client import FallbackRuleCoach, LlmClient, LlmConfig
@@ -577,7 +578,7 @@ def space_request(layer: Layer) -> BeatRequest:
 def replying(speaks: list[str], prompts: list[str]) -> LlmClient:
     def answer(request: httpx.Request) -> httpx.Response:
         prompts.append(json.loads(request.content)["messages"][1]["content"])
-        content = json.dumps({"speaks": speaks}, ensure_ascii=False)
+        content = as_slots(speaks)
         return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
 
     return LlmClient(LlmConfig(), transport=httpx.MockTransport(answer))
@@ -613,3 +614,17 @@ async def test_llm_sentences_that_leave_the_facts_fall_back_one_by_one() -> None
     ]
     assert script.source is ScriptSource.LLM
     assert [beat.highlight for beat in script.beats] == [beat.highlight for beat in draft.beats]
+
+
+@pytest.mark.parametrize(
+    ("text", "draft", "accepted"),
+    [
+        ("그 줄은 지금 폰에 막혔지만 곧 힘이 커져요.", "지금 폰에 막혀 있어도 곧 힘이 커져요.", True),
+        ("지금은 e2 비숍이 막고 있어서 괜찮아요.", "지금은 e2 비숍이 막아서 괜찮아요.", True),
+        ("지금은 e2 비숍이 막혀 있어서 괜찮아요.", "지금은 e2 비숍이 막아서 괜찮아요.", False),
+    ],
+)
+def test_blocking_and_being_blocked_are_different_claims(
+    text: str, draft: str, accepted: bool
+) -> None:
+    assert (unfaithful(text, draft) == []) is accepted

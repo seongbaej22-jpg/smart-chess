@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Mapping
+import json
+from collections.abc import AsyncIterator, Mapping, Sequence
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -112,3 +113,8 @@ def ask(
         recent_hand_move=hand,
         current_board_fen=fen,
     )
+
+
+def as_slots(speaks: Sequence[str]) -> str:
+    """LLM이 문장을 돌려주는 형식: {"s1": 첫 문장, "s2": 둘째 문장, ...}"""
+    return json.dumps({f"s{n}": text for n, text in enumerate(speaks, 1)}, ensure_ascii=False)

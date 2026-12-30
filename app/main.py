@@ -194,6 +194,8 @@ class Simulator:
         )
         self._clients.append(client)
         self._tts.attach(client.send)
+        if not self._llm.online:
+            self._spawn(self._probe_llm())  # 서버보다 Ollama를 나중에 켰을 수 있다
         pump = asyncio.create_task(client.pump())
         try:
             while True:
