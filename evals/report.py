@@ -59,7 +59,7 @@ def to_json(
         "judged": judged,
         "total": round(scores.automatic + (scores.areas[5] if judged else 0), 2),
         "possible": 100 if judged else AUTO_POINTS,
-        "areas": {str(a): round(v, 2) for a, v in scores.areas.items() if a != 5 or judged},
+        "areas": {str(a): round(v, 4) for a, v in scores.areas.items() if a != 5 or judged},
         "parts": {n: round(v, 2) for n, v in scores.parts.items() if n != "explain" or judged},
         "faults": {
             kind: [

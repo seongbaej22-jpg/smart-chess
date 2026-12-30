@@ -9,7 +9,7 @@ python evals/validate_golden.py     # 정답지를 고친 뒤 반드시 실행
 python -m pytest evals              # 채점기 자체 테스트
 ```
 
-Stockfish는 `STOCKFISH_PATH`, `C:\tools\stockfish\stockfish.exe`, `PATH` 순서로 찾는다. 성적표는 `.json`과 `.md` 두 개로 저장한다. 심판 서버에 키가 필요하면 `JUDGE_API_KEY`로 준다.
+Stockfish는 `STOCKFISH_PATH`, `C:\tools\stockfish\stockfish.exe`, `PATH` 순서로 찾는다. 성적표는 `.json`과 `.md` 두 개로 저장한다. 심판 서버에 키가 필요하면 `JUDGE_API_KEY`로 준다. ollama 모드는 제품의 `LLM_BASE_URL`, `LLM_REWRITE` 설정을 그대로 따른다.
 
 ## 배점 (채점 기준 2판)
 

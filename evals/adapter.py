@@ -80,8 +80,8 @@ async def check_llm(model: str | None) -> None:
 def _llm_config(mode: str, model: str | None) -> LlmConfig:
     if mode == "mock":
         return LlmConfig(mode="mock")
-    env = LlmConfig.from_env()
-    return LlmConfig(base_url=env.base_url, model=model or env.model, mode="auto")
+    env = LlmConfig.from_env()  # LLM_BASE_URL, LLM_REWRITE 같은 설정은 제품과 똑같이 따른다
+    return replace(env, model=model or env.model, mode="auto")
 
 
 async def _solve(case: Case, config: LlmConfig) -> list[Answer]:

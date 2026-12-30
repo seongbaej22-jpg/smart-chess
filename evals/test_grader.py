@@ -16,7 +16,7 @@ import chess
 import httpx
 import pytest
 
-from evals import faults, report, scoring, text_check, truth
+from evals import adapter, faults, report, scoring, text_check, truth
 from evals.answer import Answer, Evidence, LedGroup, Spoken
 from evals.claims import holds
 from evals.golden import GOLDEN, Case, load
@@ -705,6 +705,13 @@ def test_judge_scales_to_fifteen_points() -> None:
 def test_broken_verdicts_are_rejected(text: str) -> None:
     with pytest.raises(ValueError):
         parse_verdict("D01", text)
+
+
+def test_model_run_follows_the_product_llm_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_REWRITE", "off")
+    monkeypatch.setenv("LLM_BASE_URL", "http://model/v1")
+    config = adapter._llm_config("ollama", "qwen2.5:3b")
+    assert (config.rewrite, config.base_url, config.model) == (False, "http://model/v1", "qwen2.5:3b")
 
 
 # --- 시험지 검증기 ---------------------------------------------------------------------

@@ -12,6 +12,7 @@ import argparse
 import asyncio
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -66,7 +67,7 @@ def main(argv: list[str] | None = None) -> int:
     meta = {
         "name": out.stem,
         "commit": _commit(),
-        "llm": args.llm_mode if args.llm_mode == "mock" else f"ollama {args.model or '(기본 모델)'}",
+        "llm": _llm_label(args.llm_mode, args.model),
         "judge": args.judge_model if judged else None,
         "engine": engine,
         "depth": DEPTH,
@@ -105,6 +106,13 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
     if args.compare and not args.compare.is_file():
         parser.error(f"이전 성적표가 없습니다: {args.compare}")
     return args
+
+
+def _llm_label(mode: str, model: str | None) -> str:
+    if mode == "mock":
+        return mode
+    setting = os.environ.get("LLM_REWRITE")
+    return f"ollama {model or '(기본 모델)'}" + (f", LLM_REWRITE={setting}" if setting else "")
 
 
 def _name(mode: str, model: str | None) -> str:
