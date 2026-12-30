@@ -230,6 +230,22 @@ async def test_the_invading_rook_outranks_an_ordinary_knight(depth: int) -> None
     assert "활약" not in spoken
 
 
+async def test_one_attacker_is_not_told_as_two_reasons() -> None:
+    """e8 룩이 e2 비숍을 겨눈다는 말과, 그 비숍에 막혀 있다는 말은 같은 이야기다."""
+    fen = "r3r1k1/ppq2ppp/2pb1n2/3p4/3P2b1/2PQ1N2/PP2BPPP/R1B1K2R w - - 0 1"
+    found = await diagnose(fen, 12)
+    for later, item in enumerate(found.evidence):
+        hunters = [a.square for a in item.target_pressure.attackers]
+        for first in found.evidence[:later]:
+            goals = set(first.target_pressure.target_squares)
+            named = [a.square for a in first.target_pressure.attackers[:1]]
+            assert hunters != named or not goals & set(item.target_pressure.target_squares)
+    beats = explain_layer(BeatRequest(tool=CoachTool.EXPLAIN_POSITION, fen=fen, diagnosis=found))
+    assert sum("e8 룩" in beat.speak for beat in beats) == 1
+    # 막힌 파일을 따로 물으면 여전히 답할 수 있다
+    assert found.find(ConceptId.BLOCKED_OPEN_FILE) is not None
+
+
 async def test_the_whole_drill_down_works_on_the_counterexample() -> None:
     async with open_table(INVADED, SessionMode.REVIEW) as table:
         for layer in (0, 1, 2, 3):
