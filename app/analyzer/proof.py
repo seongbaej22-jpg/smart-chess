@@ -166,12 +166,9 @@ def prove(board: chess.Board, factor: Factor) -> TargetPressure:
             held = entry_squares(board, by)
             return pressure_on(board, held[:3], by, entry_squares=len(held))
         case FactorKind.MOBILITY:
+            # 가장 활발한 기물이 실제로 겨누는 것
             busiest = _by_activity(board, by)[-1:]
-            stuck = _by_activity(board, not by)[:1]
-            found = pressure_on(board, stuck, by)
-            return found if not busiest else _with_attackers(
-                board, found, busiest, stuck[0] if stuck else busiest[0]
-            )
+            return _reach(board, busiest[0], by) if busiest else TargetPressure()
         case FactorKind.MATERIAL | FactorKind.BISHOP_PAIR | FactorKind.TACTIC:
             return TargetPressure()
 
@@ -196,7 +193,9 @@ def leds(board: chess.Board, factor: Factor, proof: TargetPressure) -> tuple[Led
         case FactorKind.ROOK_FILE | FactorKind.ROOK_SEVENTH:
             lit.append((LedRole.CONTROL, _forward(board, _at(factor.pieces)[0])))
         case FactorKind.MOBILITY:
-            lit += [(LedRole.CONTROL, _forward(board, chess.parse_square(s))) for s in actors[:1]]
+            busiest = _by_activity(board, by)[-1:]
+            lit.append((LedRole.ATTACKER, _names(busiest)))
+            lit += [(LedRole.CONTROL, _forward(board, s)) for s in busiest]
         case FactorKind.KING_FILE:
             king, rook = _at(factor.pieces)[0], _at(factor.others)[0]
             goal = chess.square(chess.square_file(rook), chess.square_rank(king))

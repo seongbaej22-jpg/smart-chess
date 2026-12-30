@@ -24,7 +24,6 @@ import chess
 
 from app.analyzer.evidence import (
     EvidenceExtractor,
-    EvidenceItem,
     PositionDiagnosis,
     static_evidence,
 )

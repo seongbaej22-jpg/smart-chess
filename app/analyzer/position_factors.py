@@ -231,7 +231,7 @@ def _king(board: chess.Board, color: chess.Color) -> list[Factor]:
 
     zone = king_zone(board, color)
     assert zone is not None
-    if len(zone.attackers) >= 2:
+    if len(zone.attackers) >= 2 and zone.hits:
         found.append(
             Factor(
                 kind=FactorKind.KING_ATTACK,
@@ -362,7 +362,8 @@ def _pawns(board: chess.Board, color: chess.Color) -> list[Factor]:
         s for s in ordered if s not in passed and not _neighbors(chess.square_file(s)) & pawns
     ]
     half_open = [s for s in isolated if not enemy & chess.BB_FILES[chess.square_file(s)]]
-    isolated.sort(key=lambda s: s not in half_open)  # 정면에서 공격받는 폰을 먼저 말한다
+    # 실제로 공격받는 폰, 그다음 정면이 열린 폰을 먼저 말한다
+    isolated.sort(key=lambda s: (not attackers_of(board, s, not color), s not in half_open))
     add(
         FactorKind.ISOLATED_PAWN,
         isolated,
@@ -378,6 +379,7 @@ def _pawns(board: chess.Board, color: chess.Color) -> list[Factor]:
     if doubled:
         first = chess.square_file(doubled[0])
         same = [s for s in doubled if chess.square_file(s) == first]
+        same.sort(key=lambda s: not attackers_of(board, s, not color))
         extra_pawns = len(doubled) - len({chess.square_file(s) for s in doubled})
         add(FactorKind.DOUBLED_PAWN, same, False, weight_cp=12 * extra_pawns, amount=extra_pawns)
 
@@ -626,7 +628,8 @@ def piece_note(board: chess.Board, square: chess.Square, good: bool) -> PieceNot
                 return PieceNote(trait=PieceTrait.PINS, refs=(pin.pinned, pin.behind))
         king = board.king(not piece.color)
         if king is not None and not is_endgame(board, piece.color):
-            aimed = _ordered(board.attacks(square) & chess.BB_KING_ATTACKS[king], piece.color)
+            near = board.attacks(square) & chess.BB_KING_ATTACKS[king]
+            aimed = _ordered(near & ~board.occupied_co[piece.color], piece.color)
             if aimed:
                 return PieceNote(
                     trait=PieceTrait.AIMS_AT_KING,

@@ -12,7 +12,7 @@ import chess
 
 from app.analyzer.activity import activity_of, escape_squares, forward_squares, turns_to_reach
 from app.analyzer.evidence import EvidenceItem
-from app.analyzer.position_factors import Factor, FactorKind, is_undeveloped, own_view
+from app.analyzer.position_factors import Factor, FactorKind, is_undeveloped, own_view, side_of
 from app.analyzer.pressure import (
     OFFICERS,
     TargetPressure,
@@ -60,15 +60,23 @@ def headline(board: chess.Board, factor: Factor, proof: TargetPressure) -> str:
     """근거 하나를 요약한 한 문장."""
     side, rival = SIDE_KO[factor.side], SIDE_KO[other(factor.side)]
     piece = name(factor.pieces[0]) if factor.pieces else ""
-    goal = spot(board, proof.target_squares[0]) if proof.target_squares else ""
-    aimed = bool(goal and proof.attackers)
-    hunter = _first_attacker(proof)
+    target = proof.target_squares[0] if proof.target_squares else ""
+    goal = spot(board, target) if target else ""
+    # 근거에 적힌 공격 기물 전체가 아니라, 바로 이 타깃을 실제로 겨누는 기물만 이름을 부른다
+    hunter = _hunter(board, target, factor.favors) if target else ""
+    aimed = bool(hunter)
     match factor.kind:
         case FactorKind.MATERIAL:
             return material(factor)
         case FactorKind.CROSS_FIRE:
             return fit(
                 f"{josa(team(board, factor, proof), '이/가')} {side} {josa(goal, '을/를')} 함께 겨눠요."
+            )
+        case FactorKind.WEAK_SQUARE if goal != target:
+            holder = josa(goal.removeprefix(f"{target} "), "이/가")
+            return fit(
+                f"{rival} 폰이 못 지키는 {target}에 {side} {holder} 자리 잡았어요.",
+                f"{rival} 폰이 못 지키는 {target}에 {holder} 서 있어요.",
             )
         case FactorKind.WEAK_SQUARE:
             verb = "겹쳐요" if len(factor.pieces) > 1 else "들어갈 수 있어요"
@@ -86,10 +94,10 @@ def headline(board: chess.Board, factor: Factor, proof: TargetPressure) -> str:
             if zone is not None and len(zone.attackers) == 2:
                 names = _joined([spot(board, chess.square_name(s)) for s in zone.attackers])
                 return fit(
-                    f"{josa(names, '이/가')} {side} 킹 옆 칸을 각각 겨눠요.",
-                    f"{josa(names, '이/가')} {side} 킹 옆을 겨눠요.",
+                    f"{josa(names, '이/가')} {side} 킹과 둘레 칸을 겨눠요.",
+                    f"{josa(names, '이/가')} {side} 킹과 둘레를 겨눠요.",
                 )
-            return f"{rival} 기물 {factor.amount}개가 {side} 킹 주변을 겨누고 있어요."
+            return f"폰을 빼고 {rival} 기물 {factor.amount}개가 {side} 킹과 둘레 칸을 겨눠요."
         case FactorKind.KING_FILE if factor.blockers:
             attacker = josa(name(factor.others[0]), "이/가")
             return fit(
@@ -100,6 +108,8 @@ def headline(board: chess.Board, factor: Factor, proof: TargetPressure) -> str:
             attacker = josa(name(factor.others[0]), "이/가")
             where = f"{side} 킹을" if factor.amount else f"{side} 킹 옆 {josa(goal, '을/를')}"
             return fit(f"열린 {factor.file}파일에서 {attacker} {where} 겨눠요.")
+        case FactorKind.KING_CENTER if aimed and target == factor.pieces[0].square:
+            return fit(f"캐슬링 못 한 {side} 킹을 {josa(hunter, '이/가')} 직접 겨눠요.")
         case FactorKind.KING_CENTER if aimed:
             return fit(
                 f"캐슬링 못 한 {side} 킹 옆 {josa(goal, '을/를')} {josa(hunter, '이/가')} 겨눠요.",
@@ -138,7 +148,14 @@ def headline(board: chess.Board, factor: Factor, proof: TargetPressure) -> str:
         case FactorKind.DOUBLED_PAWN:
             return f"{side}은 {factor.file}파일에 폰이 겹쳐 있어요."
         case FactorKind.BACKWARD_PAWN if aimed:
-            return fit(f"앞이 막힌 {side} {josa(piece, '을/를')} {josa(hunter, '이/가')} 겨눠요.")
+            return fit(f"뒤처진 {side} {josa(piece, '을/를')} {josa(hunter, '이/가')} 겨눠요.")
+        case FactorKind.BACKWARD_PAWN if guard := _hunter(
+            board, proof.target_squares[1], factor.favors
+        ):
+            return fit(
+                f"뒤처진 {side} {josa(piece, '은/는')} 한 칸 나가면 {guard}에게 잡혀요.",
+                f"{side} {josa(piece, '은/는')} 한 칸 나가면 {guard}에게 잡혀요.",
+            )
         case FactorKind.BACKWARD_PAWN:
             return f"{side}의 {piece}은 앞 칸이 막혀 나가지 못해요."
         case FactorKind.OUTPOST if aimed:
@@ -168,7 +185,7 @@ def headline(board: chess.Board, factor: Factor, proof: TargetPressure) -> str:
         case FactorKind.PIN:
             pinned, behind = (name(ref) for ref in factor.others[:2])
             return fit(
-                f"{josa(piece, '이/가')} {josa(behind, '을/를')} 겨눠 {josa(pinned, '이/가')} 묶였어요.",
+                f"{josa(piece, '이/가')} {josa(pinned, '을/를')} {behind} 앞에 묶었어요.",
                 f"{josa(piece, '이/가')} {josa(pinned, '을/를')} {KIND_KO[factor.others[1].kind]} 앞에 묶었어요.",
             )
         case FactorKind.FORK:
@@ -276,7 +293,7 @@ def strain(board: chess.Board, factor: Factor, proof: TargetPressure) -> str | N
         if proof.metrics.get(metric):
             home = next(s for s in proof.target_squares if s[1] in "18" and s[0] in "cdfg")
             return fit(f"{josa(home, '을/를')} 겨눠서 {rival}은 {kind} 캐슬링을 못 해요.")
-    return tie_line(board, factor, proof) or count_line(board, proof)
+    return tie_line(board, factor, proof) or count_line(board, proof, factor.favors)
 
 
 def tie_line(board: chess.Board, factor: Factor, proof: TargetPressure) -> str | None:
@@ -297,12 +314,30 @@ def tie_line(board: chess.Board, factor: Factor, proof: TargetPressure) -> str |
     )
 
 
-def count_line(board: chess.Board, proof: TargetPressure) -> str | None:
+def count_line(board: chess.Board, proof: TargetPressure, favors: Side) -> str | None:
     """주 타깃을 겨누는 수와 지키는 수. 수비가 더 많으면 약점이라고 할 수 없으므로 말하지 않는다."""
     hits, guards = proof.metrics["attacker_count"], proof.metrics["defender_count"]
     if not hits or guards > hits:
         return None
     goal = proof.target_squares[0]
+    owner = board.color_at(chess.parse_square(goal))
+    if owner is not None and side_of(owner) is favors:
+        # 이미 차지한 칸이다. 지키는 쪽이 아니라 쫓아낼 상대가 있는지를 말한다
+        rival = SIDE_KO[other(favors)]
+        return None if guards else f"지금 {goal}을 겨누는 {rival} 기물은 하나도 없어요."
+    everyone = [
+        list(board.attackers(color, chess.parse_square(goal)))
+        for color in (favors is Side.WHITE, favors is not Side.WHITE)
+    ]
+    if len(everyone[1]) > guards:
+        stuck = next(s for s in everyone[1] if chess.parse_square(goal) not in board.pin(favors is not Side.WHITE, s))
+        keeper = josa(spot(board, chess.square_name(stuck)), "은/는")
+        return fit(
+            f"{josa(goal, '을/를')} 지키는 {keeper} 핀에 묶여 되잡지 못해요.",
+            f"{goal} 수비인 {keeper} 핀에 묶여 있어요.",
+        )
+    if len(everyone[0]) > hits:
+        return None  # 핀에 묶인 공격 기물이 섞여 있으면 수를 견주어 말하지 않는다
     if not guards:
         return f"지금 {josa(spot(board, goal), '을/를')} 지키는 기물은 없어요."
     if guards == hits == 1:
@@ -398,7 +433,7 @@ def _joined(names: Sequence[str]) -> str:
     return names[0] if len(names) == 1 else f"{josa(names[0], '과/와')} {names[1]}"
 
 
-def _first_attacker(proof: TargetPressure) -> str:
-    if not proof.attackers:
-        return ""
-    return f"{proof.attackers[0].square} {KIND_KO[proof.attackers[0].piece]}"
+def _hunter(board: chess.Board, target: str, side: Side) -> str:
+    """target을 지금 실제로 겨누는 side의 첫 기물. 없으면 빈 말."""
+    found = attackers_of(board, chess.parse_square(target), side is Side.WHITE)
+    return spot(board, chess.square_name(found[0])) if found else ""

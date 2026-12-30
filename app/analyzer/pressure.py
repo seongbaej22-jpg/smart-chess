@@ -112,6 +112,8 @@ def tied_defenders(
     수비 수를 넘게 되는지 센다. 이미 잡을 수 있는 타깃은 지키는 데 실패한 것이라 묶였다고 하지 않는다.
     """
     guards = attackers_of(board, target, not by)
+    if not attackers_of(board, target, by):
+        return []  # 아직 겨누는 기물이 없다. 비키면 길이 열리는 기물은 지키는 것이 아니라 막는 것이다
     if board.color_at(target) != (not by):
         hits = len(attackers_of(board, target, by))
         pieces = [s for s in guards if board.piece_type_at(s) in OFFICERS]
@@ -268,6 +270,7 @@ def _direction(
 class KingZone:
     king: chess.Square
     attackers: tuple[chess.Square, ...]  # 킹 존을 겨누는 기물(폰과 킹 제외)
+    # 공격 쪽 기물이 이미 서 있는 칸은 겨누는 타깃이 아니라 받쳐 주는 칸이므로 아래 둘에서 뺀다
     overlaps: tuple[chess.Square, ...]  # 둘 이상이 함께 겨누는 칸. 수비가 모자란 칸이 먼저다
     hits: tuple[chess.Square, ...]  # 하나라도 겨누는 칸 전체
 
@@ -285,7 +288,8 @@ def king_zone(board: chess.Board, defender: chess.Color) -> KingZone | None:
         guards = [s for s in attackers_of(board, square, defender) if s != king]
         return (len(guards) - len(aimed[square]), -len(aimed[square]), _view(square, not defender))
 
-    hits = sorted((s for s, group in aimed.items() if group and s != king), key=need)
+    spots = [s for s, group in aimed.items() if group and s != king]
+    hits = sorted((s for s in spots if board.color_at(s) != (not defender)), key=need)
     return KingZone(
         king=king,
         attackers=tuple(attackers),

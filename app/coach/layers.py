@@ -259,6 +259,12 @@ def _slots(item: EvidenceItem) -> dict[str, _Word | int]:
         "blocker": factor.blockers[:1],
         "officer": factor.others[:1] if factor.kind is FactorKind.KING_FILE else factor.pieces[:1],
     }
+    if factor.kind is FactorKind.FORK and factor.pieces:
+        # 포크를 거는 칸으로 가야 하는지, 이미 그 칸에 서 있는지에 따라 문장이 다르다
+        seated = factor.key_square == factor.pieces[0].square
+        words["forking" if seated else "fork_from"] = (
+            name(factor.pieces[0]) if seated else factor.key_square
+        )
     slots |= {key: _Word(word) for key, word in words.items() if word is not None}
     slots |= {key: _Word(name(refs[0])) for key, refs in named.items() if refs}
     if factor.pieces:
