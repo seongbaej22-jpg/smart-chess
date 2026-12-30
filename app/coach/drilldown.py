@@ -18,6 +18,7 @@ from app.analyzer.evidence import (
     PositionDiagnosis,
     concept_of,
     piece_evidence,
+    static_evidence,
 )
 from app.analyzer.position_factors import FactorKind, piece_moves
 from app.coach.korean import other
@@ -95,12 +96,17 @@ def _named(
     if concept is None:
         top = found.evidence[0] if found.evidence else None
         return (top.concept_id if top is not None else None), top
+    board = chess.Board(found.fen)
     if concept in _FILES:
         # 막혔는지는 사용자의 말이 아니라 판을 보고 정한다. 킹을 노리는 파일이 먼저다.
         files = [i for i in _all(found) if i.concept_id in _FILES]
-        files.sort(key=lambda i: (i.factor.kind is not FactorKind.KING_FILE, i.concept_id is not concept))
+        files += [i for c in _FILES if (i := static_evidence(board, c)) is not None]
+        files.sort(
+            key=lambda i: (i.factor.kind is not FactorKind.KING_FILE, i.concept_id is not concept)
+        )
         return (files[0].concept_id, files[0]) if files else (concept, None)
-    return concept, found.find(concept)
+    # 형세의 근거로 꼽히지 않았어도 판에 그 모습이 있으면 그것으로 설명한다.
+    return concept, found.find(concept) or static_evidence(board, concept)
 
 
 def _all(found: PositionDiagnosis) -> tuple[EvidenceItem, ...]:

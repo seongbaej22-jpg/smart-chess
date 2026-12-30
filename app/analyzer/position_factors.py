@@ -122,7 +122,23 @@ def position_factors(board: chess.Board) -> tuple[Factor, ...]:
         found += _rooks(board, color)
     found += _development(board)
     found += _center_space(board)
-    return tuple(sorted(found, key=lambda f: -f.weight_cp))
+    return tuple(sorted(found, key=lambda f: (-f.weight_cp, f.kind, _place(f))))
+
+
+def own_view(square: chess.Square, color: chess.Color) -> tuple[int, int]:
+    """color가 앉은 쪽에서 본 자리. 크기가 같은 것들을 이 순서로 놓아야 색을 뒤집어도 답이 같다."""
+    return chess.square_file(square), _rank(square, color)
+
+
+def _ordered(squares: Iterable[chess.Square], color: chess.Color) -> list[chess.Square]:
+    return sorted(squares, key=lambda s: own_view(s, color))
+
+
+def _place(factor: Factor) -> tuple[int, int]:
+    if not factor.pieces:
+        return (0, 0)
+    first = factor.pieces[0]
+    return own_view(chess.parse_square(first.square), first.side is Side.WHITE)
 
 
 # --- 기물 수 -------------------------------------------------------------------
@@ -287,6 +303,7 @@ def is_passed(board: chess.Board, square: chess.Square, color: chess.Color) -> b
 def _pawns(board: chess.Board, color: chess.Color) -> list[Factor]:
     side = side_of(color)
     pawns = board.pieces(chess.PAWN, color)
+    ordered = _ordered(pawns, color)
     enemy = board.pieces(chess.PAWN, not color)
     found: list[Factor] = []
 
@@ -306,7 +323,7 @@ def _pawns(board: chess.Board, color: chess.Color) -> list[Factor]:
             )
 
     passed = sorted(
-        (s for s in pawns if is_passed(board, s, color)), key=lambda s: -_rank(s, color)
+        (s for s in ordered if is_passed(board, s, color)), key=lambda s: -_rank(s, color)
     )
     if passed:
         rank = _rank(passed[0], color)
@@ -318,10 +335,10 @@ def _pawns(board: chess.Board, color: chess.Color) -> list[Factor]:
         add(FactorKind.PASSED_PAWN, passed[:1], True, weight_cp=weight, amount=7 - rank)
 
     isolated = [
-        s for s in pawns if s not in passed and not _neighbors(chess.square_file(s)) & pawns
+        s for s in ordered if s not in passed and not _neighbors(chess.square_file(s)) & pawns
     ]
     half_open = [s for s in isolated if not enemy & chess.BB_FILES[chess.square_file(s)]]
-    isolated.sort(key=lambda s: (s not in half_open, s))  # 정면에서 공격받는 폰을 먼저 말한다
+    isolated.sort(key=lambda s: s not in half_open)  # 정면에서 공격받는 폰을 먼저 말한다
     add(
         FactorKind.ISOLATED_PAWN,
         isolated,
@@ -331,7 +348,7 @@ def _pawns(board: chess.Board, color: chess.Color) -> list[Factor]:
 
     doubled = [
         s
-        for s in pawns
+        for s in ordered
         if len(pawns & chess.BB_FILES[chess.square_file(s)]) > 1
     ]
     if doubled:
@@ -343,7 +360,7 @@ def _pawns(board: chess.Board, color: chess.Color) -> list[Factor]:
     step = 8 if color == chess.WHITE else -8
     backward = [
         s
-        for s in pawns
+        for s in ordered
         if s not in isolated
         and s not in passed
         and board.piece_type_at(s + step) != chess.PAWN
@@ -489,7 +506,7 @@ def _minor_pieces(board: chess.Board, color: chess.Color) -> list[Factor]:
                 kind=FactorKind.BISHOP_PAIR,
                 side=side,
                 good=True,
-                pieces=tuple(piece_ref(board, s) for s in board.pieces(chess.BISHOP, color)),
+                pieces=tuple(piece_ref(board, s) for s in _ordered(board.pieces(chess.BISHOP, color), color)),
                 weight_cp=35,
             )
         )
@@ -558,7 +575,7 @@ def piece_note(board: chess.Board, square: chess.Square, good: bool) -> PieceNot
                 return PieceNote(trait=PieceTrait.PINS, refs=(pin.pinned, pin.behind))
         king = board.king(not piece.color)
         if king is not None and not is_endgame(board, piece.color):
-            aimed = board.attacks(square) & chess.BB_KING_ATTACKS[king]
+            aimed = _ordered(board.attacks(square) & chess.BB_KING_ATTACKS[king], piece.color)
             if aimed:
                 return PieceNote(
                     trait=PieceTrait.AIMS_AT_KING,
@@ -570,14 +587,14 @@ def piece_note(board: chess.Board, square: chess.Square, good: bool) -> PieceNot
             return PieceNote(trait=PieceTrait.OPEN_LINE)
         if room >= {chess.KNIGHT: 6, chess.BISHOP: 7, chess.ROOK: 8, chess.QUEEN: 10}[piece.piece_type]:
             return PieceNote(trait=PieceTrait.ROAMS, amount=room)
-        central = [s for s in _CENTER if s in board.attacks(square) or s == square]
+        central = [s for s in _ordered(_CENTER, piece.color) if s in board.attacks(square) or s == square]
         if piece.piece_type in MINORS and len(central) >= 2:
             return PieceNote(
                 trait=PieceTrait.CENTRAL, squares=tuple(chess.square_name(s) for s in central)
             )
         targets = board.attacks(square) & board.occupied_co[not piece.color] & ~board.kings
         if targets:
-            refs = tuple(piece_ref(board, s) for s in targets)
+            refs = tuple(piece_ref(board, s) for s in _ordered(targets, piece.color))
             return PieceNote(trait=PieceTrait.ATTACKS, refs=refs)
         return None
     if is_undeveloped(board, square):
@@ -625,7 +642,7 @@ def _development(board: chess.Board) -> list[Factor]:
             kind=FactorKind.DEVELOPMENT,
             side=side_of(late),
             good=False,
-            pieces=tuple(piece_ref(board, s) for s in home[late]),
+            pieces=tuple(piece_ref(board, s) for s in _ordered(home[late], late)),
             amount=abs(gap),  # 상대보다 덜 나온 기물 수
             weight_cp=25 * abs(gap),
         )
@@ -649,7 +666,7 @@ def _center_space(board: chess.Board) -> list[Factor]:
     gap = len(held[chess.WHITE]) - len(held[chess.BLACK])
     ahead = gap > 0
     pawns = {
-        c: [s for s in board.pieces(chess.PAWN, c) if 2 <= chess.square_file(s) <= 5]
+        c: [s for s in _ordered(board.pieces(chess.PAWN, c), c) if 2 <= chess.square_file(s) <= 5]
         for c in chess.COLORS
     }
     reach = {c: sum(max(0, _rank(s, c) - 1) for s in pawns[c]) for c in chess.COLORS}

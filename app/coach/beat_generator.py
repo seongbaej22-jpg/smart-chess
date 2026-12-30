@@ -21,6 +21,7 @@ from pydantic import Field
 from app.coach.concept_cards import CARDS
 from app.coach.grounding import FactScope, unfaithful
 from app.coach.korean import KIND_KO, SIDE_KO
+from app.coach.layers import CLOSING_LINE
 from app.coach.llm_client import FallbackRuleCoach, LlmClient, LlmError, as_json
 from app.coach.moves import MoveView, view_move
 from app.coach.schemas import (
@@ -30,6 +31,7 @@ from app.coach.schemas import (
     CoachScript,
     CoachTool,
     Layer,
+    LayeredHighlight,
     ScriptSource,
 )
 from app.core.schemas import (
@@ -131,30 +133,36 @@ class BeatGenerator:
         self, llm: LlmClient, request: BeatRequest, draft: CoachScript
     ) -> CoachScript:
         """레이어 설명을 다듬는다. 뜻이 달라진 문장은 그 Beat만 초안을 쓴다."""
+        targets = [index for index, beat in enumerate(draft.beats) if _rewordable(beat)]
 
         def check(answer: LlmNarration) -> str | None:
-            if len(answer.speaks) == len(draft.beats):
+            if len(answer.speaks) == len(targets):
                 return None
-            return f"문장이 {len(draft.beats)}개여야 하는데 {len(answer.speaks)}개입니다"
+            return f"문장이 {len(targets)}개여야 하는데 {len(answer.speaks)}개입니다"
 
+        prompt = _layer_prompt(request, [draft.beats[index].speak for index in targets])
         try:
-            answer = await llm.complete_json(_layer_prompt(request, draft), LlmNarration, check=check)
+            answer = await llm.complete_json(prompt, LlmNarration, check=check)
         except LlmError as exc:
             logger.info("LLM 해설을 쓰지 않습니다: %s", exc)
             return draft
-        beats = []
-        kept = 0
-        for beat, text in zip(draft.beats, answer.speaks, strict=True):
-            if problems := unfaithful(text, beat.speak):
+        beats = list(draft.beats)
+        for index, text in zip(targets, answer.speaks, strict=True):
+            if problems := unfaithful(text, beats[index].speak):
                 logger.info("초안을 씁니다: %s (%s)", text, ", ".join(problems))
-                text = beat.speak
-            kept += text != beat.speak
-            beats.append(beat.model_copy(update={"speak": text}))
-        source = ScriptSource.LLM if kept else ScriptSource.RULE
+            else:
+                beats[index] = beats[index].model_copy(update={"speak": text})
+        source = ScriptSource.RULE if tuple(beats) == draft.beats else ScriptSource.LLM
         return draft.model_copy(update={"beats": tuple(beats), "source": source})
 
 
-def _layer_prompt(request: BeatRequest, draft: CoachScript) -> list[dict[str, str]]:
+def _rewordable(beat: Beat) -> bool:
+    """수를 읽는 문장과 되돌리는 법은 정해진 말 그대로가 정확하고, 답도 빨라진다."""
+    names_move = beat.highlight is not None and not isinstance(beat.highlight, LayeredHighlight)
+    return beat.board_action is None and not names_move and beat.speak != CLOSING_LINE
+
+
+def _layer_prompt(request: BeatRequest, speaks: list[str]) -> list[dict[str, str]]:
     """지금 레이어의 자료만 넣는다. 다른 레이어의 내용이 섞이면 답이 길어지고 뜻이 흐려진다."""
     lines = [
         f"질문: {request.question or '(없음)'}",
@@ -176,8 +184,8 @@ def _layer_prompt(request: BeatRequest, draft: CoachScript) -> list[dict[str, st
         metrics = json.dumps(request.evidence.layer1_evidence.metrics)
         lines.append(f"수치: {metrics}")
     lines.append("Beat 초안:")
-    lines += [f"{index}. {beat.speak}" for index, beat in enumerate(draft.beats, start=1)]
-    lines.append(f"문장을 정확히 {len(draft.beats)}개 출력하세요.")
+    lines += [f"{index}. {speak}" for index, speak in enumerate(speaks, start=1)]
+    lines.append(f"문장을 정확히 {len(speaks)}개 출력하세요.")
     return [
         {"role": "system", "content": LAYER_PROMPT},
         {"role": "user", "content": "\n".join(lines)},

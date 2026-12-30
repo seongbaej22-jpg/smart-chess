@@ -29,6 +29,7 @@ from app.analyzer.position_factors import (
     is_passed,
     is_undeveloped,
     king_escapes,
+    own_view,
     piece_moves,
     piece_note,
     piece_ref,
@@ -461,11 +462,18 @@ def _priority(factor: Factor, severity: Severity) -> int:
 def _by_priority(items: Iterable[EvidenceItem]) -> list[EvidenceItem]:
     """중요한 순서로, 같은 쪽의 같은 개념은 하나만 남긴다. 기물별 활동성은 기물마다 남긴다."""
     kept: dict[tuple[ConceptId, Side, str], EvidenceItem] = {}
-    for item in sorted(items, key=lambda i: -i.priority_score):
+    for item in sorted(items, key=lambda i: (-i.priority_score, i.concept_id, _place(i))):
         piece = item.factor.pieces[0].square if item.factor.pieces else ""
         apart = item.concept_id in (ConceptId.PIECE_ACTIVITY, ConceptId.PIN)
         kept.setdefault((item.concept_id, item.side, piece if apart else ""), item)
     return list(kept.values())
+
+
+def _place(item: EvidenceItem) -> tuple[int, int]:
+    if not item.factor.pieces:
+        return (0, 0)
+    first = item.factor.pieces[0]
+    return own_view(chess.parse_square(first.square), first.side is Side.WHITE)
 
 
 # --- 레이어 1: 수치와 LED ----------------------------------------------------------
@@ -678,7 +686,8 @@ def _king_attackers(board: chess.Board, color: chess.Color) -> list[chess.Square
 
 def _officers(board: chess.Board, color: chess.Color) -> list[chess.Square]:
     kinds = (*MINORS, chess.ROOK, chess.QUEEN)
-    return sorted(s for kind in kinds for s in board.pieces(kind, color))
+    squares = (s for kind in kinds for s in board.pieces(kind, color))
+    return sorted(squares, key=lambda s: own_view(s, color))
 
 
 def _undeveloped(board: chess.Board, color: chess.Color) -> int:

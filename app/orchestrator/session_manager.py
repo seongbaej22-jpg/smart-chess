@@ -73,6 +73,7 @@ from app.core.schemas import (
     Beat,
     BeatScript,
     BoardAction,
+    Highlight,
     Location,
     MotionCommand,
     MoveAction,
@@ -182,6 +183,7 @@ class SessionManager:
         self._eval_task: asyncio.Task[None] | None = None
         self._evaluation: EvalUpdated | None = None
         self._repairing = False
+        self._lit = False  # 설명이 끝난 뒤에도 근거의 LED를 켜 둔 상태
         self._tracker = HandMoveTracker()
         self._reset_position(chess.STARTING_FEN)
 
@@ -288,6 +290,7 @@ class SessionManager:
             if await self._hardware.read_occupancy() != board.occupancy():
                 raise MotionPlanningError("실제 판의 기물 배치가 불러올 국면과 다릅니다")
             await self._hardware.home()
+            await self._light(None)
             if self._fsm.can(Trigger.END):
                 self._fsm.fire(Trigger.END)
             self._reset_position(fen)
@@ -607,7 +610,10 @@ class SessionManager:
             return
         self._remember(subject, found, decision, text)
         if plan is None or not demonstrate:
-            await self._play(script)
+            report = await self._play(script)
+            if report is not None and report.outcome is RunOutcome.COMPLETED:
+                # 말이 끝나도 근거의 LED는 남겨 둔다. 초보자가 판을 보며 생각할 시간이 필요하다.
+                await self._light(script.beats[-1].highlight)
             return
         before = self._board.ply
         self._push_checkpoint(text)
@@ -620,6 +626,13 @@ class SessionManager:
             self._shown = None
             self._line = plan.demo_moves_uci[self._board.ply - before :]
             self._line_fen = self.fen
+
+    async def _light(self, highlight: Highlight | None) -> None:
+        self._lit = highlight is not None
+        try:
+            await self._guard(self._hardware.set_highlight(highlight))
+        except Exception:  # LED는 안내일 뿐이라 실패해도 진행한다
+            logger.exception("LED 갱신 실패")
 
     def _remember(
         self,
@@ -918,6 +931,8 @@ class SessionManager:
 
     def _accept_hand_move(self, detected: DetectedMove) -> None:
         self._epoch += 1  # 옛 국면을 두고 생각하던 답은 버린다
+        if self._lit:
+            self._spawn(self._light(None))
         self._pending = None
         board, src, dst = self._board, detected.src, detected.dst
         if board.returns_displaced(src, dst):
