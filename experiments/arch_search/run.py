@@ -31,7 +31,7 @@ HERE = Path(__file__).resolve().parent
 LOGS = HERE / "logs"
 BUILD = HERE / "build"
 
-# 반복 횟수는 후보마다 계산 시간이 국면당 2초를 넘지 않게 맞췄다.
+# 반복 횟수는 후보마다 계산 시간이 국면당 1~2초가 되게 맞췄다.
 OPTIONS: dict[str, dict[str, str]] = {
     "A": {"iters": "5000"},
     "B": {"iters": "300", "batch": "4"},
