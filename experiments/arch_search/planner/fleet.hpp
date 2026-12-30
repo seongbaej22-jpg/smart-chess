@@ -46,6 +46,7 @@ class Fleet {
   Fleet(const FleetSpec& s, const FleetOptions& o) : S(s), O(o) {
     B.blend = O.blend; R.v = S.carry.v; R.cornerCost = O.blend ? O.cornerCost : 0.18;
     for (auto [x, y] : S.slots) offs.push_back({2 * x, 2 * y});
+    grid().slots = offs;
     for (int d2 = 0; d2 < (int)freeT.size(); d2++) {
       freeT[d2] = restTime(std::sqrt((double)d2) * HALF, S.freeMove);
       carryT[d2] = restTime(std::sqrt((double)d2) * HALF, S.carry);
@@ -61,8 +62,9 @@ class Fleet {
   };
 
   std::string solve(const std::string& key, const Position& p, double* seconds) {
-    pos = &p; cache.clear(); rng.seed(1000003ull * p.seed + 17);
+    pos = &p; cache.clear(); known.clear(); noRoute.clear(); rng.seed(1000003ull * p.seed + 17);
     int n = (int)p.loc.size();
+    if (!p.loose.empty() || grid().ns > CELLS) { grid().setLoose(p.loose); computeReach(); B.endRun = p.loose.empty() ? 0 : 0.5; }
     Solution cur;
     cur.dst = assignTargets(p, [&](int i, int s) { return siteCarry(p.loc[i], s) + O.liftCost + O.handoffCost * (hops(p.loc[i], s) - 1); });
     cur.bias.assign(n, {}); cur.link.assign(n, -1);
@@ -139,8 +141,10 @@ class Fleet {
 
   double uni() { return std::uniform_real_distribution<double>(0, 1)(rng); }
   int pick(int n) { return (int)(uni() * n); }
+  double freeTime(int a, int b) const { return a < NN && b < NN ? freeT[d2(a, b)] : restTime(dist(grid().node[a], grid().node[b]), S.freeMove); }
+  double carryTime(int a, int b) const { return a < NN && b < NN ? carryT[d2(a, b)] : restTime(dist(grid().node[a], grid().node[b]), S.carry); }
   static int d2(int a, int b) { int x = a / NY - b / NY, y = a % NY - b % NY; return x * x + y * y; }
-  double siteCarry(int a, int b) const { return carryT[d2(grid().siteNode[a], grid().siteNode[b])]; }
+  double siteCarry(int a, int b) const { return a < CELLS && b < CELLS ? carryT[d2(grid().siteNode[a], grid().siteNode[b])] : restTime(dist(grid().site[a], grid().site[b]), S.carry); }
 
   // --- 닿는 범위 ---
   bool can[MAXH][NS][4];         // 자석 k로 이 칸에 닿는가
@@ -149,11 +153,12 @@ class Fleet {
   bool direct(int h, int s, int d) const { return directly[(h * NS + s) * NS + d]; }
   int hops(int s, int d) const { return legCount[s * NS + d]; }
   void computeReach() {
+    const int ns = grid().ns;
     directly.assign(S.heads * NS * NS, 0); legCount.assign(NS * NS, 9);
-    for (int h = 0; h < S.heads; h++) for (int s = 0; s < NS; s++) for (size_t k = 0; k < offs.size(); k++) can[h][s][k] = refNode(h, s, (int)k) >= 0;
-    for (int h = 0; h < S.heads; h++) for (int s = 0; s < NS; s++) for (int d = 0; d < NS; d++) for (size_t k = 0; k < offs.size(); k++)
+    for (int h = 0; h < S.heads; h++) for (int s = 0; s < ns; s++) for (size_t k = 0; k < offs.size(); k++) can[h][s][k] = refNode(h, s, (int)k) >= 0;
+    for (int h = 0; h < S.heads; h++) for (int s = 0; s < ns; s++) for (int d = 0; d < ns; d++) for (size_t k = 0; k < offs.size(); k++)
       if (can[h][s][k] && can[h][d][k]) { directly[(h * NS + s) * NS + d] = 1; legCount[s * NS + d] = 1; }
-    for (int level = 2; level <= 4; level++) for (int s = 0; s < NS; s++) for (int d = 0; d < NS; d++) if (hops(s, d) > level)
+    for (int level = 2; level <= 4; level++) for (int s = 0; s < ns; s++) for (int d = 0; d < ns; d++) if (hops(s, d) > level)
       for (int c = 0; c < 64; c++) if (hops(s, c) == 1 && hops(c, d) == level - 1) { legCount[s * NS + d] = level; break; }
   }
 
@@ -227,6 +232,8 @@ class Fleet {
         int who = -1;
         for (int j = 0; j < S.heads; j++) { Job b; pickJob(j, sol, pending, false, b); if (b.waste + b.bias < best.waste + best.bias) { best = b; who = j; } }
         if (who < 0) for (int j = 0; j < S.heads; j++) { Job b; pickJob(j, sol, pending, true, b); if (b.waste + b.bias < best.waste + best.bias) { best = b; who = j; } }
+        // 벗어난 기물에 둘러싸여 갈 길이 없는 경우. 순환이 아니어도 아무 기물이나 빈칸으로 옮겨 길을 연다.
+        if (who < 0 && grid().ns > CELLS) for (int j = 0; j < S.heads; j++) { Job b; pickJob(j, sol, pending, true, b, true); if (b.waste + b.bias < best.waste + best.bias) { best = b; who = j; } }
         if (who < 0) return false;
         h = who;
       }
@@ -242,11 +249,12 @@ class Fleet {
   std::vector<std::vector<int>> ranks;
   // i를 d에 내려놓은 뒤 가장 가까운 다음 기물까지의 빈손 시간
   double nextPick(int i, int d, const Solution& sol, const std::vector<char>& pending) const {
-    double t = 1.0; int from = grid().siteNode[d];
-    for (int j = 0; j < (int)loc.size(); j++) if (j != i && pending[j] && (loc[i] == sol.dst[j] || !(fin & bit(sol.dst[j])))) t = std::min(t, freeT[d2(from, grid().siteNode[loc[j]])]);
+    double t = 1.0; const Grid& G = grid(); int from = G.siteNode[d];
+    for (int j = 0; j < (int)loc.size(); j++) if (j != i && pending[j] && !(fin & G.near[sol.dst[j]] & ~bit(loc[i])))
+      t = std::min(t, loc[j] < CELLS ? freeT[d2(from, G.siteNode[loc[j]])] : restTime(dist(G.site[d], G.site[loc[j]]), S.freeMove));
     return t;
   }
-  void pickJob(int h, const Solution& sol, const std::vector<char>& pending, bool evacuate, Job& best) {
+  void pickJob(int h, const Solution& sol, const std::vector<char>& pending, bool evacuate, Job& best, bool any = false) {
     int n = (int)loc.size();
     struct Cand { double lb; int p, d, kind; double bias; };
     thread_local std::vector<Cand> cands; cands.clear();
@@ -256,11 +264,11 @@ class Fleet {
     for (int i = 0; i < n; i++) if (pending[i]) {
       int d = sol.dst[i], kind = 0;
       if (evacuate) {
-        if (!inCycle(i, sol, pending)) continue;
+        if (!any && !inCycle(i, sol, pending)) continue;
         d = nearestCell(h, i, d, reserved, true); kind = 2;
         if (d < 0) continue;
       } else if (direct(h, loc[i], d)) {
-        if (fin & bit(d)) continue;
+        if (fin & grid().near[d] & ~bit(loc[i])) continue;
       } else {
         if (hops(loc[i], d) <= 1) continue;
         d = nearestCell(h, i, d, reserved); kind = 1;
@@ -324,7 +332,7 @@ class Fleet {
             double t = 0; int at = -1, held = 0;
             auto visit = [&](int n, bool picks) {
               if (at < 0) t = (n == from && i == 0 ? toFrom : toFirst) + S.lift;
-              else if (n != at) t += (held ? carryT : freeT)[d2(at, n)] + S.lift;
+              else if (n != at) t += (held ? carryTime(at, n) : freeTime(at, n)) + S.lift;
               held += picks ? 1 : -1; at = n;
             };
             for (int e = 0; e <= m; e++) {
@@ -356,6 +364,17 @@ class Fleet {
   }
 
   bool inCycle(int i, const Solution& sol, const std::vector<char>& pending) const {
+    if (grid().ns > CELLS) {  // 목적지 하나를 여러 기물이 걸쳐 막을 수 있다
+      std::vector<int> stack{i}; std::vector<char> seen(loc.size(), 0);
+      while (!stack.empty()) {
+        int x = stack.back(); stack.pop_back();
+        for (int j = 0; j < (int)loc.size(); j++) if (j != x && (grid().near[sol.dst[x]] & bit(loc[j]))) {
+          if (j == i) return true;
+          if (pending[j] && !seen[j]) { seen[j] = 1; stack.push_back(j); }
+        }
+      }
+      return false;
+    }
     int cur = i;
     for (int steps = 0; steps < 40; steps++) {
       int d = sol.dst[cur], who = -1;
@@ -370,8 +389,9 @@ class Fleet {
   // 중간에 내려놓을 빈칸. 거기서 어느 헤드든 한 번에 마무리할 수 있는 칸 가운데 돌아가는 거리가 짧은 곳
   int nearestCell(int h, int i, int final, Mask reserved, bool any = false) const {
     double bestCost = INF; int found = -1; P a = grid().site[loc[i]], b = grid().site[final];
+    if (loc[i] >= CELLS) reserved &= ~bit(loc[i]);
     for (int s = 0; s < 64; s++) {
-      if ((reserved & bit(s)) || !direct(h, loc[i], s) || (!any && hops(s, final) >= hops(loc[i], final))) continue;
+      if ((reserved & grid().near[s]) || !direct(h, loc[i], s) || (!any && hops(s, final) >= hops(loc[i], final))) continue;
       double c = dist(a, grid().site[s]) + dist(grid().site[s], b);
       if (c < bestCost - 1e-9) { bestCost = c; found = s; }
     }
@@ -390,10 +410,19 @@ class Fleet {
     }
   };
   std::unordered_map<RouteKey, Traj, RouteHash> cache;
+  std::unordered_map<RouteKey, std::vector<Traj>, RouteHash> known;
+  std::unordered_set<RouteKey, RouteHash> noRoute;
   static Mask boxMask(int a, int b, const std::vector<std::pair<int, int>>& os) {
+    if (grid().ns > CELLS) {
+      const Grid& G = grid(); double x0 = INF, x1 = -INF, y0 = INF, y1 = -INF; Mask m = 0;
+      for (auto [ox, oy] : os) for (int n : {a, b}) { P p = G.node[n] + P{ox * HALF, oy * HALF}; x0 = std::min(x0, p.x); x1 = std::max(x1, p.x); y0 = std::min(y0, p.y); y1 = std::max(y1, p.y); }
+      double pad = 3 * HALF + 0.01;
+      for (int s = 0; s < G.ns; s++) if (G.site[s].x >= x0 - pad && G.site[s].x <= x1 + pad && G.site[s].y >= y0 - pad && G.site[s].y <= y1 + pad) m |= bit(s);
+      return m;
+    }
     int x0 = INT_MAX, x1 = INT_MIN, y0 = INT_MAX, y1 = INT_MIN; Mask m = 0;
     for (auto [ox, oy] : os) for (int n : {a, b}) { int x = n / NY + ox, y = n % NY + oy; x0 = std::min(x0, x); x1 = std::max(x1, x); y0 = std::min(y0, y); y1 = std::max(y1, y); }
-    for (int s = 0; s < NS; s++) { int x = grid().siteNode[s] / NY, y = grid().siteNode[s] % NY; if (x >= x0 - 3 && x <= x1 + 3 && y >= y0 - 3 && y <= y1 + 3) m |= bit(s); }
+    for (int s = 0; s < CELLS; s++) { int x = grid().siteNode[s] / NY, y = grid().siteNode[s] % NY; if (x >= x0 - 3 && x <= x1 + 3 && y >= y0 - 3 && y <= y1 + 3) m |= bit(s); }
     return m;
   }
   double landedAt(int s) const { return occ[s].empty() ? 0 : occ[s].back().from + S.lift; }
@@ -401,7 +430,15 @@ class Fleet {
   double freeAt(int s, Mask gone, int h) const {
     double t = 0;
     if (!(gone & bit(s)) && !occ[s].empty()) t = std::max(t, occ[s].back().to);
+    t = std::max(t, looseGone(s, gone));
     for (int j = 0; j < S.heads; j++) if (j != h) for (const Window& w : H[j].windows) if (w.swept & bit(s)) t = std::max(t, w.to);
+    return t;
+  }
+
+  // 칸 s에 걸쳐 있던 벗어난 기물이 모두 떠나는 시각. 도착 직전이 아니라 출발할 때 이미 없어야 한다.
+  double looseGone(int s, Mask gone) const {
+    double t = 0; Mask m = grid().near[s] & ~bit(s) & ~gone;
+    for (int q = CELLS; m && q < grid().ns; q++) if ((m & bit(q)) && !occ[q].empty()) t = std::max(t, occ[q].back().to);
     return t;
   }
 
@@ -410,21 +447,33 @@ class Fleet {
     std::vector<std::pair<int, int>> os; unsigned loads = 0;
     for (int k : held) { os.push_back(offs[k]); loads |= 1u << k; }
     // 두 끝을 감싸는 상자 안의 기물 배치가 같으면 앞서 구한 경로를 다시 쓴다.
-    RouteKey key{a * NN + b, (int)(loads * 8 + h), blocked & boxMask(a, b, os)};
+    RouteKey key{a * MN + b, (int)(loads * 8 + h), blocked & boxMask(a, b, os)};
     if (auto it = cache.find(key); it != cache.end() && !(it->second.swept & blocked)) { out = it->second; return true; }
     const Grid& G = grid();
+    // 벗어난 기물이 있으면 배치가 조금씩 다른 경우가 많아 위의 열쇠가 잘 맞지 않는다. 같은 두 끝 사이에서
+    // 찾아 둔 길 가운데 지금 비어 있고 직선에 가까운 것이 있으면 쓰고, 길이 없다고 확인한 배치도 기억한다.
+    const bool loose = G.ns > CELLS; RouteKey exact{key.ends, key.kind, blocked}, ends{key.ends, key.kind, 0};
+    if (loose) {
+      if (auto it = known.find(ends); it != known.end()) {
+        const Traj* best = nullptr;
+        for (const Traj& t : it->second) if (!(t.swept & blocked) && (!best || t.dur < best->dur)) best = &t;
+        if (best && best->dur < Router::GOOD * restTime(dist(G.node[a], G.node[b]), S.carry)) { out = *best; cache[key] = out; return true; }
+      }
+      if (noRoute.count(exact)) return false;
+    }
     std::vector<int> nodes;
-    if (!R.route(a, b, os, blocked, lo, hi, nodes)) return false;
+    if (!R.route(a, b, held, blocked, lo, hi, nodes)) { if (loose) noRoute.insert(exact); return false; }
     std::vector<P> pts; for (int x : nodes) pts.push_back(G.node[x]);
     std::vector<P> obs;
-    if (nodes.size() > 2) for (int q = 0; q < NS; q++) if (blocked & bit(q)) for (auto [ox, oy] : os) obs.push_back(G.site[q] - P{ox * HALF, oy * HALF});
+    if (nodes.size() > 2) for (int q = 0; q < G.ns; q++) if (blocked & bit(q)) for (auto [ox, oy] : os) obs.push_back(G.site[q] - P{ox * HALF, oy * HALF});
     out = B.build(pts, S.carry, obs, true);
     Mask sw = 0;
-    for (size_t x = 0; x + 1 < nodes.size(); x++) for (auto [ox, oy] : os) { int o = ox * NY + oy; sw |= G.edge[(nodes[x] + o) * NN + nodes[x + 1] + o]; }
-    if (nodes.size() > 2) for (const Seg& g : out.segs) if (g.k == 'A') for (int q = 0; q < NS; q++) for (auto [ox, oy] : os)
+    for (size_t x = 0; x + 1 < nodes.size(); x++) for (int k : held) sw |= G.sweep(nodes[x], nodes[x + 1], k);
+    if (nodes.size() > 2) for (const Seg& g : out.segs) if (g.k == 'A') for (int q = 0; q < G.ns; q++) for (auto [ox, oy] : os)
       if (arcDist(G.site[q] - P{ox * HALF, oy * HALF}, {g.p[0], g.p[1]}, g.p[2], g.p[3], g.p[4] * g.dt) < CLEAR) sw |= bit(q);
     out.swept = sw;
     cache[key] = out;
+    if (loose) known[ends].push_back(out);
     return true;
   }
 

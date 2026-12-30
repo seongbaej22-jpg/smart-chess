@@ -4,7 +4,7 @@
 #include <memory>
 #include "bridge.hpp"
 #include "swarm.hpp"
-#include "coil.hpp"
+#include "coil_loose.hpp"
 
 static std::vector<P> parsePoints(const std::string& s) {
   std::vector<P> out; std::istringstream in(s); std::string item;
@@ -26,10 +26,15 @@ int main(int argc, char** argv) {
   };
   try {
     if (kind == "coil") {
-      CoilSpec cs; cs.capacity = (int)c.num("coils", cs.capacity); cs.move = c.num("step_move", cs.move); cs.settle = c.num("step_settle", cs.settle);
+      CoilSpec cs; cs.capacity = (int)c.num("coils", cs.capacity); cs.move = c.num("step_move", cs.move); cs.settle = c.num("step_settle", cs.settle); cs.uses = (int)c.num("coil_uses", cs.uses);
       CoilOptions co; co.iters = (int)c.num("iters", 0); co.startTemp = c.num("t0", co.startTemp); co.endTemp = c.num("t1", co.endTemp);
       auto planner = std::make_unique<CoilPlanner>(cs, co);
-      for (const Position& p : positions) { double seconds = 0; std::string line = planner->solve(key, p, &seconds); report(p, seconds, line, planner->stats()); }
+      auto loose = std::make_unique<LooseCoilPlanner>(cs, co);
+      for (const Position& p : positions) {
+        double seconds = 0; bool off = !p.loose.empty();
+        std::string line = off ? loose->solve(key, p, &seconds) : planner->solve(key, p, &seconds);
+        report(p, seconds, line, off ? loose->stats() : planner->stats());
+      }
       return 0;
     }
     FleetSpec s; s.heads = (int)c.num("heads", 2); s.axis = (int)c.num("axis", 1); s.gap = c.num("gap", 80); s.lift = c.num("lift", 0.10);

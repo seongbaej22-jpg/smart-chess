@@ -19,6 +19,7 @@ class BridgePlanner : public Fleet {
     for (int h = 0; h < S.heads; h++) {
       rlo[h] = rmin - lo + need * h; rhi[h] = rmax - hi - need * (S.heads - 1 - h);
       double cl = cmin - clo, ch = cmax - chi;
+      plo = cl; phi = ch;
       P a = S.axis ? P{cl, rlo[h]} : P{rlo[h], cl}, b = S.axis ? P{ch, rhi[h]} : P{rhi[h], ch};
       nlo[h] = {(int)std::ceil(a.x / HALF + 6 - 1e-9), (int)std::ceil(a.y / HALF - 1e-9)};
       nhi[h] = {(int)std::floor(b.x / HALF + 6 + 1e-9), (int)std::floor(b.y / HALF + 1e-9)};
@@ -30,10 +31,15 @@ class BridgePlanner : public Fleet {
   struct Rail { int len = 0; std::vector<float> u; };  // 레일 방향 좌표를 DT 간격으로 적은 것. 끝난 뒤에는 멈춰 있다
   Rail rail[MAXH];
   double need = 0, rlo[MAXH], rhi[MAXH];   // 이웃 기준점의 최소 간격과 브릿지마다 갈 수 있는 범위
+  double plo = 0, phi = 0;                 // 브릿지를 따라 기준점이 갈 수 있는 범위
   std::pair<int, int> nlo[MAXH], nhi[MAXH];
 
   double axisOf(P p) const { return S.axis ? p.y : p.x; }
   int refNode(int h, int s, int slot) const override {
+    if (s >= CELLS) {
+      int m = grid().slotNode(s, slot); P p = grid().node[m]; double u = axisOf(p), v = S.axis ? p.x : p.y;
+      return u < rlo[h] || u > rhi[h] || v < plo || v > phi ? -1 : m;
+    }
     int n = grid().siteNode[s], x = n / NY - offs[slot].first, y = n % NY - offs[slot].second;
     return x < nlo[h].first || x > nhi[h].first || y < nlo[h].second || y > nhi[h].second ? -1 : x * NY + y;
   }
@@ -88,6 +94,7 @@ class BridgePlanner : public Fleet {
           Mask here = !ev.pick && held.size() == 1 ? bit(ev.site) : 0;
           bool ok = false;
           for (int tries = 0; tries < 3 && !ok; tries++) {
+            if (!ev.pick) t = std::max(t, looseGone(ev.site, gone));
             if (!leg.t.segs.empty()) {
               double s = std::max(t, wait - leg.t.dur);
               Mask b = ((blockedDuring(s, s + leg.t.dur + S.lift) & ~gone) | added) & ~here;

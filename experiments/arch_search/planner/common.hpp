@@ -17,11 +17,13 @@
 #include <sstream>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
-using Mask = unsigned __int128;  // 칸 96개(판 64 + 백 대피소 16 + 흑 대피소 16)
+using Mask = unsigned __int128;  // 칸 96개(판 64 + 백 대피소 16 + 흑 대피소 16) + 칸에서 벗어난 기물의 자리 32개
 constexpr double HALF = 27.5, CELL = 55.0, INF = 1e18, PI = 3.14159265358979323846;
-constexpr int NX = 27, NY = 15, NN = NX * NY, NS = 96;
+constexpr int NX = 27, NY = 15, NN = NX * NY, CELLS = 96, NS = 128;
+constexpr int MAXSLOT = 4, MN = NN + (NS - CELLS) * MAXSLOT;  // 벗어난 자리마다 자석 수만큼 격자점을 덧붙인다
 constexpr double XMIN = -165, XMAX = 550, YMIN = 0, YMAX = 385;
 constexpr double CLEAR = 25.03;  // 기물 외경 22 + 여유 3 + 계산 오차
 
@@ -44,11 +46,15 @@ struct Limits { double v = 440, a = 2400; };
 
 // --- 칸과 격자 ------------------------------------------------------------------
 struct Grid {
-  std::array<P, NN> node;
+  std::array<P, MN> node;
   std::array<P, NS> site;
   std::array<int, NS> siteNode;
-  std::vector<Mask> edge;  // edge[a*NN+b]: a에서 b로 곧장 갈 때 비어 있어야 하는 칸
-  std::vector<int> turns;  // 꺾을 만한 격자점. 네 칸이 만나는 모서리만 쓴다
+  std::array<Mask, NS> near;  // 이 칸에 기물을 세우려면 비어 있어야 하는 칸. 자기 자신을 포함한다
+  int ns = CELLS;              // 쓰고 있는 칸의 수. 96번부터는 칸에서 벗어난 기물의 시작 자리
+  std::vector<std::pair<int, int>> slots{{0, 0}};  // 자석들의 위치(반칸 단위)
+  std::vector<Mask> edge;     // edge[a*NN+b]: a에서 b로 곧장 갈 때 비어 있어야 하는 칸
+  std::vector<int> corners;   // 네 칸이 만나는 모서리
+  std::vector<int> turns;     // 꺾을 만한 격자점. 모든 기물이 칸에 있으면 모서리만으로 충분하다
   Grid() : edge(NN * NN) {
     for (int i = 0; i < NX; i++) for (int j = 0; j < NY; j++) node[i * NY + j] = {(i - 6) * HALF, j * HALF};
     for (int s = 0; s < 64; s++) site[s] = {(s / 8) * CELL, (s % 8) * CELL};
@@ -56,13 +62,53 @@ struct Grid {
       site[64 + i] = {-(2.0 + i / 8) * CELL, (i % 8) * CELL};
       site[80 + i] = {(9.0 + i / 8) * CELL, (i % 8) * CELL};
     }
-    for (int s = 0; s < NS; s++) siteNode[s] = nodeAt(site[s]);
+    for (int s = 0; s < ns; s++) { siteNode[s] = nodeAt(site[s]); near[s] = bit(s); }
     for (int a = 0; a < NN; a++) for (int b = a; b < NN; b++) {
       Mask m = 0;
-      for (int s = 0; s < NS; s++) if (segDist(site[s], node[a], node[b]) < CLEAR) m |= bit(s);
+      for (int s = 0; s < ns; s++) if (segDist(site[s], node[a], node[b]) < CLEAR) m |= bit(s);
       edge[a * NN + b] = edge[b * NN + a] = m;
     }
-    for (int i = 1; i < NX; i += 2) for (int j = 1; j < NY; j += 2) turns.push_back(i * NY + j);
+    for (int i = 1; i < NX; i += 2) for (int j = 1; j < NY; j += 2) corners.push_back(i * NY + j);
+    turns = corners;
+  }
+
+  // 칸에서 벗어난 기물들의 시작 자리를 등록한다. 자리마다 칸 번호 하나와, 자석 k를 그 밑에 맞출 때의
+  // 기준점인 격자점 slotNode(s, k)가 생긴다.
+  void setLoose(const std::vector<P>& places) {
+    if (places.size() > NS - CELLS) throw std::runtime_error("칸에서 벗어난 기물이 너무 많습니다");
+    if (places.empty() && ns == CELLS) return;
+    ns = CELLS + (int)places.size();
+    for (int s = 0; s < CELLS; s++) near[s] = bit(s);
+    for (int s = CELLS; s < ns; s++) {
+      site[s] = places[s - CELLS]; siteNode[s] = slotNode(s, 0); near[s] = bit(s);
+      for (size_t k = 0; k < slots.size(); k++) node[slotNode(s, (int)k)] = site[s] - P{slots[k].first * HALF, slots[k].second * HALF};
+      for (int q = 0; q < s; q++) if (dist(site[s], site[q]) < CLEAR) { near[s] |= bit(q); near[q] |= bit(s); }
+    }
+    Mask fixed = ((Mask)1 << CELLS) - 1;
+    for (int a = 0; a < NN; a++) for (int b = a; b < NN; b++) {
+      Mask m = edge[a * NN + b] & fixed;
+      for (int s = CELLS; s < ns; s++) if (segDist(site[s], node[a], node[b]) < CLEAR) m |= bit(s);
+      edge[a * NN + b] = edge[b * NN + a] = m;
+    }
+    // 흩어진 기물 사이의 틈은 모서리에 있지 않으므로 모든 격자점에서 꺾을 수 있게 한다.
+    turns = corners;
+    if (!places.empty()) { turns.clear(); for (int n = 0; n < NN; n++) turns.push_back(n); }
+    lazy.assign(places.empty() ? 0 : MN * MN * slots.size(), 0); known.assign(lazy.size(), 0);
+  }
+  mutable std::vector<Mask> lazy;  // 덧붙인 격자점이 낀 구간은 처음 쓸 때 계산해 둔다
+  mutable std::vector<char> known;
+  int slotNode(int s, int k) const { return NN + (s - CELLS) * MAXSLOT + k; }
+  // 기준점이 a에서 b로 곧장 갈 때 자석 k에 붙은 기물이 지나는 칸
+  Mask sweep(int a, int b, int k) const {
+    if (a < NN && b < NN) { int o = slots[k].first * NY + slots[k].second; return edge[(a + o) * NN + b + o]; }
+    if (a > b) std::swap(a, b);
+    size_t i = ((size_t)a * MN + b) * slots.size() + k;
+    if (!known[i]) {
+      P o{slots[k].first * HALF, slots[k].second * HALF}, p = node[a] + o, q = node[b] + o; Mask m = 0;
+      for (int s = 0; s < ns; s++) if (segDist(site[s], p, q) < CLEAR) m |= bit(s);
+      lazy[i] = m; known[i] = 1;
+    }
+    return lazy[i];
   }
   static int nodeAt(P p) { return (int)std::lround(p.x / HALF + 6) * NY + (int)std::lround(p.y / HALF); }
   static double segDist(P q, P a, P b) {
@@ -71,7 +117,7 @@ struct Grid {
     return dist(q, a + d * t);
   }
 };
-inline const Grid& grid() { static Grid g; return g; }
+inline Grid& grid() { static Grid g; return g; }
 
 // --- 궤적 ----------------------------------------------------------------------
 struct Seg { char k; double t0, dt, p[7]; };  // 로그의 동작 조각과 같은 순서. t0은 궤적 시작 기준
@@ -118,6 +164,9 @@ struct PathBuilder {
   double stopTime = 0;  // 원호를 넣을 수 없어 멈출 때 추가로 기다리는 시간
   bool blend = true;
   double cutoff = 3.0;
+  // 멈춰 있다가 원호의 속력까지 올리려면 r/2만큼 곧게 달려야 한다. 칸에서 벗어난 기물은 꺾을 곳 바로 옆에
+  // 있을 수 있으므로 이 값을 0.5로 두어 양 끝에 그만큼 남긴다.
+  double endRun = 0;
 
   Traj build(const std::vector<P>& raw, Limits l, const std::vector<P>& obstacles, bool emit) const {
     std::vector<P> pts;
@@ -144,7 +193,8 @@ struct PathBuilder {
       double before = L[i - 1], after = L[i];
       if (i > 1) before = pass ? before - T[i - 1] : before / 2;
       if (i + 2 < n) after = pass ? after - T[i + 1] : after / 2;
-      double r = std::min(cap, std::min(before, after) / tn);
+      bool stopBefore = i == 1 || (pass && R[i - 1] == 0), stopAfter = i + 2 == n || (pass && R[i + 1] == 0);
+      double r = std::min({cap, before / (tn + (stopBefore ? endRun : 0)), after / (tn + (stopAfter ? endRun : 0))});
       double cross = U[i - 1].x * U[i].y - U[i - 1].y * U[i].x, sgn = cross > 0 ? 1 : -1;
       for (; r >= cutoff; r *= 0.93) {
         if (pass && r <= R[i]) break;
@@ -168,7 +218,7 @@ struct PathBuilder {
           double dt = R[i] * std::fabs(S[i]) / V[i];
           if (emit) {
             out.segs.push_back({'A', t, dt, {C[i].x, C[i].y, R[i], phi[i], (S[i] > 0 ? 1 : -1) * V[i] / R[i]}});
-            for (int s = 0; s < NS; s++) if (dist(grid().site[s], pts[i]) < 140 && arcDist(grid().site[s], C[i], R[i], phi[i], S[i]) < CLEAR) out.swept |= bit(s);
+            for (int s = 0; s < grid().ns; s++) if (dist(grid().site[s], pts[i]) < 140 && arcDist(grid().site[s], C[i], R[i], phi[i], S[i]) < CLEAR) out.swept |= bit(s);
           }
           t += dt;
         } else t += stopTime;
@@ -184,29 +234,47 @@ struct PathBuilder {
 // 기물 사이를 지나는 Any-Angle A*. 보이는 격자점끼리 임의 각도로 곧장 잇는다(Lazy 없는 Theta*).
 struct Router {
   double v = 440;
+  static constexpr double GOOD = 1.1;  // 직선보다 이 배수 이내로 걸리는 길이 있으면 더 찾지 않는다(벗어난 기물이 있을 때만)
   double cornerCost = 0.02;  // 90도로 한 번 꺾을 때 잃는 시간의 어림. 실제 시간은 PathBuilder가 구한다
-  bool allNodes = false;
 
-  // offs: 나르고 있는 자석들의 격자 위치. lo, hi: 기준점이 갈 수 있는 격자 범위
-  bool route(int s, int g, const std::vector<std::pair<int, int>>& offs, Mask blocked,
+  // held: 나르고 있는 자석들. lo, hi: 기준점이 갈 수 있는 격자 범위
+  bool route(int s, int g, const std::vector<int>& held, Mask blocked,
              std::pair<int, int> lo, std::pair<int, int> hi, std::vector<int>& out) const {
     const Grid& G = grid();
     auto free = [&](int a, int b) {
-      for (auto [ox, oy] : offs) { int o = ox * NY + oy; if (G.edge[(a + o) * NN + b + o] & blocked) return false; }
+      for (int k : held) if (G.sweep(a, b, k) & blocked) return false;
       return true;
     };
     out.clear();
     if (free(s, g)) { out = {s, g}; return true; }
-    thread_local std::array<double, NN> cost;
-    thread_local std::array<int, NN> from;
     thread_local std::vector<int> nodes;
     nodes.clear();
     auto inside = [&](int n) { int x = n / NY, y = n % NY; return x >= lo.first && x <= hi.first && y >= lo.second && y <= hi.second; };
-    if (allNodes) { for (int n = 0; n < NN; n++) if (inside(n) && n != g) nodes.push_back(n); }
-    else for (int n : G.turns) if (inside(n)) nodes.push_back(n);
+    if (G.ns == CELLS) {
+      for (int n : G.turns) if (inside(n)) nodes.push_back(n);
+      return search(s, g, free, nodes, INF, out) < INF;
+    }
+    // 흩어진 기물 사이의 틈은 모서리에 있지 않다. 먼저 모서리만으로 길을 찾아 상한을 구하고, 그보다
+    // 빠를 수 있는 격자점만 모두 써서 다시 찾는다.
+    for (int n : G.corners) if (inside(n) && free(n, n)) nodes.push_back(n);
+    double bound = search(s, g, free, nodes, INF, out);
+    if (bound < GOOD * dist(G.node[s], G.node[g]) / v) return true;  // 거의 직선이다
+    nodes.clear();
+    for (int n : G.turns) if (n != g && inside(n) && (dist(G.node[s], G.node[n]) + dist(G.node[n], G.node[g])) / v < bound && free(n, n)) nodes.push_back(n);
+    std::vector<int> better;
+    if (search(s, g, free, nodes, bound, better) < bound) out = better;
+    return !out.empty();
+  }
+
+ private:
+  // nodes에서만 꺾는 가장 빠른 길과 그 비용. bound보다 빠른 길이 없으면 INF
+  template <class F> double search(int s, int g, F free, std::vector<int>& nodes, double bound, std::vector<int>& out) const {
+    const Grid& G = grid();
+    thread_local std::array<double, MN> cost, ahead;
+    thread_local std::array<int, MN> from;
     nodes.push_back(g);
-    for (int n : nodes) cost[n] = INF;
-    cost[s] = 0; from[s] = -1; cost[g] = INF;
+    for (int n : nodes) { cost[n] = INF; ahead[n] = dist(G.node[n], G.node[g]) / v; }
+    cost[s] = 0; from[s] = -1; cost[g] = bound;
     using Q = std::tuple<double, double, int>;
     std::priority_queue<Q, std::vector<Q>, std::greater<Q>> open;
     open.push({dist(G.node[s], G.node[g]) / v, 0, s});
@@ -217,23 +285,23 @@ struct Router {
       P here = G.node[n];
       for (int m : nodes) {
         if (m == n) continue;
-        double d = dist(here, G.node[m]), k = c + d / v;
+        double d = dist(here, G.node[m]), k = c + d / v, h = ahead[m];
+        if (k >= cost[m] || k + h >= cost[g]) continue;
         if (from[n] >= 0) {
           P a = here - G.node[from[n]], b = G.node[m] - here;
           double th = std::acos(std::clamp((a.x * b.x + a.y * b.y) / (len(a) * d), -1.0, 1.0)) / (PI / 2);
           k += cornerCost * (0.2 + th * th) * (th > 1.05 ? 3 : 1);
         }
-        double h = dist(G.node[m], G.node[g]) / v;
         if (k >= cost[m] || k + h >= cost[g]) continue;
         if (!free(n, m)) continue;
         cost[m] = k; from[m] = n;
         open.push({k + h, k, m});
       }
     }
-    if (cost[g] >= INF) return false;
+    if (cost[g] >= bound) return INF;
     for (int n = g; n >= 0; n = from[n]) out.push_back(n);
     std::reverse(out.begin(), out.end());
-    return true;
+    return cost[g];
   }
 };
 
@@ -263,21 +331,29 @@ inline std::vector<int> hungarian(const std::vector<std::vector<double>>& cost) 
 }
 
 // --- 국면 입출력 ------------------------------------------------------------------
-struct Position { int seed; std::vector<int> loc; std::string type; };  // 기물마다 칸과 종류
+struct Position { int seed; std::vector<int> loc; std::string type; std::vector<P> loose; };  // 기물마다 칸과 종류, 벗어난 자리의 좌표
 
 inline int parseSite(const std::string& s) {
+  if (s[0] == 'L') return CELLS + std::stoi(s.substr(1));
   if (s[0] == 'W' || s[0] == 'B') return (s[0] == 'W' ? 64 : 80) + std::stoi(s.substr(1));
   return (s[0] - 'a') * 8 + (s[1] - '1');
 }
 inline std::string siteName(int s) {
   if (s < 64) return std::string(1, char('a' + s / 8)) + char('1' + s % 8);
-  char b[8]; std::snprintf(b, sizeof b, "%c%02d", s < 80 ? 'W' : 'B', (s - 64) % 16); return b;
+  char b[16]; std::snprintf(b, sizeof b, "%c%02d", s < 80 ? 'W' : s < CELLS ? 'B' : 'L', s < CELLS ? (s - 64) % 16 : s - CELLS); return b;
 }
-inline std::vector<Position> readPositions(std::istream& in) {  // seed 칸=기물 칸=기물 ...
+inline std::vector<Position> readPositions(std::istream& in) {  // seed 칸=기물 L00@x,y=기물 ...
   std::vector<Position> all; std::string line;
   while (std::getline(in, line)) {
     std::istringstream ls(line); Position p; if (!(ls >> p.seed)) continue;
-    std::string w; while (ls >> w) { p.loc.push_back(parseSite(w.substr(0, w.find('=')))); p.type += w.back(); }
+    std::string w;
+    while (ls >> w) {
+      p.loc.push_back(parseSite(w.substr(0, w.find_first_of("=@")))); p.type += w.back();
+      if (size_t at = w.find('@'); at != std::string::npos) {  // L00부터 차례로 나온다
+        size_t comma = w.find(','); p.loose.push_back({std::stod(w.substr(at + 1, comma - at - 1)), std::stod(w.substr(comma + 1))});
+        if (p.loc.back() != CELLS + (int)p.loose.size() - 1) throw std::runtime_error("벗어난 자리의 번호가 차례대로가 아닙니다");
+      }
+    }
     all.push_back(p);
   }
   return all;

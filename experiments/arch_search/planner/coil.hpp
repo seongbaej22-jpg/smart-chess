@@ -10,7 +10,7 @@
 #pragma once
 #include "common.hpp"
 
-struct CoilSpec { int capacity = 8; double move = 0.25, settle = 0.06; };
+struct CoilSpec { int capacity = 8; double move = 0.25, settle = 0.06; int uses = 1000; };  // uses: 코일 하나를 켤 수 있는 횟수(발열 한도)
 struct CoilOptions { int iters = 0; double startTemp = 1.0, endTemp = 0.05; };
 
 class CoilPlanner {
@@ -34,7 +34,7 @@ class CoilPlanner {
       }
       clash[(dx + 2) * 5 + dy + 2][a] = bad;
     }
-    for (int s = 0; s < NS; s++) { P p = grid().site[s]; cellOf[s] = ((int)std::lround(p.x / CELL) + 3) * CY + (int)std::lround(p.y / CELL); }
+    for (int s = 0; s < CELLS; s++) { P p = grid().site[s]; cellOf[s] = ((int)std::lround(p.x / CELL) + 3) * CY + (int)std::lround(p.y / CELL); }
   }
 
   std::string solve(const std::string& key, const Position& p, double* seconds) {
@@ -76,7 +76,7 @@ class CoilPlanner {
   struct Solution { std::vector<int> dst; std::vector<double> key; double cost = INF; int ticks = 0; };
   struct Trip { int piece, from, to, start; std::vector<int8_t> moves; };  // start 박자부터의 이동(0은 기다림)
   CoilSpec S; CoilOptions O; const Position* pos = nullptr; std::mt19937_64 rng;
-  int to[NC][5], cellOf[NS]; std::vector<std::pair<int16_t, int16_t>> near[NC]; unsigned clash[25][5];
+  int to[NC][5], cellOf[CELLS]; std::vector<std::pair<int16_t, int16_t>> near[NC]; unsigned clash[25][5];
   uint8_t who[T][NC];  // 그 박자에 칸을 차지한 기물의 동작 + 1. 0이면 비어 있다
   int busy[T];         // 그 박자에 움직이는 기물 수
   std::vector<Trip> trips; int evacs = 0;
@@ -225,7 +225,7 @@ class CoilPlanner {
   std::string write(const std::string& key) const {
     std::string o = header(key, *pos) + ",\"actuators\":[", coils = ",\"coils\":[", carry = ",\"carries\":[";
     double period = S.move + S.settle, accel = 4 * HALF / (S.move * S.move); bool first = true, firstCoil = true;
-    std::array<int, NC> siteAt; siteAt.fill(-1); for (int s = 0; s < NS; s++) siteAt[cellOf[s]] = s;
+    std::array<int, NC> siteAt; siteAt.fill(-1); for (int s = 0; s < CELLS; s++) siteAt[cellOf[s]] = s;
     // 대피소가 아닌 빈 열(판과 대피소 사이)에 잠시 세운 기물은 이어지는 이동과 합쳐 하나의 운반으로 적는다.
     std::vector<Trip> merged; std::map<int, int> open;
     for (const Trip& trip : trips) {

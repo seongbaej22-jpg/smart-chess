@@ -10,6 +10,9 @@
     2. 캐리지가 기물을 옆으로 잡아 두는 힘 > 2,400mm/s2로 밀 때 필요한 힘
     3. 내려 둔 자석 위를 지나가는 기물이 받는 힘 < 정지 마찰 (자석이 여러 개인 B와 E2)
 
+칸에서 벗어난 배치(scatter.py)에서는 이웃이 여럿이므로, 미는 힘을 모두 더해도 가만히 서 있을 수
+있는지도 확인한다.
+
 실측값이 아니다. 기물 무게와 마찰은 coil_model.py와 같은 가정이다.
 """
 
@@ -20,7 +23,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from experiments.arch_search import specs
+from experiments.arch_search import scatter, specs
 from experiments.arch_search.coil_model import GRAVITY, MU0, Piece
 
 CLOSEST_M = 25e-3  # 감사기가 허용하는 가장 가까운 중심 거리
@@ -57,6 +60,23 @@ def check(piece: Piece) -> Check:
     )
 
 
+def crowding(piece: Piece, kind: str, carriage: bool, positions: int = 30) -> list[float]:
+    """배치 kind에서 기물마다 받는 힘(N). carriage면 가장 가까운 이웃 밑에 캐리지의 자석이 올라와 있다."""
+    apart, forces = BOARD_M + piece.magnet_height_m, []
+    for seed in range(positions):
+        points = list(scatter.place(kind, seed, {}).places.values())
+        for x, y in points:
+            near = sorted((math.dist((x, y), other), other) for other in points)[1:]
+            fx = fy = 0.0
+            for i, (d, other) in enumerate(near):
+                force = side_force(piece.moment, d / 1000, 0.0)
+                force += side_force(piece.moment, d / 1000, apart) if carriage and i == 0 else 0.0
+                fx += force * (x - other[0]) / d
+                fy += force * (y - other[1]) / d
+            forces.append(math.hypot(fx, fy))
+    return forces
+
+
 def main() -> None:
     base = Piece()
     grip = base.friction_static * base.mass_kg * GRAVITY
@@ -69,6 +89,15 @@ def main() -> None:
         print(f"  지름 {diameter}x{height}mm: 이웃을 미는 힘 {c.push_n * 1000:.0f}mN, "
               f"붙잡는 힘 {c.hold_n * 1000:.0f}mN, 내려 둔 자석 {c.parked_n * 1000:.0f}mN "
               f"-> {'가능' if ok else '불가'}")
+    small = replace(base, magnet_diameter_m=0.010, magnet_height_m=0.003)
+    for name, piece, carriage in (
+        ("지름 10x3mm(A, B, D, E1, E2)", small, True),
+        ("지름 20x5mm(C)", base, False),
+    ):
+        for kind in ("cluster", "uniform", "sparse"):
+            forces = crowding(piece, kind, carriage)
+            slid = sum(f > grip for f in forces) / len(forces)
+            print(f"  {kind}, {name}: 받는 힘 최대 {max(forces) * 1000:.0f}mN, 밀려나는 기물 {slid:.0%}")
 
 
 if __name__ == "__main__":

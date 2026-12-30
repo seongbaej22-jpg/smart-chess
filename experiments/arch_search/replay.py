@@ -2,13 +2,15 @@
 
 실행(저장소 폴더에서):
     python -m experiments.arch_search.replay C B
+    python -m experiments.arch_search.replay C B --also E2 E1 D A A0 --scattered
 
 후보마다 timelines/<키>_endgame.json을 저장한다. 형식은 tests/export_replay.py가 만드는
 replay_data.json과 같아서 web/replay_viewer.html의 'JSON 열기'로 바로 볼 수 있다. 그 뷰어는
 Y 레일 갠트리만 그리므로, 구동 방식에 맞는 그림으로 바꾼 사본을 viewer.html로 함께 만들고
 데이터를 넣어 둔다. 더블클릭하면 열린다.
 
-대표 국면은 비교할 후보 모두에서 종반 평균에 가장 가까운 종반 국면이다.
+대표 국면은 비교할 후보 모두에서 종반 평균에 가장 가까운 종반 국면이다. --scattered를 주면
+칸에서 벗어난 배치(scatter.py)도 종류마다 평균에 가장 가까운 국면 하나씩을 viewer.html에 넣는다.
 """
 
 from __future__ import annotations
@@ -25,7 +27,7 @@ import chess
 import numpy as np
 
 from app.hardware.physics_profile import CoreXYPhysicsConfig
-from experiments.arch_search import specs
+from experiments.arch_search import scatter, specs
 from experiments.arch_search.verify_physics import (
     PIECE_DIAMETER,
     PIECE_MARGIN,
@@ -37,6 +39,7 @@ from experiments.arch_search.verify_physics import (
     benchmark_position,
     read_logs,
     site,
+    starting,
 )
 from export_replay import FORMAT_VERSION, embed
 
@@ -44,13 +47,23 @@ HERE = Path(__file__).resolve().parent
 LOGS = HERE / "logs"
 OUT = HERE / "timelines"
 WEB = HERE.parents[1] / "web" / "replay_viewer.html"
+SCATTERED = {
+    "cluster": "한가운데에 몰린 배치",
+    "jitter": "칸 안에서 어긋난 대국",
+    "uniform": "판 전체에 흩어진 배치",
+    "sparse": "서로 55mm 이상 떨어져 흩어진 배치",
+}
 SLOTS = [f"{prefix}{i:02d}" for prefix in "WB" for i in range(16)]
 
 Json = dict[str, Any]
 
 
+def by_seed(path: Path) -> dict[int, Json]:
+    return {int(log["seed"]): log for log in read_logs(path)}
+
+
 def endgames(key: str) -> dict[int, Json]:
-    logs = {int(log["seed"]): log for log in read_logs(LOGS / f"{key}.jsonl.gz")}
+    logs = by_seed(LOGS / f"{key}.jsonl.gz")
     return {seed: log for seed, log in logs.items() if benchmark_position(seed)[0] == "종반"}
 
 
@@ -59,7 +72,7 @@ def seconds(log: Json) -> float:
 
 
 def representative(logs: Sequence[Mapping[int, Json]]) -> int:
-    """모든 후보에서 자기 종반 평균과의 차이가 가장 작은 국면."""
+    """모든 후보에서 자기 평균과의 차이가 가장 작은 국면."""
     means = [statistics.fmean(map(seconds, each.values())) for each in logs]
     return min(
         set.intersection(*(set(each) for each in logs)),
@@ -183,27 +196,27 @@ def moves_of(heads: Sequence[Head], ids: dict[str, str]) -> tuple[list[Json], li
     return moves, yields
 
 
-def build_run(log: Json, fps: float) -> Json:
+def build_run(log: Json, fps: float, kind: str = "") -> Json:
     spec = specs.SPECS[log["candidate"]]
-    phase, start = benchmark_position(int(log["seed"]))
-    report = audit(log, start, phase)
+    phase, start, loose = starting(int(log["seed"]), kind)
+    report = audit(log, start, phase, loose)
     if not report.passed:
         raise RuntimeError(f"감사를 통과하지 못한 로그입니다: {report.violations[0]}")
     pieces: list[Json] = []
     ids: dict[str, str] = {}
     for location in sorted(start):
         piece = chess.Piece.from_symbol(start[location])
-        color, kind = ("white" if piece.color else "black"), chess.piece_name(piece.piece_type)
-        number = 1 + sum(p["type"] == kind and p["color"] == color for p in pieces)
-        ids[location] = f"{color}_{kind}_{number}"
-        pieces.append({"id": ids[location], "type": kind, "color": color})
+        color, name = ("white" if piece.color else "black"), chess.piece_name(piece.piece_type)
+        number = 1 + sum(p["type"] == name and p["color"] == color for p in pieces)
+        ids[location] = f"{color}_{name}_{number}"
+        pieces.append({"id": ids[location], "type": name, "color": color})
     heads = heads_of(log, spec)
     moves, yields = moves_of(heads, ids)
 
     end = report.seconds
     fine = np.arange(0.0, end, 0.004)
     order = {info["id"]: i for i, info in enumerate(pieces)}
-    located = [site(location) for location in sorted(start)]
+    located = [site(location, loose) for location in sorted(start)]
 
     def places(t: Floats) -> tuple[Floats, Floats]:
         """기물마다의 좌표(기물, 시각, 2)와, 운반 중인 기물에서 가장 가까운 기물까지의 거리."""
@@ -275,14 +288,18 @@ def build_run(log: Json, fps: float) -> Json:
     }
 
 
-def replay(title: str, seed: int, runs: list[Json]) -> Json:
+def scenario(name: str, title: str, phase: str | None, seed: int, runs: list[Json]) -> Json:
+    return {"id": name, "title": title, "phase": phase, "seed": seed, "fen": None,
+            "runs": runs}
+
+
+def replay(scenarios: list[Json]) -> Json:
     config = CoreXYPhysicsConfig(safety_margin_mm=PIECE_MARGIN)
     return {
         "version": FORMAT_VERSION,
         "config": config.model_dump(),
         "sites": {s: [mm(v) for v in site(s)] for s in (*chess.SQUARE_NAMES, *SLOTS)},
-        "scenarios": [{"id": "endgame", "title": title, "phase": "종반", "seed": seed,
-                       "fen": None, "runs": runs}],
+        "scenarios": scenarios,
     }
 
 
@@ -366,6 +383,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="대표 종반 리셋을 뷰어용 JSON으로 저장")
     parser.add_argument("winners", nargs="+", help="JSON을 따로 저장할 후보")
     parser.add_argument("--also", nargs="*", default=[], help="viewer.html에만 더 넣을 후보")
+    parser.add_argument("--scattered", action="store_true", help="칸에서 벗어난 배치도 넣는다")
     parser.add_argument("--fps", type=float, default=10.0)
     args = parser.parse_args()
     keys = [*args.winners, *args.also]
@@ -376,9 +394,17 @@ def main() -> None:
     title = f"대표 종반 국면 {seed}번"
     for key in args.winners:
         target = OUT / f"{key}_endgame.json"
-        target.write_text(dump(replay(title, seed, [runs[key]])), encoding="utf-8", newline="\n")
+        target.write_text(dump(replay([scenario("endgame", title, "종반", seed, [runs[key]])])), encoding="utf-8", newline="\n")
         print(f"{target} ({target.stat().st_size / 1e6:.1f}MB)")
-    page = viewer(dump(replay(title, seed, list(runs.values()))))
+    scenarios = [scenario("endgame", title, "종반", seed, list(runs.values()))]
+    for kind, name in SCATTERED.items() if args.scattered else ():
+        paths = {key: LOGS / kind / f"{key}.jsonl.gz" for key in keys}
+        found = {key: by_seed(path) for key, path in paths.items() if path.exists()}
+        chosen = representative(list(found.values()))
+        shown = [build_run(each[chosen], args.fps, kind) for each in found.values()]
+        scenarios.append(scenario(kind, name, None, chosen, shown))
+        print(f"{name}: {chosen}번, {', '.join(found)}")
+    page = viewer(dump(replay(scenarios)))
     (HERE / "viewer.html").write_text(page, encoding="utf-8", newline="\n")
     for key, each in runs.items():
         print(f"{key}: 국면 {seed}, {each['total_time_s']:.2f}초, 프레임 {len(each['frames'])}개")

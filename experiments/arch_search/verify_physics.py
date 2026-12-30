@@ -2,6 +2,7 @@
 
 실행(저장소 폴더에서):
     python -m experiments.arch_search.verify_physics experiments/arch_search/logs/*.jsonl.gz
+    python -m experiments.arch_search.verify_physics --scatter cluster --seeds 100 로그...
 
 로그의 요약값은 하나도 믿지 않는다. 시작 배치는 기존 벤치마크(tests/benchmark_motion.py)로 다시
 만들고, 구동기의 동작 조각만 읽어 좌표, 속도, 가속도, 기물 위치, 소요 시간을 직접 구한다.
@@ -10,7 +11,7 @@
 로그는 국면마다 JSON 한 줄이다.
     candidate  specs.SPECS의 키
     seed       벤치마크 국면 번호
-    initial    시작 배치 {칸: 기물}
+    initial    시작 배치 {칸: 기물}. 칸에서 벗어난 기물의 자리는 L00, L01, ...(scatter.py)
     actuators  [{"start": [x, y], "heading": 라디안(로봇만), "segments": [동작 조각, ...]}, ...]
     carries    [{"actuator", "slot", "piece", "src", "dst", "lift": [t0, t1], "lower": [t0, t1]}, ...]
     coils      [[x, y, t0, t1], ...]  코일이 켜진 시간(C만)
@@ -37,7 +38,7 @@ from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
-from functools import cache
+from functools import cache, partial
 from pathlib import Path
 from typing import Any
 
@@ -54,7 +55,7 @@ from benchmark_motion import generate_position  # noqa: E402
 
 from app.hardware.motion_optimizer import MotionOptimizer  # noqa: E402
 from app.hardware.physics_profile import CoreXYPhysicsConfig  # noqa: E402
-from experiments.arch_search import specs  # noqa: E402
+from experiments.arch_search import scatter, specs  # noqa: E402
 
 # --- 모든 후보에 똑같이 적용되는 한계. specs.py와 일부러 따로 적는다 ----------
 MAX_CARRY_SPEED = 440.0
@@ -71,6 +72,7 @@ GAP_TOL = 0.01  # mm
 
 Floats = NDArray[np.float64]
 Json = dict[str, Any]
+NO_PLACES: Mapping[str, scatter.Point] = {}
 
 
 @dataclass
@@ -108,8 +110,22 @@ def benchmark_position(seed: int) -> tuple[str, dict[str, str]]:
     return position.phase, dict(position.placement)
 
 
-def site(location: str) -> tuple[float, float]:
-    """칸의 중심. 기존 CoreXYPhysicsConfig의 좌표를 그대로 쓴다."""
+def starting(seed: int, kind: str = "") -> tuple[str, dict[str, str], dict[str, scatter.Point]]:
+    """구분, 시작 배치, 칸에서 벗어난 자리의 좌표. kind가 비어 있으면 기존 벤치마크다."""
+    if kind in ("", "jitter"):
+        phase, placement = benchmark_position(seed)
+        if not kind:
+            return phase, placement, {}
+    else:
+        phase, placement = "무작위", {}
+    made = scatter.place(kind, seed, placement)
+    return phase, made.start, made.places
+
+
+def site(location: str, places: Mapping[str, scatter.Point] = NO_PLACES) -> tuple[float, float]:
+    """칸의 중심. 기존 CoreXYPhysicsConfig의 좌표를 그대로 쓴다. 벗어난 자리는 places에서 찾는다."""
+    if location in places:
+        return places[location]
     return _optimizer().config.position(location)
 
 
@@ -235,8 +251,13 @@ def _sampling_error(accel: float) -> float:
 # --- 감사 --------------------------------------------------------------------
 
 
-def audit(log: Json, start: Mapping[str, str], phase: str = "") -> Audit:
-    """한 국면의 로그를 감사한다. start는 벤치마크가 만든 시작 배치다."""
+def audit(
+    log: Json,
+    start: Mapping[str, str],
+    phase: str = "",
+    places: Mapping[str, scatter.Point] = NO_PLACES,
+) -> Audit:
+    """한 국면의 로그를 감사한다. start와 places는 로그가 아니라 starting()이 만든 것이다."""
     spec = specs.SPECS[log["candidate"]]
     bad: list[str] = []
     tracks = [
@@ -253,7 +274,7 @@ def audit(log: Json, start: Mapping[str, str], phase: str = "") -> Audit:
     if spec.v_free > 740 or specs.V_CARRY > MAX_CARRY_SPEED or specs.A_CARRY > MAX_CARRY_ACCEL:
         bad.append("specs.py의 상수가 공통 한계를 넘습니다")
 
-    _check_grips(carries, tracks, spec, bad)
+    _check_grips(carries, tracks, spec, places, bad)
     holders = _follow(carries, start, bad)
     if any(not 0 <= int(c["actuator"]) < len(tracks) for c in carries):
         return report
@@ -261,13 +282,13 @@ def audit(log: Json, start: Mapping[str, str], phase: str = "") -> Audit:
     ends = [float(t.data[-1, 0] + t.data[-1, 1]) for t in tracks if t.kinds]
     grid = np.arange(0.0, max([seconds, *ends]) + 2 * DT, DT)
     samples = [track.positions(grid) for track in tracks]
-    _check_pieces(carries, samples, grid, holders, spec, start, report)
+    _check_pieces(carries, samples, grid, holders, spec, start, places, report)
     if spec.kind == "bridge":
         _check_bridges(samples, spec, report)
     elif spec.kind == "robot":
         _check_robots(log["actuators"], tracks, samples, spec, report)
     else:
-        _check_coils(log, carries, tracks, report)
+        _check_coils(log, carries, tracks, places, report)
     return report
 
 
@@ -304,7 +325,11 @@ def _follow(
 
 
 def _check_grips(
-    carries: Sequence[Json], tracks: Sequence[Track], spec: specs.Spec, bad: list[str]
+    carries: Sequence[Json],
+    tracks: Sequence[Track],
+    spec: specs.Spec,
+    places: Mapping[str, scatter.Point],
+    bad: list[str],
 ) -> None:
     """집고 놓는 동안 구동기가 그 칸 밑에 충분히 오래 멈춰 있는지."""
     busy: dict[tuple[int, int], float] = {}
@@ -324,7 +349,7 @@ def _check_grips(
         for times, location in ((lift, carry["src"]), (lower, carry["dst"])):
             if times[1] - times[0] < spec.t_lift - TIME_TOL:
                 bad.append(f"{name}: 자석 승강 시간이 {times[1] - times[0]:.3f}초뿐입니다")
-            x, y = site(location)
+            x, y = site(location, places)
             there = tracks[slot[0]].positions(np.linspace(times[0], times[1], 9))
             if np.max(np.abs(there - (x - dx, y - dy))) > POSITION_TOL:
                 bad.append(f"{name}: {location} 밑에 멈춰 있지 않은 채 자석을 움직입니다")
@@ -360,6 +385,7 @@ def _check_pieces(
     holders: Sequence[str | None],
     spec: specs.Spec,
     start: Mapping[str, str],
+    places: Mapping[str, scatter.Point],
     report: Audit,
 ) -> None:
     """기물마다 전체 궤적을 만들고, 움직이는 기물과 나머지 모든 기물의 거리를 잰다."""
@@ -367,7 +393,7 @@ def _check_pieces(
     index = {name: i for i, name in enumerate(names)}
     paths = np.empty((len(names), len(grid), 2))
     for i, location in enumerate(names):
-        paths[i] = site(location)
+        paths[i] = site(location, places)
     moving: list[tuple[int, int, int]] = []
     for carry, held in zip(carries, holders, strict=True):
         if held is None:
@@ -377,7 +403,7 @@ def _check_pieces(
         begin = max(0, int(np.searchsorted(grid, float(carry["lift"][1]))) - 1)
         end = min(len(grid), int(np.searchsorted(grid, float(carry["lower"][0]))) + 2)
         paths[piece, begin:end] = samples[int(carry["actuator"])][begin:end] + offset
-        paths[piece, end:] = site(carry["dst"])
+        paths[piece, end:] = site(carry["dst"], places)
         moving.append((piece, begin, end))
 
     limit = PIECE_DIAMETER + PIECE_MARGIN
@@ -476,7 +502,11 @@ def _check_robots(
 
 
 def _check_coils(
-    log: Json, carries: Sequence[Json], tracks: Sequence[Track], report: Audit
+    log: Json,
+    carries: Sequence[Json],
+    tracks: Sequence[Track],
+    places: Mapping[str, scatter.Point],
+    report: Audit,
 ) -> None:
     """반칸 스텝마다 목표 지점의 코일이 켜져 있는지, 스텝 시간, 동시 코일 수, 온도 상승."""
     half = specs.CELL / 2
@@ -507,6 +537,7 @@ def _check_coils(
         if len(track.kinds) % 2 or set(track.kinds) - {"L"}:
             report.violations.append(f"코일 이동 {i}: 반칸 스텝으로 나뉘지 않습니다")
             continue
+        source = next(str(c["src"]) for c in carries if c["actuator"] == i)
         previous = -math.inf
         for k in range(0, len(track.kinds), 2):
             begin, end = float(track.data[k, 0]), track.end(k + 1)
@@ -515,7 +546,11 @@ def _check_coils(
             previous = begin
             length = math.dist(track.begin(k), end)
             move = float(track.data[k + 1, 0] + track.data[k + 1, 1]) - begin
-            if abs(length - half) > POSITION_TOL or move < specs.COIL_MOVE_S - TIME_TOL:
+            # 벗어난 자리에서 처음 끌려오는 스텝만 반칸보다 짧아도 된다.
+            capture = k == 0 and source in places and length < half
+            if (
+                not capture and abs(length - half) > POSITION_TOL
+            ) or move < specs.COIL_MOVE_S - TIME_TOL:
                 report.violations.append(
                     f"코일 이동 {i}: {begin:.3f}초의 스텝이 {length:.1f}mm, {move:.3f}초"
                 )
@@ -537,20 +572,20 @@ def read_logs(path: Path) -> Iterator[Json]:
             yield json.loads(line)
 
 
-def audit_line(line: str) -> Audit:
+def audit_line(line: str, kind: str = "") -> Audit:
     log = json.loads(line)
-    phase, start = benchmark_position(int(log["seed"]))
+    phase, start, places = starting(int(log["seed"]), kind)
     try:
-        return audit(log, start, phase)
+        return audit(log, start, phase, places)
     except (KeyError, IndexError, TypeError, ValueError) as error:
         return Audit(str(log.get("candidate")), int(log["seed"]), phase, math.nan, 0,
                      [f"로그를 해석할 수 없습니다: {error!r}"])
 
 
-def audit_file(path: Path, workers: int) -> list[Audit]:
+def audit_file(path: Path, workers: int, kind: str = "") -> list[Audit]:
     opener = gzip.open if path.suffix == ".gz" else open
     with opener(path, "rt", encoding="utf-8") as lines, ProcessPoolExecutor(workers) as pool:
-        return list(pool.map(audit_line, lines, chunksize=4))
+        return list(pool.map(partial(audit_line, kind=kind), lines, chunksize=4))
 
 
 def summarize(audits: Sequence[Audit], expected: Iterable[int]) -> tuple[str, bool]:
@@ -582,13 +617,16 @@ def summarize(audits: Sequence[Audit], expected: Iterable[int]) -> tuple[str, bo
 
 def scores(audits: Sequence[Audit], passed: bool) -> Json:
     """리포트의 비교표에 들어가는 값."""
-    times = {phase: [a.seconds for a in audits if a.phase == phase] for phase in ("중반", "종반")}
-    every = times["중반"] + times["종반"]
+    every = [a.seconds for a in audits]
+    phases = {a.phase for a in audits} & {"중반", "종반"}
     return {
         "국면": len(audits),
         "평균": round(float(np.mean(every)), 2),
-        "중반": round(float(np.mean(times["중반"])), 2),
-        "종반": round(float(np.mean(times["종반"])), 2),
+        **{
+            phase: round(float(np.mean([a.seconds for a in audits if a.phase == phase])), 2)
+            for phase in ("중반", "종반")
+            if phase in phases
+        },
         "p95": round(float(np.percentile(every, 95)), 2),
         "최대": round(max(every), 2),
         "20초 이하 비율": round(sum(t <= 20 for t in every) / len(every), 3),
@@ -604,13 +642,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="아키텍처 토너먼트 독립 물리 감사")
     parser.add_argument("logs", nargs="+", type=Path)
     parser.add_argument("--seeds", type=int, default=500, help="0번부터 있어야 하는 국면 수")
+    parser.add_argument("--scatter", default="", choices=["", *scatter.KINDS],
+                        help="칸에서 벗어난 시작 배치의 종류")
     parser.add_argument("--workers", type=int, default=os.cpu_count() or 1)
     parser.add_argument("--json", type=Path, help="후보별 점수를 저장할 파일")
     args = parser.parse_args(argv)
     everything = True
     table: Json = {}
     for path in args.logs:
-        audits = audit_file(path, args.workers)
+        audits = audit_file(path, args.workers, args.scatter)
         text, ok = summarize(audits, range(args.seeds))
         print(text, flush=True)
         everything = everything and ok

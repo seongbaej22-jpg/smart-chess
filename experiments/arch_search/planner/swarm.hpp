@@ -56,14 +56,14 @@ class SwarmPlanner : public Fleet {
   }
 
   // Space-Time A*. t0부터 a에 서 있고 leave 이후에 출발할 수 있다. 도착한 뒤 hold초 동안 안전해야 한다.
-  bool spaceTime(int h, P a, double heading, int goal, double t0, double leave, double hold, Limits l, Mask blocked, double giveUp, Way& out) {
+  bool spaceTime(int h, P a, double heading, int goal, double t0, double leave, double hold, Limits l, bool loaded, Mask blocked, double giveUp, Way& out, int startNode = -1, bool wide = false) {
     const Grid& G = grid();
     struct Label { P p; int node; double heading, t; int parent; Step step; };
     struct Item { double f, arrive; int parent, node; double wait; bool checked; bool operator<(const Item& o) const { return f > o.f; } };
     thread_local std::vector<Label> labels; labels.clear();
-    thread_local std::array<double, NN> settled; settled.fill(INF);
+    thread_local std::array<double, MN> settled; settled.fill(INF);
     std::priority_queue<Item> open;
-    P target = G.node[goal]; int startNode = Grid::nodeAt(a);
+    P target = G.node[goal]; if (startNode < 0) startNode = Grid::nodeAt(a);
     labels.push_back({a, startNode, heading, t0, -1, {}});
     if (dist(a, target) < 1e-6) {
       if (hit(h, a, a, t0, hold, l) < INF) return false;
@@ -74,15 +74,15 @@ class SwarmPlanner : public Fleet {
       Label L = labels[id];
       auto push = [&](int m) {
         P q = G.node[m]; double d = dist(L.p, q);
-        if (d < 1e-6 || settled[m] <= L.t || (blocked && (G.edge[L.node * NN + m] & blocked))) return;
+        if (d < 1e-6 || settled[m] <= L.t || (loaded && (G.sweep(L.node, m, 0) & blocked))) return;
         double turn = turnTime(std::remainder(std::atan2(q.y - L.p.y, q.x - L.p.x) - L.heading, PI));
         double ready = id == 0 ? std::max(L.t, leave - turn) : L.t, arrive = ready + turn + restTime(d, l);
         // 목적지가 바로 보이지 않으면 적어도 한 번은 더 멈춰서 돌아야 한다.
-        double rest = m == goal ? 0 : restTime(dist(q, target), l) + S.turnSettle + (blocked && (G.edge[m * NN + goal] & blocked) ? 0.25 : 0.0);
+        double rest = m == goal ? 0 : restTime(dist(q, target), l) + S.turnSettle + (loaded && (G.sweep(m, goal, 0) & blocked) ? 0.25 : 0.0);
         if (arrive + rest < giveUp) open.push({arrive + rest, arrive, id, m, ready - L.t, false});
       };
       push(goal);
-      for (int m : G.turns) push(m);
+      for (int m : wide ? G.turns : G.corners) push(m);
     };
     expand(0);
     int budget = 3000;
@@ -110,7 +110,7 @@ class SwarmPlanner : public Fleet {
       labels.push_back({q, it.node, L.heading + delta, L.t + it.wait + turn + run, it.parent, s});
       if (it.node == goal) {
         out = {}; out.arrive = labels.back().t; out.heading = labels.back().heading;
-        for (int i = (int)labels.size() - 1; i > 0; i = labels[i].parent) { out.steps.push_back(labels[i].step); if (blocked) out.swept |= G.edge[labels[i].node * NN + labels[labels[i].parent].node]; }
+        for (int i = (int)labels.size() - 1; i > 0; i = labels[i].parent) { out.steps.push_back(labels[i].step); if (loaded) out.swept |= G.sweep(labels[i].node, labels[labels[i].parent].node, 0); }
         std::reverse(out.steps.begin(), out.steps.end());
         out.start = out.steps[0].turnStart;
         return true;
@@ -137,17 +137,19 @@ class SwarmPlanner : public Fleet {
     P src = G.site[pickEv.site], dst = G.site[dropEv.site];
     double t = H[h].idle, at = 0, hold = S.lift;
     for (int tries = 0; ; tries++) {
-      if (tries == 4 || !spaceTime(h, H[h].pos, track[h].heading, G.siteNode[pickEv.site], t, t, hold, S.freeMove, 0, giveUp, go)) return false;
+      if (tries == 4 || !spaceTime(h, H[h].pos, track[h].heading, G.siteNode[pickEv.site], t, t, hold, S.freeMove, false, 0, giveUp, go)) return false;
       at = std::max(go.arrive, landedAt(pickEv.site));
       // 다른 로봇이 내려놓기를 기다리는 동안에도 부딪히지 않아야 한다.
       if (at + S.lift - go.arrive <= hold + 1e-9) break;
       hold = at + S.lift - go.arrive;
     }
     double up = at + S.lift, direct = restTime(dist(src, dst), S.carry);
-    double leave = std::max(up, freeAt(dropEv.site, bit(pickEv.site), h) - direct);
+    double leave = std::max({up, freeAt(dropEv.site, bit(pickEv.site), h) - direct, looseGone(dropEv.site, bit(pickEv.site))});
     for (double guess : {direct * 1.25 + 1.0, 6.0}) {
       Mask b = blockedDuring(leave, leave + guess) & ~bit(pickEv.site) & ~bit(dropEv.site);
-      if (!spaceTime(h, src, go.heading, G.siteNode[dropEv.site], up, leave, 1e6, S.carry, b | ((Mask)1 << 127), giveUp, carry)) return false;
+      auto plan = [&](bool wide) { return spaceTime(h, src, go.heading, G.siteNode[dropEv.site], up, leave, 1e6, S.carry, true, b, giveUp, carry, G.siteNode[pickEv.site], wide); };
+      // 벗어난 기물 사이를 지나려면 모서리가 아닌 곳에서도 꺾어야 할 수 있다.
+      if (!plan(false) && !(G.ns > CELLS && plan(true))) return false;
       if (!(blockedDuring(carry.start, carry.arrive + S.lift) & ~bit(pickEv.site) & ~bit(dropEv.site) & carry.swept)) {
         job.evAt = {at, carry.arrive}; job.end = carry.arrive + S.lift;
         return true;
@@ -177,7 +179,7 @@ class SwarmPlanner : public Fleet {
     const Grid& G = grid(); P src = G.site[job.ev[0].site], dst = G.site[job.ev[1].site];
     Track saved[MAXH]; for (int j = 0; j < S.heads; j++) saved[j] = track[j];
     Mask b = fin & ~bit(job.ev[0].site) & ~bit(job.ev[1].site);
-    std::vector<int> nodes; bool ok = R.route(G.siteNode[job.ev[0].site], G.siteNode[job.ev[1].site], {{0, 0}}, b, {0, 0}, {NX - 1, NY - 1}, nodes);
+    std::vector<int> nodes; bool ok = R.route(G.siteNode[job.ev[0].site], G.siteNode[job.ev[1].site], {0}, b, {0, 0}, {NX - 1, NY - 1}, nodes);
     std::vector<P> line{H[h].pos, src}; if (ok) for (int n : nodes) line.push_back(G.node[n]); line.push_back(dst);
     auto far = [&](P p) { double d = INF; for (size_t i = 0; i + 1 < line.size(); i++) d = std::min(d, Grid::segDist(p, line[i], line[i + 1])); return d; };
     for (int j = 0; ok && j < S.heads; j++) if (j != h && far(track[j].park) < S.bodyGap + 1) {
@@ -191,7 +193,7 @@ class SwarmPlanner : public Fleet {
       bool moved = false; double t = std::max(H[j].idle, H[h].idle);
       for (size_t i = 0; i < spots.size() && i < 60 && !moved; i += 1 + i / 4) {
         Way w;
-        if (!spaceTime(j, track[j].park, track[j].heading, spots[i].second, t, t, 1e6, S.freeMove, 0, t + 6, w)) continue;
+        if (!spaceTime(j, track[j].park, track[j].heading, spots[i].second, t, t, 1e6, S.freeMove, false, 0, t + 6, w)) continue;
         extendTrack(track[j], w, S.freeMove); yieldWays.push_back({j, w}); job.push += w.arrive - t; moved = true;
       }
       ok = moved;
