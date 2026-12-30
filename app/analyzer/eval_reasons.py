@@ -6,7 +6,6 @@
 - 기물: 하나씩 빼 보고, 같은 급 기물의 평균보다 더(덜) 중요한 기물을 찾는다. 뚜렷한 약점이
   없는 조용한 국면에서도 근거가 나오는 이유다.
 - 킹 안전: 양쪽 퀸을 함께 빼 보고, 줄어든 차이만큼을 킹의 위험으로 본다.
-- 차례: 한 수 쉰 국면의 점수와 견준다.
 
 요소들은 서로 얽혀 있으므로 이 값은 정확한 분해가 아니라 추정이다. 합이 점수와 같지 않다.
 """
@@ -25,21 +24,20 @@ from app.analyzer.position_factors import (
     piece_note,
     piece_ref,
     position_factors,
-    side_of,
 )
+from app.analyzer.severity import leader_of
 from app.analyzer.stockfish_engine import InvalidPositionError, StockfishEngine
+from app.analyzer.tactic_motifs import mate_factor, tactic_factor
 from app.core.schemas import (
     AnalysisFactBundle,
     PieceKind,
     PieceRef,
     Schema,
     Side,
-    TacticalTag,
     UciMove,
 )
 
 PROBE_DEPTH = 12
-EVEN_CP = 50  # 이보다 작은 차이는 비슷한 형세로 본다
 NOTABLE_CP = 50  # 같은 급 기물의 평균과 이만큼 차이 나야 근거로 쓴다. 탐색 오차가 30 안팎이다
 MIN_REASON_CP = 15
 DECISIVE_CP = 800  # 승부가 이만큼 기울면 기물을 빼 보아도 점수가 제대로 움직이지 않는다
@@ -51,6 +49,7 @@ _PIECE_KINDS = (
     FactorKind.PASSIVE_PIECE,
     FactorKind.ROOK_FILE,
     FactorKind.ROOK_SEVENTH,
+    FactorKind.TRAPPED_PIECE,
 )
 # 한쪽에 여러 개 있을 수 있어 양쪽을 상쇄하지 않는 요소
 _PER_PIECE = (FactorKind.STRONG_PIECE, FactorKind.WEAK_PIECE, FactorKind.PIN)
@@ -110,23 +109,23 @@ class EvaluationReasoner:
         sign = 1 if board.turn == chess.WHITE else -1
         white_cp = sign * facts.eval_before_cp
         mate = sign * facts.mate_in_before if facts.mate_in_before is not None else None
-        leader = None
-        if mate is not None or abs(white_cp) >= EVEN_CP:
-            leader = side_of(mate > 0 if mate is not None else white_cp > 0)
+        leader = leader_of(white_cp, mate)
 
         factors = list(position_factors(board))
-        tactic = _tactic(facts)
+        line = (facts.move, *facts.refutation_pv)
+        tactic = _tactic(board, facts, line)
         worth: tuple[PieceWorth, ...] = ()
         if mate is not None:
-            factors.insert(0, _checkmate(board, mate))
+            factors.insert(0, mate_factor(board, line, mate))
         elif abs(white_cp) <= DECISIVE_CP:
             if tactic is None:
                 # 기물이 잡히는 중이면 빼 본 점수에 그 득실이 섞여 기물의 활약과 구별되지 않는다.
                 worth = await self._piece_worth(board)
-                factors = _apply_worth(board, factors, worth)
+                factors = _join_files(_apply_worth(board, factors, worth))
                 factors = await self._measure_kings(board, factors)
-            factors += _tempo(facts, leader, tactic)
         if tactic is not None and mate is None:
+            # 같은 전술을 모양만 보고 찾아 둔 것이 있으면 수순으로 확인한 쪽을 남긴다.
+            factors = [f for f in factors if f.kind is not tactic.kind or f.favors is not tactic.favors]
             factors.append(tactic)
         return EvaluationReasons(
             fen=facts.fen_before,
@@ -163,7 +162,7 @@ class EvaluationReasoner:
 
     async def _measure_kings(self, board: chess.Board, factors: list[Factor]) -> list[Factor]:
         """퀸이 없을 때 줄어드는 차이를 킹이 위험한 정도로 본다."""
-        exposed = [f for f in factors if f.kind in _KING_KINDS]
+        exposed = [f for f in factors if _king_in_danger(f)]
         if not exposed or not all(board.pieces(chess.QUEEN, c) for c in chess.COLORS):
             return factors
         base = await self._probe(board, [])
@@ -175,7 +174,7 @@ class EvaluationReasoner:
             f.model_copy(
                 update={"engine_cp": max(0, relief if f.side is Side.WHITE else -relief)}
             )
-            if f.kind in _KING_KINDS
+            if _king_in_danger(f)
             else f
             for f in factors
         ]
@@ -195,6 +194,11 @@ class EvaluationReasoner:
         if not lines or lines[0].mate_in is not None:
             return None  # 메이트 점수는 기물의 몫과 견줄 수 없다
         return lines[0].score_cp if view.turn == chess.WHITE else -lines[0].score_cp
+
+
+def _king_in_danger(factor: Factor) -> bool:
+    """킹이 지금 드러나 있는 요소. 막힌 파일은 퀸을 빼고 잰 값의 까닭이라고 할 수 없다."""
+    return factor.kind in _KING_KINDS and not factor.blockers
 
 
 # --- 요소 다듬기 ----------------------------------------------------------------
@@ -245,6 +249,28 @@ def _apply_worth(
     return kept
 
 
+def _join_files(factors: list[Factor]) -> list[Factor]:
+    """룩이 차지한 파일이 상대 킹 쪽이면 킹 파일 이야기 하나로 합친다."""
+    lines = {f.others[0]: f for f in factors if f.kind is FactorKind.KING_FILE}
+    joined: list[Factor] = []
+    for factor in factors:
+        if factor.kind is FactorKind.ROOK_FILE and factor.pieces[0] in lines:
+            continue
+        if factor.kind is FactorKind.KING_FILE:
+            rook = next(
+                (
+                    f
+                    for f in factors
+                    if f.kind is FactorKind.ROOK_FILE and f.pieces[0] == factor.others[0]
+                ),
+                None,
+            )
+            if rook is not None and rook.size_cp > factor.size_cp:
+                factor = factor.model_copy(update={"engine_cp": rook.engine_cp})
+        joined.append(factor)
+    return joined
+
+
 def _ranked(factors: Iterable[Factor], side: Side) -> tuple[Factor, ...]:
     """side에게 유리한 근거. 상대도 똑같이 가진 요소는 근거가 되지 않으므로 뺀다."""
     pool = [f for f in factors if f.size_cp >= MIN_REASON_CP]
@@ -259,70 +285,36 @@ def _ranked(factors: Iterable[Factor], side: Side) -> tuple[Factor, ...]:
     mine.sort(key=lambda f: -f.size_cp)
     chosen: list[Factor] = []
     for factor in mine:
+        if any(_same_story(first, factor) for first in chosen):
+            continue
         same = [f for f in chosen if f.kind is factor.kind]
         # 킹 이야기는 하나로 충분하고, 기물별 근거도 둘이면 충분하다.
-        kings = factor.kind in _KING_KINDS and any(f.kind in _KING_KINDS for f in chosen)
+        kings = _king_in_danger(factor) and any(_king_in_danger(f) for f in chosen)
         if not kings and len(same) < 2:
             chosen.append(factor)
-    # 까닭을 말할 수 없는 기물은 다른 근거가 하나도 없을 때만 쓴다.
-    told = [f for f in chosen if f.note is not None or f.kind not in _BY_WORTH]
-    return tuple(told or chosen[:1])
+    # 엔진이 중요하다고 봐도 판에서 까닭을 확인할 수 없는 기물은 근거로 내세우지 않는다.
+    return tuple(f for f in chosen if f.note is not None or f.kind not in _BY_WORTH)
+
+
+def _same_story(first: Factor, later: Factor) -> bool:
+    """킹 쪽 파일을 잡은 룩을 말했다면, 그 룩의 자리나 핀은 같은 이야기다."""
+    if first.kind is not FactorKind.KING_FILE:
+        return False
+    attacker = first.others[0]
+    if later.kind is FactorKind.ROOK_FILE:
+        return later.pieces[0] == attacker
+    return later.kind is FactorKind.PIN and later.pieces[0] == attacker
 
 
 # --- 엔진 수순에서 나오는 요소 ------------------------------------------------------
 
 
-def _checkmate(board: chess.Board, white_mate_in: int) -> Factor:
-    winner = white_mate_in > 0
-    loser_king = board.king(not winner)
-    return Factor(
-        kind=FactorKind.CHECKMATE,
-        side=side_of(winner),
-        good=True,
-        pieces=(piece_ref(board, loser_king),) if loser_king is not None else (),
-        amount=abs(white_mate_in),
-        weight_cp=10_000,
-        engine_cp=10_000,
-    )
-
-
-def _tactic(facts: AnalysisFactBundle) -> Factor | None:
+def _tactic(
+    board: chess.Board, facts: AnalysisFactBundle, line: tuple[UciMove, ...]
+) -> Factor | None:
     """최선으로 둬도 곧바로 생기는 기물의 득실."""
-    if abs(facts.material_delta_cp) < 100:
-        return None
-    winner = facts.side
-    if facts.material_delta_cp < 0:
-        winner = Side.BLACK if facts.side is Side.WHITE else Side.WHITE
-    won = next(
-        (t.targets for t in facts.tactics if t.tag is TacticalTag.CAPTURE_GAIN and t.side is winner),
-        (),
-    )
-    return Factor(
-        kind=FactorKind.TACTIC,
-        side=winner,
-        good=True,
-        others=won,
-        amount=abs(facts.material_delta_cp),
-        weight_cp=abs(facts.material_delta_cp),
-        engine_cp=abs(facts.material_delta_cp),
-    )
-
-
-def _tempo(
-    facts: AnalysisFactBundle, leader: Side | None, tactic: Factor | None
-) -> list[Factor]:
-    """차례를 넘기면 앞서던 점수가 사라지는 경우에만 '먼저 둘 차례'를 근거로 쓴다."""
-    passed = facts.null_move_threat
-    if passed is None or tactic is not None or leader is not facts.side or passed.is_serious:
-        return []
-    if passed.eval_cp >= facts.eval_before_cp // 3:
-        return []
-    size = facts.eval_before_cp - max(0, passed.eval_cp)
-    return [
-        Factor(
-            kind=FactorKind.TEMPO, side=facts.side, good=True, weight_cp=size, engine_cp=size
-        )
-    ]
+    white = (facts.material_delta_cp > 0) == (facts.side is Side.WHITE)
+    return tactic_factor(board, line, white, abs(facts.material_delta_cp))
 
 
 def pinner_of(board: chess.Board, square: str) -> PieceRef | None:

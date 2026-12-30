@@ -5,18 +5,28 @@
 
 from __future__ import annotations
 
-from enum import StrEnum
+from enum import IntEnum, StrEnum
 from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints
 
+from app.analyzer.evidence import (
+    ConceptId,
+    DiagnosisKind,
+    EvidenceItem,
+    Layer3Plan,
+    LedGroup,
+    PositionDiagnosis,
+)
+from app.analyzer.severity import Severity
 from app.core.schemas import (
     BeatScript,
     Event,
+    Highlight,
     Location,
     MoveAnalysis,
+    PieceKind,
     PieceSymbol,
-    PositionalFact,
     Schema,
     SessionState,
     Side,
@@ -48,6 +58,7 @@ class CoachTool(StrEnum):
     WHAT_IF_MOVE = "WHAT_IF_MOVE"
     SUGGEST_BEST = "SUGGEST_BEST"
     CONTINUE_LINE = "CONTINUE_LINE"
+    EXPLAIN_LAYER = "EXPLAIN_LAYER"  # 형세의 근거나 개념을 레이어 1~3으로 파고드는 질문
     ROLLBACK = "ROLLBACK"
     OUT_OF_SCOPE = "OUT_OF_SCOPE"
 
@@ -56,6 +67,34 @@ class RollbackScope(StrEnum):
     ANCHOR = "anchor"  # 탐색을 시작한 원래 국면까지
     STEP = "step"  # 탐색 한 단계 또는 대국의 마지막 한 수
     START = "start"  # 판을 시작한 국면까지
+
+
+class Layer(IntEnum):
+    """설명의 깊이. '왜?'라고 되물을 때마다 하나씩 내려간다."""
+
+    DIAGNOSIS = 0  # 누가 얼마나 유리한지와 큰 근거
+    MEASURE = 1  # 판에서 셀 수 있는 수치와 LED
+    VALUE = 2  # 그게 왜 중요한지
+    CONSEQUENCE = 3  # 그대로 두면 벌어질 일을 판에서 시연
+
+
+class LayeredHighlight(Highlight):
+    """칸마다 뜻이 다른 여러 색 LED.
+
+    BeatRunner와 하드웨어는 Highlight로 다룬다. 여러 색을 낼 수 있는 구현만 groups를 쓴다.
+    """
+
+    groups: tuple[LedGroup, ...]
+
+
+class ExplanationContext(Schema):
+    """방금 한 형세 설명. '왜?', '그게 왜 문제야?'가 가리키는 대상이다."""
+
+    fen: str
+    current_layer: Layer
+    active_concept_id: ConceptId | None = None
+    active_evidence: EvidenceItem | None = None
+    told: int = 0  # 지금까지 말한 근거의 수. '다른 이유는?'에 이어서 답할 때 쓴다
 
 
 # --- 라우터 ------------------------------------------------------------------
@@ -77,6 +116,10 @@ class RouterInput(Schema):
     recent_hand_move: HandMove | None = None  # 최근 5초 이내의 손 이동만 넣는다
     current_board_fen: str
     user_side: Side = Side.WHITE  # actor의 me/opponent를 정하는 기준
+    last_tool: CoachTool | None = None  # 이 국면에서 방금 쓴 도구
+    # 이 국면에 대해 이어 가던 형세 설명. '왜?'가 무엇을 가리키는지 정한다
+    context_layer: Layer | None = None
+    context_concept: ConceptId | None = None
 
 
 class DecisionSource(StrEnum):
@@ -94,6 +137,12 @@ class RouterDecision(Schema):
     from_hand: bool = False  # uci를 손 이동에서 가져왔으면 True
     rollback_scope: RollbackScope | None = None
     target_mode: SessionMode | None = None
+    layer: Layer | None = None  # EXPLAIN_POSITION은 0, EXPLAIN_LAYER는 1~3
+    concept_id: ConceptId | None = None  # 말로 콕 집은 개념. 없으면 직전 설명의 개념이다
+    piece: PieceKind | None = None  # '내 비숍이 왜 못 움직여?'처럼 기물을 물은 질문
+    square: Square | None = None
+    challenge: bool = False  # '괜찮은 거 아니야?'처럼 설명에 반문했으면 True
+    more: bool = False  # 앞에서 말하지 않은 다른 근거를 물었으면 True
     source: DecisionSource
     reason: str
 
@@ -125,11 +174,19 @@ class BeatRequest(Schema):
     tool: CoachTool
     question: str = ""
     facts: MoveAnalysis | None = None
-    position: PositionalFact | None = None  # 현재 국면. EXPLAIN_POSITION에서 쓴다
     # 엔진 분석 없이 답하는 도구(COMMIT_MOVE, BARE_MOVE, 끝난 국면 설명)가 쓴다
     fen: str | None = None
     move: UciMove | None = None
     candidates: tuple[UciMove, ...] = ()
+    # EXPLAIN_POSITION, EXPLAIN_LAYER가 쓰는 형세 설명 자료
+    diagnosis: PositionDiagnosis | None = None
+    layer: Layer = Layer.DIAGNOSIS
+    concept: ConceptId | None = None
+    evidence: EvidenceItem | None = None  # 지금 판에서 찾은 근거. 없으면 개념만 설명한다
+    plan: Layer3Plan | None = None  # 레이어 3에서 시연할 수순
+    told: int = 0
+    more: bool = False
+    challenge: bool = False
     placement: HandPlacement = HandPlacement.NOT_MOVED
     # 둘 차례가 아닌 쪽의 수를 보려고 한 수 쉰 것으로 가정했으면 True
     assumed_pass: bool = False
@@ -151,6 +208,25 @@ class FactsExtracted(Event):
     type: Literal["facts_extracted"] = "facts_extracted"
     facts: MoveAnalysis
     elapsed_ms: float
+
+
+class DiagnosisReady(Event):
+    type: Literal["diagnosis_ready"] = "diagnosis_ready"
+    diagnosis: PositionDiagnosis
+    elapsed_ms: float
+
+
+class LayerExplained(Event):
+    """형세 설명을 시작할 때마다 알린다. 화면의 레이어 배지와 채점 도구가 쓴다."""
+
+    type: Literal["layer_explained"] = "layer_explained"
+    question: str
+    current_layer: Layer
+    active_concept_id: ConceptId | None
+    active_evidence: EvidenceItem | None
+    severity: Severity | None
+    symbol: str | None
+    diagnosis_kind: DiagnosisKind | None
 
 
 class ScriptPrepared(Event):
@@ -310,5 +386,6 @@ class BoardSnapshot(Schema):
     last_move: UciMove | None
     fault: str | None
     evaluation: EvalUpdated | None
+    explanation: ExplanationContext | None
     coach: str  # 지금 쓰는 코치: 모델 이름 또는 '규칙 기반'
     sample_id: str | None

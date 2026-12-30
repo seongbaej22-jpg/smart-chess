@@ -22,9 +22,17 @@ from typing import TypeVar
 
 import chess
 
-from app.analyzer.fact_extractor import FactExtractor, describe_position
+from app.analyzer.evidence import (
+    EvidenceExtractor,
+    EvidenceItem,
+    PositionDiagnosis,
+    static_evidence,
+)
+from app.analyzer.fact_extractor import FactExtractor
 from app.analyzer.stockfish_engine import EngineError, StockfishEngine
 from app.coach.beat_generator import BeatGenerator
+from app.coach.drilldown import Subject, choose_subject
+from app.coach.layers import top_reasons
 from app.coach.llm_client import LlmClient
 from app.coach.narration import ROLLBACK_LINE
 from app.coach.router import Router
@@ -32,12 +40,17 @@ from app.coach.schemas import (
     BeatRequest,
     CoachScript,
     CoachTool,
+    DecisionSource,
+    DiagnosisReady,
     EvalUpdated,
+    ExplanationContext,
     FactsExtracted,
     FaultRecovered,
     HandMove,
     HandMoveDetected,
     HandPlacement,
+    Layer,
+    LayerExplained,
     LocationMismatch,
     ModeChanged,
     Notice,
@@ -129,6 +142,12 @@ class SessionManager:
     _line: tuple[UciMove, ...]  # 시연하고 남은 수순
     _line_fen: str
     _shown: AnalysisFactBundle | None  # 탐색에서 마지막으로 보여 준 수
+    _context: ExplanationContext | None  # 이어 가던 형세 설명
+    _context_ply: int  # 그 설명을 시작한 국면의 수순 위치
+    _demo_fen: str | None  # 그 설명의 수순을 시연하고 난 국면
+    _last_tool: tuple[str, CoachTool] | None  # 방금 쓴 도구와 그때의 국면
+    # 마지막으로 진단한 국면과, 그때 분석한 최선수
+    _diagnosis: tuple[AnalysisFactBundle, PositionDiagnosis] | None
     _fault: str | None
     _failed_action: BoardAction | None  # 고장 났을 때 하던 이동
 
@@ -152,6 +171,7 @@ class SessionManager:
         self._router = Router(llm)
         self._generator = BeatGenerator(llm)
         self._config = config if config is not None else SessionConfig()
+        self._evidence = EvidenceExtractor(engine, depth=self._config.analysis_depth)
         self._runner_config = runner_config
         self._clock = clock
         self._fsm = SessionFSM(self.bus)
@@ -209,6 +229,16 @@ class SessionManager:
     @property
     def evaluation(self) -> EvalUpdated | None:
         return self._evaluation
+
+    @property
+    def explanation(self) -> ExplanationContext | None:
+        """이어 가던 형세 설명. 다른 국면으로 넘어갔으면 None."""
+        return self._live_context()
+
+    @property
+    def diagnosis(self) -> PositionDiagnosis | None:
+        """마지막으로 진단한 국면의 근거 자료."""
+        return self._diagnosis[1] if self._diagnosis is not None else None
 
     @property
     def last_move(self) -> UciMove | None:
@@ -331,6 +361,8 @@ class SessionManager:
 
     async def _route(self, text: str) -> RouterDecision:
         board = self._board.board()
+        context = self._live_context()
+        last = self._last_tool
         request = RouterInput(
             mode=self._mode,
             turn=Side.WHITE if board.turn == chess.WHITE else Side.BLACK,
@@ -338,6 +370,9 @@ class SessionManager:
             recent_hand_move=self.recent_hand_move,
             current_board_fen=board.fen(),
             user_side=self.user_side,
+            last_tool=last[1] if last is not None and last[0] == self.fen else None,
+            context_layer=context.current_layer if context is not None else None,
+            context_concept=context.active_concept_id if context is not None else None,
         )
         started = time.perf_counter()
         decision = await self._router.route(request)
@@ -382,10 +417,10 @@ class SessionManager:
                 await self._suggest(text, epoch)
             case CoachTool.EXPLAIN_MISTAKE:
                 await self._explain_mistake(text, epoch)
-            case CoachTool.EXPLAIN_POSITION:
+            case CoachTool.EXPLAIN_POSITION | CoachTool.EXPLAIN_LAYER:
                 if decision.target_mode is not None:
                     await self._switch_mode(decision.target_mode)
-                await self._explain_position(text, epoch)
+                await self._explain(decision, text, epoch)
             case _:
                 await self._answer(BeatRequest(tool=decision.tool, question=text), epoch)
 
@@ -424,12 +459,19 @@ class SessionManager:
 
     async def _continue_line(self, text: str, epoch: int) -> None:
         """보여 주던 수순을 이어서 둔다. 남은 수순이 없으면 현재 국면의 최선을 둔다."""
+        context = self._live_context()
         self._fsm.fire(Trigger.ASK)
         move = self._line[0] if self._line and self._line_fen == self.fen else None
         facts = await self._extract(self.fen, move, epoch)
         await self._demonstrate_best(CoachTool.CONTINUE_LINE, facts, text, epoch)
+        if context is not None and self.fen != context.fen:
+            # 위협 수순을 이어 본 것이므로 하던 형세 설명으로 돌아갈 수 있어야 한다.
+            self._context, self._demo_fen = context, self.fen
 
     async def _suggest(self, text: str, epoch: int) -> None:
+        # 위협을 보여 준 뒤의 '그럼 어떻게 막아?'는 시연하기 전 국면을 묻는 말이다.
+        if not await self._return_to_context():
+            return
         self._fsm.fire(Trigger.ASK)
         facts = await self._extract(self.fen, None, epoch)
         await self._demonstrate_best(CoachTool.SUGGEST_BEST, facts, text, epoch)
@@ -468,7 +510,16 @@ class SessionManager:
             return
         played = self._last_game_move()
         if played is None:
-            await self._explain_position(text, epoch)
+            await self._explain(
+                RouterDecision(
+                    tool=CoachTool.EXPLAIN_POSITION,
+                    layer=Layer.DIAGNOSIS,
+                    source=DecisionSource.RULE,
+                    reason="둔 수가 없어 형세를 설명",
+                ),
+                text,
+                epoch,
+            )
             return
         fen_before, uci = played
         demonstrate = self._mode is SessionMode.REVIEW and not self.exploring_depth
@@ -490,21 +541,155 @@ class SessionManager:
             self._push_checkpoint(text)
         await self._demonstrate(script, facts, placement)
 
-    async def _explain_position(self, text: str, epoch: int) -> None:
+    # --- 형세 설명(레이어 0~3) ---
+
+    async def _explain(self, decision: RouterDecision, text: str, epoch: int) -> None:
+        """진단 → 측정 → 가치 → 결과 가운데 물어본 레이어로 답하고, 그 문맥을 기억한다."""
+        context = self._live_context()
+        if context is not None and self.fen != context.fen:  # 위협 수순을 시연해 둔 판이다
+            if decision.layer is Layer.CONSEQUENCE and decision.more:
+                await self._continue_line(text, epoch)
+                return
+            if decision.layer is Layer.DIAGNOSIS and not decision.more:
+                context = None  # 눈앞에 보이는 판의 형세를 새로 묻는 말이다
+            elif not await self._return_to_context():
+                return
         self._fsm.fire(Trigger.ASK)
-        facts = await self._extract(self.fen, None, epoch)
-        if facts is None:
+        if (idea := self._idea_only(decision)) is not None:
+            await self._tell(idea, None, decision, text, epoch)
             return
+        diagnosed = await self._diagnose(epoch)
+        if diagnosed is not None:
+            facts, found = diagnosed
+            subject = choose_subject(found, context, decision, self.user_side)
+            await self._tell(subject, (facts, found), decision, text, epoch)
+
+    def _idea_only(self, decision: RouterDecision) -> Subject | None:
+        """끝난 게임에서도 개념은 물어볼 수 있다. 엔진 없이 판의 모양만 보고 답한다."""
+        concept = decision.concept_id
+        if concept is None or decision.layer not in (Layer.MEASURE, Layer.VALUE):
+            return None
+        board = self._board.board()
+        if any(board.legal_moves):
+            return None
+        return Subject(decision.layer, concept, static_evidence(board, concept))
+
+    async def _tell(
+        self,
+        subject: Subject,
+        diagnosed: tuple[AnalysisFactBundle, PositionDiagnosis] | None,
+        decision: RouterDecision,
+        text: str,
+        epoch: int,
+    ) -> None:
+        facts, found = diagnosed if diagnosed is not None else (None, None)
+        plan = subject.plan
+        demonstrate = plan is not None and (
+            self._mode is SessionMode.REVIEW or self.exploring_depth > 0
+        )
         request = BeatRequest(
-            tool=CoachTool.EXPLAIN_POSITION,
+            tool=decision.tool,
             question=text,
             facts=facts,
-            position=describe_position(self._board.board()),
-            demonstrate=False,
+            fen=self.fen,
+            diagnosis=found,
+            layer=subject.layer,
+            concept=subject.concept,
+            evidence=subject.evidence,
+            plan=plan,
+            told=subject.told,
+            more=decision.more,
+            challenge=decision.challenge,
+            demonstrate=demonstrate,
         )
         script = await self._write(request, epoch)
-        if script is not None:
+        if script is None:
+            return
+        self._remember(subject, found, decision, text)
+        if plan is None or not demonstrate:
             await self._play(script)
+            return
+        before = self._board.ply
+        self._push_checkpoint(text)
+        if plan.assumes_pass:
+            self._board.pass_turn()
+            before += 1
+        await self._play(script)
+        self._demo_fen = self.fen
+        if self.exploring_depth:  # 끊겼으면 남은 수순부터 이어서 보여 줄 수 있다
+            self._shown = None
+            self._line = plan.demo_moves_uci[self._board.ply - before :]
+            self._line_fen = self.fen
+
+    def _remember(
+        self,
+        subject: Subject,
+        found: PositionDiagnosis | None,
+        decision: RouterDecision,
+        text: str,
+    ) -> None:
+        told = subject.told
+        if subject.layer is Layer.DIAGNOSIS and found is not None:
+            told = told + 1 if decision.more else len(top_reasons(found))
+        # 진단하면서 수순까지 보여 줬으면 이미 결과 레이어까지 내려간 것이다.
+        layer = subject.layer if subject.plan is None else Layer.CONSEQUENCE
+        self._context = ExplanationContext(
+            fen=self.fen,
+            current_layer=layer,
+            active_concept_id=subject.concept,
+            active_evidence=subject.evidence,
+            told=told,
+        )
+        self._context_ply, self._demo_fen = self._board.ply, None
+        self.bus.publish(
+            LayerExplained(
+                question=text,
+                current_layer=layer,
+                active_concept_id=subject.concept,
+                active_evidence=subject.evidence,
+                severity=found.severity if found is not None else None,
+                symbol=found.symbol if found is not None else None,
+                diagnosis_kind=found.kind if found is not None else None,
+            )
+        )
+
+    async def _diagnose(
+        self, epoch: int
+    ) -> tuple[AnalysisFactBundle, PositionDiagnosis] | None:
+        """THINKING 상태에서 현재 국면을 진단한다. 같은 국면이면 다시 계산하지 않는다."""
+        if self._diagnosis is not None and self._diagnosis[1].fen == self.fen:
+            return self._diagnosis
+        facts = await self._extract(self.fen, None, epoch)
+        if not isinstance(facts, AnalysisFactBundle):
+            return None
+        started = time.perf_counter()
+        try:
+            found = await self._evidence.diagnose(facts)
+        except EngineError as exc:
+            logger.exception("형세의 근거를 구하지 못했습니다")
+            self._stop_thinking()
+            self._notify(NoticeLevel.ERROR, f"형세의 근거를 구하지 못했습니다: {exc}")
+            return None
+        except BaseException:
+            self._stop_thinking()
+            raise
+        self._diagnosis = facts, found
+        self.bus.publish(DiagnosisReady(diagnosis=found, elapsed_ms=_ms_since(started)))
+        return self._diagnosis
+
+    def _live_context(self) -> ExplanationContext | None:
+        """판이 설명하던 국면이거나 그 수순을 시연한 뒤일 때만 꼬리 질문의 문맥이 된다."""
+        context = self._context
+        if context is None or self.fen not in (context.fen, self._demo_fen):
+            return None
+        return context
+
+    async def _return_to_context(self) -> bool:
+        """설명의 수순을 시연해 둔 상태면 설명하던 국면으로 되돌린다."""
+        context = self._live_context()
+        if context is None or self.fen == context.fen:
+            return True
+        return await self._rollback_to(self._context_ply)
 
     async def _ask_back(self, decision: RouterDecision, text: str, epoch: int) -> None:
         """수를 하나로 정하지 못했을 때 다시 물어본다."""
@@ -621,6 +806,9 @@ class SessionManager:
         await self._play(script)
         if not isinstance(facts, AnalysisFactBundle):
             return
+        self._context = None  # 이제 '왜?'는 형세가 아니라 이 수를 묻는 말이다
+        if script.tool is not None:
+            self._last_tool = self.fen, script.tool
         shown = self._board.ply - before
         line = (facts.move, *facts.refutation_pv)
         if self.exploring_depth:
@@ -678,6 +866,9 @@ class SessionManager:
         """되돌릴 것이 없으면 아무 일도 하지 않고, 실제로 되돌렸을 때만 True를 돌려준다."""
         self._pending, pending = None, self._pending
         target = self._rollback_target(scope, had_pending=pending is not None)
+        return await self._rollback_to(target)
+
+    async def _rollback_to(self, target: int) -> bool:
         count = self._board.ply - target
         if count <= 0:
             return False
@@ -978,6 +1169,9 @@ class SessionManager:
         self._pending = None
         self._line, self._line_fen = (), ""
         self._shown = None
+        self._context, self._context_ply, self._demo_fen = None, 0, None
+        self._last_tool = None
+        self._diagnosis = None
         self._fault = None
         self._failed_action = None
 

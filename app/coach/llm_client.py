@@ -22,12 +22,14 @@ from pydantic import BaseModel, ValidationError
 
 from app.coach import utterance as speech
 from app.coach.narration import narrate
+from app.coach.questions import LayerQuestion, read_question
 from app.coach.schemas import (
     Actor,
     BeatRequest,
     CoachScript,
     CoachTool,
     DecisionSource,
+    Layer,
     RollbackScope,
     RouterDecision,
     RouterInput,
@@ -230,7 +232,7 @@ def as_json(model: BaseModel, exclude: set[str] | None = None) -> str:
 
 # --- 규칙 코치 ------------------------------------------------------------------
 
-_BACK_TO_START = re.compile(r"리셋|초기화|처음부터|처음으로")
+_BACK_TO_START = re.compile(r"리셋|초기화|처음부터(?!.*보여)|처음으로")
 _STEP_BACK = re.compile(r"취소|무르|물러(?!서|나|날)|한\s?수\s?뒤로|한\s?단계|이전으로")
 _BACK_TO_ANCHOR = re.compile(
     r"알겠|알았|이해했|이해됐|원래대로|원위치|원래\s?국면|돌아가|되돌|그만|됐어"
@@ -238,7 +240,7 @@ _BACK_TO_ANCHOR = re.compile(
 _TO_REVIEW = re.compile(r"복기")
 _TO_PLAY = re.compile(r"대국|(?:다시|계속|이어서|마저)\s?두")
 _SUGGEST = re.compile(
-    r"힌트|추천|최선|최고의\s?수|좋은\s?수|정답|어떻게\s?(?:두|둬)|"
+    r"힌트|추천|최선|최고의\s?수|좋은\s?수|정답|어떻게\s?(?:두|둬|막|지키|지켜|버티|버텨|해야)|"
     r"(?:뭐|뭘|무엇을|어디|어디에|어디다)\s?(?:두|둬|둘)|(?:뭐|뭘)가?\s?(?:제일|가장)?\s?좋"
 )
 _CONTINUE = re.compile(
@@ -291,6 +293,9 @@ class FallbackRuleCoach:
             )
         if not named and (scope := _rollback_scope(text)):
             return _sure(CoachTool.ROLLBACK, "되돌리기 표현", rollback_scope=scope)
+        asked = read_question(request)
+        if asked is not None and (not named or asked.overrides_move):
+            return _from_question(asked)
         if _TO_REVIEW.search(text):
             return _sure(
                 CoachTool.EXPLAIN_POSITION,
@@ -420,6 +425,23 @@ def bind_hand(
     )
 
 
+def _from_question(asked: LayerQuestion) -> RuleVerdict:
+    diagnosis = asked.layer is Layer.DIAGNOSIS
+    decision = RouterDecision(
+        tool=CoachTool.EXPLAIN_POSITION if diagnosis else CoachTool.EXPLAIN_LAYER,
+        actor=asked.actor,
+        layer=asked.layer,
+        concept_id=asked.concept,
+        piece=asked.piece,
+        square=asked.square,
+        challenge=asked.challenge,
+        more=asked.more,
+        source=DecisionSource.RULE,
+        reason=asked.reason,
+    )
+    return RuleVerdict(decision, certain=asked.certain)
+
+
 def _rollback_scope(text: str) -> RollbackScope | None:
     # '알겠는데 왜 안 돼?'나 '무를까'는 되돌리라는 말이 아니다.
     if "?" in text or re.search(r"왜|어떻|뭐", text) or speech.is_musing(text):
@@ -456,6 +478,7 @@ def _decide(
         from_hand=from_hand,
         rollback_scope=rollback_scope,
         target_mode=target_mode,
+        layer=Layer.DIAGNOSIS if tool is CoachTool.EXPLAIN_POSITION else None,
         source=DecisionSource.RULE,
         reason=reason,
     )

@@ -45,8 +45,66 @@ _UNSUPPORTED = re.compile(
     r"보호|지켜\s?주|지키고\s?있|스큐어|꼬챙이|디스커버|희생|갬빗|디펜스|오프닝|이탈리안|시실리안|프렌치|카로칸|추크츠방|외통"
 )
 _FOREIGN = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\u0400-\u04ff]")
+_SIDE_WORD = re.compile(r"(?<![가-힣])(백|흑)(?=의|이|은|만|\s|$)")
 _HANGUL = re.compile(r"[가-힣]")
 _MID_SENTENCE_END = re.compile(r"[.!?。]\s*\S")
+
+
+# 초안에 없으면 새로운 주장이 되는 낱말
+_CLAIMS = re.compile(
+    r"유리|불리|앞서|뒤처|열린|열려|막[고아혀힌지]|고립|통과|겹|전초|묶|핀|포크|스큐어|승격|메이트|체크|캐슬링|"
+    r"공간|중앙|전개|활약|부진|안전|위험|불안|희생|교환|약점|보호|지켜|노리|노려|공격|잡"
+)
+_NEGATIVE = re.compile(r"못|않|없|아니|(?<![가-힣])안\s")
+_MIN_OVERLAP = 0.5
+_NUMBER = re.compile(r"(?<![a-hA-H\d])\d+")
+
+
+def unfaithful(text: str, draft: str) -> list[str]:
+    """형세 설명은 초안의 뜻을 그대로 옮겨야 한다. 초안에 없는 주장이 끼면 문제로 본다.
+
+    '누가 누구를 막고 있다' 같은 관계는 팩트 목록만으로 참인지 가릴 수 없다. 그래서 국면
+    설명은 칸, 편, 기물, 숫자, 주장하는 낱말, 부정 여부가 모두 초안과 맞을 때만 받아들인다.
+    """
+    found = _malformed(text)
+    for pattern, name in (
+        (_SQUARE, "칸"),
+        (_KIND, "기물"),
+        (_NUMBER, "숫자"),
+        (_CLAIMS, "주장"),
+        (_SIDE_WORD, "편"),
+    ):
+        extra = set(pattern.findall(text.lower())) - set(pattern.findall(draft.lower()))
+        found += [f"초안에 없는 {name} {word}" for word in sorted(extra)]
+    lost = set(_SQUARE.findall(draft)) - set(_SQUARE.findall(text.lower()))
+    found += [f"빠진 칸 {square}" for square in sorted(lost)]
+    if bool(_NEGATIVE.search(text)) != bool(_NEGATIVE.search(draft)):
+        found.append("초안과 긍정·부정이 다름")
+    if _overlap(text, draft) < _MIN_OVERLAP:
+        found.append("초안의 뜻이 남아 있지 않음")
+    return found
+
+
+def _overlap(text: str, draft: str) -> float:
+    """초안의 두 글자 조각 가운데 남아 있는 비율. 비유나 원리를 다른 말로 바꾸면 낮아진다."""
+
+    def pieces(sentence: str) -> set[str]:
+        words = re.findall(r"[가-힣]+", sentence)
+        return {word[i : i + 2] for word in words for i in range(len(word) - 1)}
+
+    wanted = pieces(draft)
+    return len(wanted & pieces(text)) / len(wanted) if wanted else 1.0
+
+
+def _malformed(text: str) -> list[str]:
+    found: list[str] = []
+    if not MIN_SPEAK_CHARS <= len(text) <= MAX_SPEAK_CHARS:
+        found.append(f"길이 {len(text)}자({MIN_SPEAK_CHARS}~{MAX_SPEAK_CHARS}자여야 함)")
+    if _MID_SENTENCE_END.search(text):
+        found.append("한 문장이 아님")
+    if _FOREIGN.search(text) or not _HANGUL.search(text):
+        found.append("한국어가 아닌 글자")
+    return found
 
 
 @dataclass
@@ -69,8 +127,6 @@ class FactScope:
             scope._add_analysis(request.facts)
         elif isinstance(request.facts, IllegalMoveFact):
             scope._add_illegal(request.facts)
-        if request.position is not None:
-            scope._add_position(request.position)
         if request.fen is not None:
             board = chess.Board(request.fen)
             scope._add_board(board)
@@ -84,13 +140,7 @@ class FactScope:
 
     def problems(self, text: str) -> list[str]:
         """규칙에 어긋난 점들. 비어 있으면 말해도 되는 문장이다."""
-        found: list[str] = []
-        if not MIN_SPEAK_CHARS <= len(text) <= MAX_SPEAK_CHARS:
-            found.append(f"길이 {len(text)}자({MIN_SPEAK_CHARS}~{MAX_SPEAK_CHARS}자여야 함)")
-        if _MID_SENTENCE_END.search(text):
-            found.append("한 문장이 아님")
-        if _FOREIGN.search(text) or not _HANGUL.search(text):
-            found.append("한국어가 아닌 글자")
+        found = _malformed(text)
         for square in _SQUARE.findall(text):
             if square.lower() not in self.squares:
                 found.append(f"팩트에 없는 칸 {square}")

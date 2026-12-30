@@ -62,6 +62,12 @@ logger = logging.getLogger(__name__)
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 _CLIENT_MESSAGE: TypeAdapter[ClientMessage] = TypeAdapter(ClientMessage)
 
+
+def _dump(event: Event) -> dict[str, Any]:
+    """LayeredHighlight의 LED 묶음처럼 하위 클래스에만 있는 필드까지 내보낸다."""
+    return event.model_dump(mode="json", serialize_as_any=True)
+
+
 SAMPLES: tuple[SamplePosition, ...] = (
     SamplePosition(
         id="blunder",
@@ -284,7 +290,7 @@ class Simulator:
         with self.session.bus.subscribe(Event) as events:
             async for event in events:
                 self._broadcast(
-                    {"type": "event", "t": self._now_ms(), "event": event.model_dump(mode="json")}
+                    {"type": "event", "t": self._now_ms(), "event": _dump(event)}
                 )
                 self._broadcast_state()
 
@@ -312,6 +318,7 @@ class Simulator:
             recent_hand_move=hand,
             hand_move_age_s=round(session.hand_move_age, 2) if hand is not None else None,
             pending_move=session.pending_move,
+            explanation=session.explanation,
             last_move=session.last_move,
             fault=session.fault,
             evaluation=session.evaluation,

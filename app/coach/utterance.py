@@ -92,6 +92,12 @@ def has_piece(text: str) -> bool:
     return _PIECE.search(text) is not None
 
 
+def piece_in(text: str) -> chess.PieceType | None:
+    """발화가 말한 기물 종류. 서로 다른 기물을 여럿 말했으면 None."""
+    kinds = {_KIND_OF[name] for name in _PIECE.findall(text)}
+    return kinds.pop() if len(kinds) == 1 else None
+
+
 def has_control_word(text: str) -> bool:
     return _CONTROL.search(text) is not None
 

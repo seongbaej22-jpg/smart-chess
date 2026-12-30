@@ -20,6 +20,7 @@ from app.core.schemas import (
     GameEnd,
     IllegalMoveFact,
     IllegalReason,
+    KingFileLine,
     MoveAnalysis,
     MoveGrade,
     NullMoveThreat,
@@ -613,11 +614,33 @@ def _describe_side(board: chess.Board, color: chess.Color) -> SidePosition:
             for s in chess.SquareSet(heavy)
             if chess.square_file(s) in open_files
         ),
+        king_file_lines=tuple(
+            _king_file_line(board, king, s)
+            for s in chess.SquareSet(heavy)
+            if chess.square_file(s) in open_files
+        ),
         mobility=_mobility(board, color),
         isolated_pawn_count=len(isolated),
         isolated_pawns=tuple(chess.square_name(s) for s in isolated),
         doubled_pawn_count=sum(n - 1 for n in per_file if n > 1),
         doubled_pawn_files=tuple(chess.FILE_NAMES[f] for f, n in enumerate(per_file) if n > 1),
+    )
+
+
+def _king_file_line(
+    board: chess.Board, king: chess.Square, attacker: chess.Square
+) -> KingFileLine:
+    """attacker가 파일을 따라 킹(옆 파일이면 킹의 바로 옆 칸)까지 가는 길을 본다."""
+    goal = chess.square(chess.square_file(attacker), chess.square_rank(king))
+    way = chess.SquareSet.between(attacker, goal)
+    if goal not in (king, attacker):
+        way.add(goal)  # 킹 옆 칸에 선 기물도 들어오는 길을 막는다
+    found = sorted(way & board.occupied, key=lambda s: chess.square_distance(attacker, s))
+    return KingFileLine(
+        file=chess.FILE_NAMES[chess.square_file(attacker)],
+        attacker=_ref(board, attacker),
+        blockers=tuple(_ref(board, s) for s in found),
+        immediate=not found,
     )
 
 

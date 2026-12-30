@@ -21,7 +21,7 @@ from fastapi.testclient import TestClient
 from starlette.testclient import WebSocketTestSession
 from starlette.websockets import WebSocketDisconnect
 
-from app.analyzer.fact_extractor import FactExtractor, describe_position
+from app.analyzer.fact_extractor import FactExtractor
 from app.analyzer.stockfish_engine import StockfishEngine
 from app.coach.beat_generator import BeatGenerator
 from app.coach.grounding import FactScope
@@ -817,13 +817,13 @@ async def test_unreachable_server_falls_back_and_is_not_retried_every_time() -> 
     llm = LlmClient(LlmConfig(), transport=httpx.MockTransport(refuse), clock=clock)
     router = Router(llm)
     for _ in range(3):
-        decision = await router.route(ask("지금 누가 유리해?"))
+        decision = await router.route(ask("지금 판 어때?"))
         assert (decision.tool, decision.source) == (CoachTool.EXPLAIN_POSITION, DecisionSource.RULE)
     assert attempts == 1
     with pytest.raises(LlmUnavailableError):
         await llm.complete_json([], LlmRoute)
     clock.now += 60
-    await router.route(ask("지금 누가 유리해?"))
+    await router.route(ask("지금 판 어때?"))
     assert attempts == 2
 
 
@@ -906,7 +906,7 @@ async def test_rule_scripts_obey_the_same_checks_as_the_llm() -> None:
                 facts = await extractor.extract(board.fen(), uci, depth=4)
                 illegal += isinstance(facts, IllegalMoveFact)
                 requests += [
-                    BeatRequest(tool=tool, facts=facts, position=describe_position(board))
+                    BeatRequest(tool=tool, facts=facts)
                     for tool in (
                         CoachTool.WHAT_IF_MOVE,
                         CoachTool.EXPLAIN_MISTAKE,
