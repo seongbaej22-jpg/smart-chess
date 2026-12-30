@@ -1090,7 +1090,8 @@ def _touches(
     1. 타깃을 잡거나, 그 칸에 서거나, 새로 겨눈다(같은 줄에 겹쳐 서는 것 포함). 킹에 대한 근거면
        체크도 여기에 든다.
     2. 타깃을 지키느라 묶인 기물을 잡거나 새로 겨눈다.
-    3. 길을 막던 상대 기물을 잡거나 새로 겨눠 쫓거나, 막던 기물이 비킨다.
+    3. 길을 막던 상대 기물을 잡거나 새로 겨눠 쫓거나, 막던 기물이 비킨다. 수순 도중에 타깃 앞을
+       막으러 들어온 기물도 막는 기물로 본다.
     4. 한 수 증원이나 수비 제거로 찾아 둔 바로 그 수를 둔다.
 
     타깃이 없는 근거는 둘뿐이다. 기물 차이는 손해 없이 교환하는지, 통과 폰은 그 폰이 나아가는지 본다.
@@ -1117,7 +1118,10 @@ def _touches(
         if before.turn != color:
             if hunts_king and before.is_check():
                 return True  # 이미 킹을 치고 있어서 상대가 피하는 데 한 수를 쓴다
+            shields = {s for s in goals if _interposes(before, move, s, color)}
             goals = {move.to_square if s == move.from_square else s for s in goals}
+            if shields:
+                goals.add(move.to_square)  # 타깃 앞을 막으러 들어온 기물도 이제 치워야 할 벽이다
             continue
         if step.move.uci() in prepared or move.from_square in runners:
             return True
@@ -1131,6 +1135,15 @@ def _touches(
         if any(_newly_hit(before, after, move, goal, color) for goal in now):
             return True
     return False
+
+
+def _interposes(
+    before: chess.Board, move: chess.Move, goal: chess.Square, color: chess.Color
+) -> bool:
+    """상대가 color의 룩, 비숍, 퀸과 그 기물이 겨누던 goal 사이로 들어왔는지."""
+    return any(
+        move.to_square in chess.SquareSet.between(s, goal) for s in attackers_of(before, goal, color)
+    )
 
 
 def _newly_hit(

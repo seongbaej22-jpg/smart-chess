@@ -549,7 +549,10 @@ class SessionManager:
         """진단 → 측정 → 가치 → 결과 가운데 물어본 레이어로 답하고, 그 문맥을 기억한다."""
         context = self._live_context()
         if context is not None and self.fen != context.fen:  # 위협 수순을 시연해 둔 판이다
-            if decision.layer is Layer.CONSEQUENCE and decision.more:
+            named = (context.active_concept_id, decision.concept_id, decision.piece, decision.file)
+            untold = decision.layer is not Layer.DIAGNOSIS and named == (None, None, None, None)
+            if untold or (decision.layer is Layer.CONSEQUENCE and decision.more):
+                # 수순만으로 설명한 국면이라 더 파고들 근거가 없으면, 같은 시연을 되풀이하지 않고 잇는다
                 await self._continue_line(text, epoch)
                 return
             if decision.layer is Layer.DIAGNOSIS and not decision.more:

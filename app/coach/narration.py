@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import chess
 
-from app.analyzer.position_factors import FactorKind, position_factors
+from app.analyzer.position_factors import Factor, FactorKind, position_factors
+from app.analyzer.pressure import TargetPressure
 from app.coach.korean import KIND_KO, SIDE_KO, fit, josa, other
 from app.analyzer.proof import prove
 from app.coach.layers import explain_layer, standing_line
@@ -209,12 +210,21 @@ def _consequence(facts: AnalysisFactBundle) -> Beat:
     if facts.material_delta_cp <= -100:
         pawns = -facts.material_delta_cp // 100
         return Beat(speak=f"결국 {side}이 폰 {pawns}개 가치만큼 손해를 봐요.")
+    weakness = lasting_weakness(facts)
+    if weakness is not None:
+        factor, proof = weakness
+        speak = headline(chess.Board(facts.fen_after), factor, proof)
+        return Beat(speak=speak, highlight=leds(factor.squares, HighlightTone.BAD))
+    return Beat(speak=_evaluation(facts))
+
+
+def lasting_weakness(facts: AnalysisFactBundle) -> tuple[Factor, TargetPressure] | None:
+    """기물을 잃지는 않지만 둔 쪽에 오래 남는 약점과, 그것을 겨누는 기물의 증명."""
     after = chess.Board(facts.fen_after)
     for factor in position_factors(after):
         if factor.kind in _LASTING_WEAKNESSES and factor.side is facts.side:
-            leds_on = leds(factor.squares, HighlightTone.BAD)
-            return Beat(speak=headline(after, factor, prove(after, factor)), highlight=leds_on)
-    return Beat(speak=_evaluation(facts))
+            return factor, prove(after, factor)
+    return None
 
 
 def _alternative(facts: AnalysisFactBundle) -> Beat:

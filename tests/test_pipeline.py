@@ -387,6 +387,21 @@ def test_moving_the_attacker_away_does_not_match() -> None:
     assert away.anchor is PlanAnchor.MISSED
 
 
+@pytest.mark.parametrize("first", ["e8e4", "e8e6", "e8e7"])
+@pytest.mark.parametrize("reply", ["e1f1", "c1e3"])
+def test_doubling_on_the_file_matches_even_when_a_piece_steps_in(first: str, reply: str) -> None:
+    """백이 e3에 비숍을 놓아 줄을 막아도, a8 룩을 e파일에 겹치는 수는 그 줄을 노리는 수다."""
+    fen = BLOCKED_FILE.replace(" w ", " b ")
+    for kind in (FactorKind.KING_CENTER, FactorKind.ROOK_FILE, FactorKind.KING_FILE):
+        item = planned(fen, kind, (first, reply, "a8e8"))
+        assert item.anchor is PlanAnchor.BEST, kind
+
+
+def test_a_quiet_move_after_a_piece_steps_in_does_not_match() -> None:
+    item = planned(BLOCKED_FILE.replace(" w ", " b "), FactorKind.ROOK_FILE, ("a7a6", "c1e3", "b7b5"))
+    assert item.anchor is PlanAnchor.MISSED
+
+
 def test_playing_the_prepared_move_matches() -> None:
     board = chess.Board(ITALIAN)
     board.turn = chess.BLACK
@@ -413,6 +428,23 @@ async def test_reasons_on_the_engine_line_come_before_the_others() -> None:
         if found.kind is DiagnosisKind.EVIDENCE:
             top = found.evidence[0]
             assert top.is_anchored or top.factor.kind is FactorKind.MATERIAL, fen
+
+
+async def test_asking_again_after_a_line_only_demo_goes_on_instead_of_repeating() -> None:
+    """근거 없이 수순만 보여 준 국면에서 더 물으면 같은 시연을 처음부터 되풀이하지 않는다."""
+    fen = "r1b1kbnr/2pp1ppp/p2q4/np1N3Q/4Pp2/1B6/PPPP2PP/R1B1K1NR w KQkq - 0 9"
+    async with open_table(fen, SessionMode.REVIEW) as table:
+        await table.say("왜 유리해?")
+        await table.say("왜?")
+        shown = table.session.fen
+        first = [beat.speak for beat in table.last_script().beats]
+        assert shown != fen
+        await table.say("그게 왜 문제인데?")
+        assert [beat.speak for beat in table.last_script().beats] != first
+        assert table.session.fen not in (fen, shown)
+        await table.say("알겠어")
+        assert table.session.fen == fen
+        table.assert_in_sync()
 
 
 async def test_without_a_matching_reason_only_the_line_is_told() -> None:

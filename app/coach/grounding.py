@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 import chess
 
 from app.coach.korean import KIND_KO, kind_of, side_of
+from app.coach.narration import lasting_weakness
 from app.coach.schemas import MAX_SPEAK_CHARS, MIN_SPEAK_CHARS, BeatRequest
 from app.core.schemas import (
     AnalysisFactBundle,
@@ -244,6 +245,13 @@ class FactScope:
             elif tactic.tag is TacticalTag.PIN:
                 self.terms.add("핀")
         self._add_position(facts.positional)
+        if (weakness := lasting_weakness(facts)) is not None:
+            # 해설이 이 약점과 그것을 겨누는 기물을 말하므로 그 칸들도 말해도 되는 팩트다
+            factor, proof = weakness
+            self.squares |= {*factor.squares, *proof.target_squares}
+            self.squares |= {a.square for a in proof.attackers} | {b.square for b in proof.blockers}
+            self.kinds |= {ref.kind for ref in (*factor.pieces, *factor.others)}
+            self.kinds |= {a.piece for a in proof.attackers} | {b.piece for b in proof.blockers}
 
     def _add_illegal(self, fact: IllegalMoveFact) -> None:
         self.squares |= {fact.move[:2], fact.move[2:4]}

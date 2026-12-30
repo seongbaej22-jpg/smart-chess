@@ -409,7 +409,9 @@ async def test_drill_down_from_diagnosis_to_demo_and_back() -> None:
 
         await table.say("왜 불리해?")
         event = layer_of(table)
-        assert (event.current_layer, event.severity) == (Layer.DIAGNOSIS, Severity.CLEAR)
+        assert event.current_layer is Layer.DIAGNOSIS
+        # 엔진 판에 따라 점수가 2.5폰을 넘기도 한다(Stockfish 16은 1.9, 19는 3.0 안팎)
+        assert event.severity in (Severity.CLEAR, Severity.WINNING)
         assert 2 <= len(table.last_script().beats) <= 3  # 등급 한 문장과 근거 한두 개
         concept = event.active_concept_id
         assert concept is not None and event.active_evidence is not None
