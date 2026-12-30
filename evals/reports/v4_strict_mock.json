@@ -1,7 +1,7 @@
 {
  "meta": {
   "name": "v4_strict_mock",
-  "commit": "4446112",
+  "commit": "cd90b28",
   "llm": "mock",
   "judge": null,
   "engine": "Stockfish 16",
@@ -10,16 +10,16 @@
   "golden_sha": "989e458dfe54"
  },
  "judged": false,
- "total": 72.7,
+ "total": 72.51,
  "possible": 85,
  "areas": {
-  "1": 19.2429,
+  "1": 19.1326,
   "2": 20.4042,
-  "3": 19.3015,
+  "3": 19.2269,
   "4": 13.75
  },
  "parts": {
-  "facts": 7.7,
+  "facts": 7.59,
   "judgement": 7.81,
   "symmetry": 3.73,
   "top_concept": 6.04,
@@ -29,7 +29,7 @@
   "layer1": 5.6,
   "layer2": 6.0,
   "layer3": 3.0,
-  "grounded": 4.7,
+  "grounded": 4.63,
   "drilldown": 13.75
  },
  "faults": {
@@ -133,7 +133,7 @@
   },
   "A08": {
    "solved": true,
-   "lost": 0.0
+   "lost": 0.075
   },
   "A09": {
    "solved": true,
@@ -141,7 +141,7 @@
   },
   "A10": {
    "solved": false,
-   "lost": 0.35
+   "lost": 0.453
   },
   "A11": {
    "solved": true,
@@ -249,7 +249,7 @@
   },
   "C1b": {
    "solved": true,
-   "lost": 0.1
+   "lost": 0.103
   },
   "C2a": {
    "solved": true,
@@ -353,7 +353,7 @@
   },
   "E08": {
    "solved": false,
-   "lost": 1.108
+   "lost": 1.113
   },
   "E09": {
    "solved": false,
@@ -388,11 +388,25 @@
    "detail": "코치 dynamic, 핵심 space, center, 허용 space, center, bad_bishop, mobility, development, piece_activity"
   },
   {
+   "case": "A08",
+   "turn": 0,
+   "part": "grounded",
+   "name": "무환각",
+   "detail": "턴 0: “앞이 막힌 백 d3 폰을 e5 폰이 겨눠요.” → e5 기물은 d3을(를) 겨누지 않음"
+  },
+  {
    "case": "A10",
    "turn": 0,
    "part": "top_concept",
    "name": "Top-1/Top-2",
-   "detail": "코치 rook_open_file, bad_bishop, 핵심 king_safety, 허용 king_safety, doubled_pawn, isolated_pawn, open_file, dynamic"
+   "detail": "코치 rook_open_file, isolated_pawn, 핵심 king_safety, 허용 king_safety, doubled_pawn, isolated_pawn, open_file, dynamic"
+  },
+  {
+   "case": "A10",
+   "turn": 0,
+   "part": "facts",
+   "name": "근거 piece_activity",
+   "detail": "piece_activity과(와) 무관한 수순 d1d2, g8h8, d2h6을(를) 관련 있다고 표시함"
   },
   {
    "case": "A11",
@@ -1991,48 +2005,6 @@
       ]
      },
      {
-      "concept": "outpost",
-      "side": "black",
-      "favors": "black",
-      "metrics": {
-       "attacker_count": 1.0,
-       "defender_count": 2.0,
-       "is_pawn_undefendable_hole": 0.0,
-       "tied_defender_count": 0.0,
-       "pawn_supporters": 1.0,
-       "pawn_chasers": 0.0
-      },
-      "leds": [
-       {
-        "role": "target",
-        "color": "red",
-        "squares": [
-         "f3"
-        ]
-       },
-       {
-        "role": "attacker",
-        "color": "orange",
-        "squares": [
-         "d4"
-        ]
-       }
-      ],
-      "blockers": [],
-      "demo": [
-       "c7c5",
-       "f3g4",
-       "d8d6"
-      ],
-      "demo_fen": "r2q1rk1/2p3pp/1p3p2/p3p3/3nP3/P2P1B2/1P3PPP/R2Q1RK1 b - - 0 1",
-      "plan_aligned": false,
-      "subject": "d4",
-      "others": [],
-      "aimed": [
-       "f3"
-      ]
-     },
-     {
       "concept": "backward_pawn",
       "side": "white",
       "favors": "black",
@@ -2161,10 +2133,12 @@
       "fen_after": "r2q1rk1/2p3pp/1p3p2/p3p3/3nP3/P2P1B2/1P3PPP/R2Q1RK1 b - - 0 1"
      },
      {
-      "text": "d4 나이트는 폰에 쫓기지 않으며 f3 비숍을 겨눠요.",
+      "text": "앞이 막힌 백 d3 폰을 e5 폰이 겨눠요.",
       "squares": [
-       "f3",
-       "d4"
+       "d3",
+       "d4",
+       "e5",
+       "d8"
       ],
       "move": null,
       "fen_before": "r2q1rk1/2p3pp/1p3p2/p3p3/3nP3/P2P1B2/1P3PPP/R2Q1RK1 b - - 0 1",
@@ -2501,63 +2475,6 @@
       ]
      },
      {
-      "concept": "bad_bishop",
-      "side": "black",
-      "favors": "white",
-      "metrics": {
-       "black_bishop_moves": 5.0,
-       "attacker_count": 1.0,
-       "defender_count": 1.0,
-       "is_pawn_undefendable_hole": 0.0,
-       "tied_defender_count": 1.0,
-       "same_color_pawns": 2.0
-      },
-      "leds": [
-       {
-        "role": "blocker",
-        "color": "yellow",
-        "squares": [
-         "d5",
-         "c6"
-        ]
-       },
-       {
-        "role": "target",
-        "color": "red",
-        "squares": [
-         "e6"
-        ]
-       },
-       {
-        "role": "attacker",
-        "color": "orange",
-        "squares": [
-         "e1"
-        ]
-       },
-       {
-        "role": "defender",
-        "color": "blue",
-        "squares": [
-         "f7"
-        ]
-       }
-      ],
-      "blockers": [],
-      "demo": [
-       "f3h4",
-       "g8h8",
-       "d1f3"
-      ],
-      "demo_fen": "r2q1rk1/pp3p1p/2p1bp2/3p4/3P4/2P2N2/PP3PPP/R2QR1K1 w - - 0 1",
-      "plan_aligned": false,
-      "subject": "e6",
-      "others": [],
-      "aimed": [
-       "e6"
-      ]
-     },
-     {
       "concept": "isolated_pawn",
       "side": "black",
       "favors": "white",
@@ -2631,6 +2548,41 @@
       "others": [],
       "aimed": [
        "a8"
+      ]
+     },
+     {
+      "concept": "piece_activity",
+      "side": "black",
+      "favors": "white",
+      "metrics": {
+       "attacker_count": 0.0,
+       "defender_count": 2.0,
+       "is_pawn_undefendable_hole": 0.0,
+       "tied_defender_count": 0.0,
+       "white_rook_forward_squares": 0.0,
+       "black_rook_forward_squares": 0.0
+      },
+      "leds": [
+       {
+        "role": "target",
+        "color": "red",
+        "squares": [
+         "f8"
+        ]
+       }
+      ],
+      "blockers": [],
+      "demo": [
+       "d1d2",
+       "g8h8",
+       "d2h6"
+      ],
+      "demo_fen": "r2q1rk1/pp3p1p/2p1bp2/3p4/3P4/2P2N2/PP3PPP/R2QR1K1 w - - 0 1",
+      "plan_aligned": true,
+      "subject": "f8",
+      "others": [],
+      "aimed": [
+       "f8"
       ]
      }
     ],
@@ -2712,19 +2664,6 @@
      {
       "text": "f7 폰은 e6 비숍을 지키느라 묶여 있어요.",
       "squares": [
-       "e6",
-       "e1",
-       "f7"
-      ],
-      "move": null,
-      "fen_before": "r2q1rk1/pp3p1p/2p1bp2/3p4/3P4/2P2N2/PP3PPP/R2QR1K1 w - - 0 1",
-      "fen_after": "r2q1rk1/pp3p1p/2p1bp2/3p4/3P4/2P2N2/PP3PPP/R2QR1K1 w - - 0 1"
-     },
-     {
-      "text": "흑의 e6 비숍은 자기 폰들에 길이 막혔어요.",
-      "squares": [
-       "d5",
-       "c6",
        "e6",
        "e1",
        "f7"
@@ -2869,63 +2808,6 @@
       "others": [
        "e7"
       ],
-      "aimed": [
-       "e7"
-      ]
-     },
-     {
-      "concept": "mobility",
-      "side": "white",
-      "favors": "white",
-      "metrics": {
-       "white_forward_squares": 3.0,
-       "black_forward_squares": 0.0,
-       "attacker_count": 1.0,
-       "defender_count": 1.0,
-       "is_pawn_undefendable_hole": 0.0,
-       "tied_defender_count": 1.0
-      },
-      "leds": [
-       {
-        "role": "target",
-        "color": "red",
-        "squares": [
-         "e7"
-        ]
-       },
-       {
-        "role": "attacker",
-        "color": "orange",
-        "squares": [
-         "e1"
-        ]
-       },
-       {
-        "role": "defender",
-        "color": "blue",
-        "squares": [
-         "e8"
-        ]
-       },
-       {
-        "role": "control",
-        "color": "green",
-        "squares": [
-         "e5",
-         "e4"
-        ]
-       }
-      ],
-      "blockers": [],
-      "demo": [
-       "c3d5",
-       "e8f8",
-       "e1e7"
-      ],
-      "demo_fen": "r3k3/pp2nppp/8/8/8/2N5/PP3PPP/4R1K1 w - - 0 1",
-      "plan_aligned": false,
-      "subject": null,
-      "others": [],
       "aimed": [
        "e7"
       ]
@@ -10673,55 +10555,6 @@
       ]
      },
      {
-      "concept": "outpost",
-      "side": "white",
-      "favors": "white",
-      "metrics": {
-       "attacker_count": 1.0,
-       "defender_count": 1.0,
-       "is_pawn_undefendable_hole": 0.0,
-       "tied_defender_count": 1.0,
-       "pawn_supporters": 1.0,
-       "pawn_chasers": 0.0
-      },
-      "leds": [
-       {
-        "role": "target",
-        "color": "red",
-        "squares": [
-         "e7"
-        ]
-       },
-       {
-        "role": "attacker",
-        "color": "orange",
-        "squares": [
-         "d5"
-        ]
-       },
-       {
-        "role": "defender",
-        "color": "blue",
-        "squares": [
-         "d8"
-        ]
-       }
-      ],
-      "blockers": [],
-      "demo": [
-       "f1d1",
-       "d8e8",
-       "a4a5"
-      ],
-      "demo_fen": "2rq1rk1/1p2bppp/p2p4/3Np3/P3P3/1P1Q4/2P2PPP/R4RK1 w - - 1 2",
-      "plan_aligned": false,
-      "subject": "d5",
-      "others": [],
-      "aimed": [
-       "e7"
-      ]
-     },
-     {
       "concept": "backward_pawn",
       "side": "black",
       "favors": "white",
@@ -10857,17 +10690,6 @@
       "move": null,
       "fen_before": "2rq1rk1/1p2bppp/p2p4/3Np3/P3P3/1P1Q4/2P2PPP/R4RK1 b - - 0 1",
       "fen_after": "2rq1rk1/1p2bppp/p2p4/3Np3/P3P3/1P1Q4/2P2PPP/R4RK1 b - - 0 1"
-     },
-     {
-      "text": "d5 나이트는 폰에 쫓기지 않으며 e7 비숍을 겨눠요.",
-      "squares": [
-       "e7",
-       "d5",
-       "d8"
-      ],
-      "move": null,
-      "fen_before": "2rq1rk1/1p2bppp/p2p4/3Np3/P3P3/1P1Q4/2P2PPP/R4RK1 b - - 0 1",
-      "fen_after": "2rq1rk1/1p2bppp/p2p4/3Np3/P3P3/1P1Q4/2P2PPP/R4RK1 b - - 0 1"
      }
     ],
     "error": null
@@ -10932,55 +10754,6 @@
       "demo_fen": "2rq1rk1/1p2bppp/p2p4/3Np3/P3P3/1P1Q4/2P2PPP/R4RK1 w - - 1 2",
       "plan_aligned": false,
       "subject": "e7",
-      "others": [],
-      "aimed": [
-       "e7"
-      ]
-     },
-     {
-      "concept": "outpost",
-      "side": "white",
-      "favors": "white",
-      "metrics": {
-       "attacker_count": 1.0,
-       "defender_count": 1.0,
-       "is_pawn_undefendable_hole": 0.0,
-       "tied_defender_count": 1.0,
-       "pawn_supporters": 1.0,
-       "pawn_chasers": 0.0
-      },
-      "leds": [
-       {
-        "role": "target",
-        "color": "red",
-        "squares": [
-         "e7"
-        ]
-       },
-       {
-        "role": "attacker",
-        "color": "orange",
-        "squares": [
-         "d5"
-        ]
-       },
-       {
-        "role": "defender",
-        "color": "blue",
-        "squares": [
-         "d8"
-        ]
-       }
-      ],
-      "blockers": [],
-      "demo": [
-       "f1d1",
-       "d8e8",
-       "a4a5"
-      ],
-      "demo_fen": "2rq1rk1/1p2bppp/p2p4/3Np3/P3P3/1P1Q4/2P2PPP/R4RK1 w - - 1 2",
-      "plan_aligned": false,
-      "subject": "d5",
       "others": [],
       "aimed": [
        "e7"
@@ -11211,55 +10984,6 @@
       ]
      },
      {
-      "concept": "outpost",
-      "side": "white",
-      "favors": "white",
-      "metrics": {
-       "attacker_count": 1.0,
-       "defender_count": 1.0,
-       "is_pawn_undefendable_hole": 0.0,
-       "tied_defender_count": 1.0,
-       "pawn_supporters": 1.0,
-       "pawn_chasers": 0.0
-      },
-      "leds": [
-       {
-        "role": "target",
-        "color": "red",
-        "squares": [
-         "e7"
-        ]
-       },
-       {
-        "role": "attacker",
-        "color": "orange",
-        "squares": [
-         "d5"
-        ]
-       },
-       {
-        "role": "defender",
-        "color": "blue",
-        "squares": [
-         "d8"
-        ]
-       }
-      ],
-      "blockers": [],
-      "demo": [
-       "f1d1",
-       "d8e8",
-       "a4a5"
-      ],
-      "demo_fen": "2rq1rk1/1p2bppp/p2p4/3Np3/P3P3/1P1Q4/2P2PPP/R4RK1 w - - 1 2",
-      "plan_aligned": false,
-      "subject": "d5",
-      "others": [],
-      "aimed": [
-       "e7"
-      ]
-     },
-     {
       "concept": "backward_pawn",
       "side": "black",
       "favors": "white",
@@ -11478,55 +11202,6 @@
       "demo_fen": "2rq1rk1/1p2bppp/p2p4/3Np3/P3P3/1P1Q4/2P2PPP/R4RK1 w - - 1 2",
       "plan_aligned": false,
       "subject": "e7",
-      "others": [],
-      "aimed": [
-       "e7"
-      ]
-     },
-     {
-      "concept": "outpost",
-      "side": "white",
-      "favors": "white",
-      "metrics": {
-       "attacker_count": 1.0,
-       "defender_count": 1.0,
-       "is_pawn_undefendable_hole": 0.0,
-       "tied_defender_count": 1.0,
-       "pawn_supporters": 1.0,
-       "pawn_chasers": 0.0
-      },
-      "leds": [
-       {
-        "role": "target",
-        "color": "red",
-        "squares": [
-         "e7"
-        ]
-       },
-       {
-        "role": "attacker",
-        "color": "orange",
-        "squares": [
-         "d5"
-        ]
-       },
-       {
-        "role": "defender",
-        "color": "blue",
-        "squares": [
-         "d8"
-        ]
-       }
-      ],
-      "blockers": [],
-      "demo": [
-       "f1d1",
-       "d8e8",
-       "a4a5"
-      ],
-      "demo_fen": "2rq1rk1/1p2bppp/p2p4/3Np3/P3P3/1P1Q4/2P2PPP/R4RK1 w - - 1 2",
-      "plan_aligned": false,
-      "subject": "d5",
       "others": [],
       "aimed": [
        "e7"
@@ -18734,7 +18409,7 @@
   "same_rubric": true,
   "commits": [
    "ca968b2",
-   "4446112"
+   "cd90b28"
   ],
   "before": {
    "1": 18.55,
@@ -18743,9 +18418,9 @@
    "4": 13.0
   },
   "areas": {
-   "1": 0.69,
+   "1": 0.58,
    "2": 1.31,
-   "3": 0.65,
+   "3": 0.58,
    "4": 0.75
   },
   "layers": {
@@ -18768,7 +18443,7 @@
    "unrelated_demo": 5,
    "evasion": 2
   },
-  "total": 3.4,
+  "total": 3.22,
   "gained": [
    "A20",
    "C2b",

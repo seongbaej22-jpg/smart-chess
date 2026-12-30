@@ -3,8 +3,8 @@
 3레이어 코치를 제품 밖에서 100점 만점으로 채점한다. 기준은 정답지(`golden_cases.json`, 67문항), python-chess로 따로 계산한 사실, 깊이 18 Stockfish뿐이고 제품의 계산은 정답으로 쓰지 않는다.
 
 ```
-python evals/grade_coach.py --llm-mode mock --out evals/reports/my_mock.json --compare evals/reports/v3_strict_mock.json
-python evals/grade_coach.py --llm-mode ollama --model qwen2.5:3b --compare evals/reports/v3_strict_mock.json
+python evals/grade_coach.py --llm-mode mock --out evals/reports/my_mock.json --compare evals/reports/v4_strict_mock.json
+python evals/grade_coach.py --llm-mode ollama --model qwen2.5:3b --compare evals/reports/v4_strict_mock.json
 python evals/validate_golden.py     # 정답지를 고친 뒤 반드시 실행
 python -m pytest evals              # 채점기 자체 테스트
 ```
@@ -43,13 +43,17 @@ Stockfish는 `STOCKFISH_PATH`, `C:\tools\stockfish\stockfish.exe`, `PATH` 순서
 | `v1_mock` | `e111259` | 1판, 55문항 | 79.8 / 85 |
 | `v2_loose_mock` | `ca968b2` | 1판, 55문항 | 80.4 / 85 |
 | `v3_strict_mock` | `ca968b2` | 2판, 67문항 | 69.3 / 85 |
+| `v4_strict_mock` | `cd90b28` | 2판, 67문항 | 72.5 / 85 |
+
+`v4`에서는 새 코치의 수치와 문장까지 확인하도록 채점기를 넓히고, 판에서 사실인 네 문항(A01, B13, E10, E12)에 협공을 허용 근거로 더했다. 넓힌 채점기로 `ca968b2`를 다시 채점해도 69.3으로 같으므로 `v3`와 `v4`의 차이는 코치의 변화다.
 
 기준이 다른 성적표를 `--compare`로 견주면 그 사실을 주의로 적는다.
 
 ## 알아 둘 점
 
 - 세부 배점(`scoring.py`의 `PARTS`)과 "최선보다 0.6폰까지는 좋은 수" 같은 값은 이 도구가 정했다.
-- 무환각 검사는 칸, 기물, 수, 열린 파일, 칸 수, 공격·수비 수를 대조한다. "유난히 활약한다"는 상대의 같은 기물 평균보다 넓게 움직이는지로만 가린다.
+- 무환각 검사는 칸, 기물, 수, 열린 파일, 칸 수, 공격·수비 수와 "a8 룩이 a3 폰을 겨눠요" 같은 기물 사이의 관계(`relations.py`)를 대조한다. "유난히 활약한다"는 상대의 같은 기물 평균보다 넓게 움직이는지로만 가린다.
 - 공략 대상 검사는 칸과 파일을 건드리는지만 본다. 초보자가 납득할 시연인지는 설명력에서 매긴다.
 - 정답지를 보고 코치를 고치면 점수가 뜻을 잃는다. 오답은 원인을 고치고, 문항에 맞춘 예외는 넣지 않는다.
-- 제품의 출력 형식이 바뀌면 `adapter.py`만 고친다.
+- 채점기가 다시 셀 줄 모르는 수치는 점수에 넣지 않고 리포트의 "채점기가 확인하지 못한 것"에 적는다. 지금은 "잠자는 기물" 수(`*_sleeping_pieces`)와, 견줄 상대 기물이 없는 `piece_activity`가 그렇다.
+- 제품의 출력 형식이 바뀌면 `adapter.py`를 고치고, 새 수치가 생기면 `metrics.py`에 독립 계산을 더한다.
