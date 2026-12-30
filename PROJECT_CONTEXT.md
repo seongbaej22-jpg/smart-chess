@@ -19,7 +19,7 @@
 
 ## 3. 절대 지켜야 할 아키텍처 원칙
 1. **HAL 분리:** 모든 하드웨어 제어는 `HardwareInterface` 추상 클래스를 거치며, 추후 `esp32_serial.py`로 교체 가능해야 함.
-2. **환각 차단 (AI 역할 분리):** 로컬 LLM(1.5B~3B Q4, Ollama/llama.cpp OpenAI 호환 API)은 수를 직접 계산하지 않음. `python-chess` + Stockfish가 결정론적 팩트 JSON을 추출하고, LLM은 ① 6종 도구 의도 라우팅(손+음성 결합) ② 팩트 기반 한국어 Beat JSON 생성만 담당.
+2. **환각 차단 (AI 역할 분리):** 로컬 LLM(1.5B~3B Q4, Ollama/llama.cpp OpenAI 호환 API)은 수를 직접 계산하지 않음. `python-chess` + Stockfish가 결정론적 팩트 JSON을 추출하고, LLM은 ① 규칙으로 정하기 어려운 말의 의도 라우팅(손+음성 결합) ② 팩트 기반 한국어 Beat JSON 생성만 담당.
 3. **배리어 동기화:** 각 Beat는 `TTS_DONE`과 `HW_ACK` 둘 다 완료되어야 다음 Beat로 진행. 중단 시 TTS는 즉시 정지하되 기물 이동은 ACK까지 대기해 물리/논리 보드 불일치 방지.
 4. **Fair Play Lock:** Lichess 실시간 랭크전 연동 시 Stockfish·LLM·Eval Bar 자동 강제 차단.
 
@@ -27,5 +27,8 @@
 - [완료] 1단계: `schemas.py`, `fsm.py`, `event_bus.py`, `base.py`, `mock_hw.py`, `motion_planner.py`, `sync_runner.py` (pytest 69개 + mypy --strict 통과)
 - [완료] 2단계: `stockfish_engine.py`, `fact_extractor.py`
 - [완료] 3단계: `app/coach/`(라우터, Beat 해설, 환각 검사), `session_manager.py`(중첩 탐색, RFID 고장 복구), `app/main.py` + `web/index.html`(2D 웹 시뮬레이터)
+- [완료] 형세 설명 3레이어: 진단(0) → 측정(1, 수치와 다색 LED) → 가치(2, 비유와 오해 풀이) → 결과(3, 수순 시연). "왜?"라고 되물으면 다음 레이어로 내려감
+  - 근거: `app/analyzer/evidence.py`(`EvidenceItem`, `PositionDiagnosis`), 경계값 0.4/1.2/2.5는 `severity.py`, 개념 카드 24개는 `app/coach/concept_cards.py`
+  - 개념을 추가할 때: `ConceptId`와 카드를 함께 넣고, 문장은 빈칸을 채운 뒤에도 15~35자(테스트가 확인)
 - [완료] 병렬 트랙: `motion_optimizer.py`, `physics_profile.py` CoreXY 경로 최적화와 리플레이 뷰어 (아직 `motion_planner.py`에 연결하지 않음)
 - [예정] 4단계: 음성(`whisper.cpp` + 1.5초 소프트 커밋), 로컬 TTS, Lichess/Chess.com 플러그인

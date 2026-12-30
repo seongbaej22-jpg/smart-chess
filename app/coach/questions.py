@@ -75,6 +75,7 @@ _MEANING = re.compile(
     r"의미|뜻이|뜻은|뜻을|개념|정의|이란|모르겠|몰라|설명해|알려\s?줘|가르쳐"
 )
 _STUCK = re.compile(r"못\s?(?:움직|가|나|나가)|안\s?움직|갈\s?(?:데|곳)")
+_JUDGED = re.compile(r"별로|나쁜|나빠|안\s?좋|약해|약한|쓸모|답답|활약|좋은\s?(?:거|건)|잘\s?(?:있|하고)")
 # 수를 가정하거나 가리키는 말. 형세가 아니라 그 수를 묻는 질문이다
 _ABOUT_MOVE = re.compile(
     r"(?:이|그|저|방금|둔|무슨|어떤)\s?수(?![비순])|두면|둬도|가면|잡으면|옮기면|"
@@ -184,7 +185,8 @@ def _about_piece(
     """'내 비숍이 왜 못 움직여?', 'd6 비숍은 왜 좋아?'처럼 기물을 콕 집은 질문."""
     if about_move or concept not in (None, ConceptId.PIECE_ACTIVITY, ConceptId.TRAPPED_PIECE):
         return None
-    if not (_WHY.search(text) or _STUCK.search(text)):
+    judged = _JUDGED.search(text) is not None and speech.is_question(text)
+    if not (judged or _WHY.search(text) or _STUCK.search(text)):
         return None
     kind, squares = speech.piece_in(text), speech.squares_in(text)
     if kind is None or kind in (chess.PAWN, chess.KING) or len(squares) > 1:

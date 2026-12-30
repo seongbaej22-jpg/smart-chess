@@ -80,7 +80,7 @@
 
   .stage {
     --cols: 11.4;
-    position: relative; flex: 1; max-width: min(860px, calc((100vh - 446px) * 11.4 / 8)); min-width: 0;
+    position: relative; flex: 1; max-width: min(860px, calc((100vh - 494px) * 11.4 / 8)); min-width: 0;
     aspect-ratio: 11.4 / 8; touch-action: none; user-select: none;
   }
   .stage .frame { position: absolute; left: calc(1.7 / 11.4 * 100%); width: calc(8 / 11.4 * 100%); inset-block: 0; outline: 5px solid #262c31; border-radius: 1px; }
@@ -105,6 +105,12 @@
   .cell.to { --led: var(--to); }
   .cell.threat { --led: var(--threat); }
   .cell.warned { --led: var(--warn); }
+  .cell.red { --led: var(--threat); }
+  .cell.blue { --led: var(--from); }
+  .cell.yellow { --led: var(--warn); }
+  .cell.green { --led: var(--to); }
+  /* 길로 이어지는 칸은 근거가 되는 칸보다 약하게 켠다. */
+  .cell.led.green::after { background: radial-gradient(circle, var(--led) 14%, transparent 40%); box-shadow: none; }
   .piece {
     position: absolute; pointer-events: none; z-index: 2;
     transition: left .35s ease, top .35s ease, scale .15s, filter .15s;
@@ -115,6 +121,18 @@
 
   .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; color: var(--muted); font-size: 12px; }
   .legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; background: var(--led); }
+
+  /* --- 형세 설명의 레이어 --- */
+  .layers { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 30px; }
+  .layers ol { display: flex; margin: 0; padding: 0; list-style: none; }
+  .layers li {
+    height: 28px; padding: 0 12px; display: flex; align-items: center; gap: 6px;
+    border: 1px solid var(--line); margin-left: -1px; color: var(--muted); white-space: nowrap;
+  }
+  .layers li:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+  .layers li:last-child { border-radius: 0 6px 6px 0; }
+  .layers li[aria-current] { background: var(--accent); border-color: var(--accent); color: #08131f; font-weight: 600; }
+  .layers li.passed { color: var(--text); background: var(--raised); }
 
   /* --- 코치 자막과 상태 --- */
   .caption {
@@ -213,6 +231,8 @@
     .rig { gap: 6px; }
     .eval, .eval button { width: 38px; }
     .lane { grid-template-columns: 26px minmax(0, 1fr) 124px; }
+    .layers ol { width: 100%; }
+    .layers li { flex: 1; justify-content: center; padding: 0 4px; font-size: 12px; }
   }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -240,9 +260,12 @@
       </div>
       <div class="stage" id="stage"><div class="frame"></div></div>
     </div>
-    <div class="legend">
-      <span style="--led:var(--from)">출발</span><span style="--led:var(--to)">도착·추천</span>
-      <span style="--led:var(--threat)">위협</span><span style="--led:var(--warn)">문제 칸</span>
+    <div class="legend" id="legend"></div>
+    <div class="layers">
+      <ol id="layers" aria-label="설명 레이어">
+        <li>Layer 0 진단</li><li>Layer 1 측정</li><li>Layer 2 가치</li><li>Layer 3 결과</li>
+      </ol>
+      <span class="fact" id="topic"></span>
     </div>
 
     <div class="caption" aria-live="polite">
@@ -315,12 +338,22 @@ const STATES = {
 const GRADES = { best: "최선", good: "무난", inaccuracy: "부정확", mistake: "실수", blunder: "블런더" };
 const PHRASES = {
   PLAY: ["아 여기 둘까, 저렇게 하면 안 되는데", "e4", "확정", "Nf3 둘게", "힌트 줘", "취소", "복기하자"],
-  REVIEW: ["여기서 상대가 이렇게 할 수도 있나?", "이거 여기 두면 안 돼?", "그 다음은?", "왜 실수야?", "뭐가 제일 좋아?", "지금 누가 유리해?", "알겠어"],
+  REVIEW: ["왜 불리해?", "지금 형세 어때?", "여기서 상대가 이렇게 할 수도 있나?", "이거 여기 두면 안 돼?", "왜 실수야?", "뭐가 제일 좋아?", "열린 파일이 뭐야?"],
+  // 형세를 설명하는 중에 이어서 물을 만한 말
+  FOLLOW_UP: ["왜?", "그게 왜 문제야?", "막고 있으니까 괜찮은 거 아니야?", "그래서 당장 뭐가 문제야?", "다른 이유는?", "그럼 어떻게 막아?", "알겠어"],
 };
+const LEGENDS = {
+  move: [["--from", "출발"], ["--to", "도착·추천"], ["--threat", "위협"], ["--warn", "문제 칸"]],
+  evidence: [["--threat", "유리한 쪽 기물·칸"], ["--from", "약점"], ["--warn", "막는 기물"], ["--to", "길·갈 수 있는 칸"]],
+};
+const SEVERITY = { equal: "비슷함", slight: "조금 유리", clear: "확실히 유리", winning: "크게 앞섬" };
+const DIAGNOSES = { equal: "호각", evidence: "근거 있음", dynamic_line_only: "수순으로만 기움" };
+const LED_KINDS = ["from", "to", "threat", "warned", "red", "blue", "yellow", "green"];
 
 let socket = null;
 let state = null;
 let samples = [];
+let concepts = {}; // 개념 id -> 한국어 이름
 let clockOffset = 0; // performance.now() - 서버 시각(ms)
 const send = (message) => {
   if (socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
@@ -345,6 +378,7 @@ function receive(message) {
   switch (message.type) {
     case "hello":
       samples = message.samples;
+      concepts = message.concepts;
       renderSamples();
       showNotice("info", "");
       applyState(message.state);
@@ -463,19 +497,37 @@ function advanceMotion(placement) {
 
 // --- LED ----------------------------------------------------------------------
 
+let evidenceLit = false; // 형세의 근거를 여러 색으로 켜 둔 상태
 function clearLeds() {
-  for (const cell of cells.values()) cell.classList.remove("led", "from", "to", "threat", "warned");
+  evidenceLit = false;
+  for (const cell of cells.values()) cell.classList.remove("led", ...LED_KINDS);
 }
 function light(loc, kind) {
   const cell = cells.get(loc);
   if (!cell) return;
-  cell.classList.remove("from", "to", "threat", "warned");
+  cell.classList.remove(...LED_KINDS);
   cell.classList.add("led", kind);
+}
+let legendShown = null;
+function showLegend(name) {
+  if (legendShown === name) return;
+  legendShown = name;
+  $("legend").replaceChildren(...LEGENDS[name].map(([color, label]) => {
+    const item = el("span", "", label);
+    item.style.setProperty("--led", `var(${color})`);
+    return item;
+  }));
 }
 function showBeatLeds(beat) {
   clearLeds();
   const highlight = beat.highlight;
-  if (highlight) {
+  evidenceLit = Boolean(highlight?.groups);
+  if (highlight || beat.board_action) showLegend(evidenceLit ? "evidence" : "move");
+  if (evidenceLit) {
+    // 길을 먼저 켜서, 같은 칸이 겹치면 근거가 되는 색이 남게 한다.
+    const groups = [...highlight.groups].sort((a, b) => (b.role === "path") - (a.role === "path"));
+    for (const group of groups) group.squares.forEach((square) => light(square, group.color));
+  } else if (highlight) {
     const kind = { threat: "threat", bad: "warned", good: "to", info: "from" }[highlight.tone];
     highlight.squares.forEach((square) => light(square, kind));
     // 두 칸짜리 안내와 추천은 [출발, 도착] 순서로 온다.
@@ -561,9 +613,10 @@ function setupPointer() {
 // --- 상태 ----------------------------------------------------------------------
 
 let handSeenAt = 0;
-let phraseMode = null;
+let phraseSet = null;
 function applyState(next) {
   if (!state || state.sample_id !== next.sample_id) resetCaption();
+  if (state && state.fen !== next.fen && evidenceLit) clearLeds();
   state = next;
   advanceMotion(next.placement);
   renderPieces(next.placement);
@@ -601,14 +654,17 @@ function applyState(next) {
     $("hand-uci").textContent = `${next.recent_hand_move.uci.slice(0, 2)}→${next.recent_hand_move.uci.slice(2)}`;
   }
   $("hand").hidden = !next.recent_hand_move;
-  if (phraseMode !== next.mode) {
-    phraseMode = next.mode;
-    $("phrases").replaceChildren(...PHRASES[next.mode].map((text) => {
+  renderLayers(next.explanation);
+  const phrases = next.explanation ? "FOLLOW_UP" : next.mode;
+  if (phraseSet !== phrases) {
+    phraseSet = phrases;
+    $("phrases").replaceChildren(...PHRASES[phrases].map((text) => {
       const button = el("button", "", text);
       button.type = "button";
       button.onclick = () => say(text);
       return button;
     }));
+    $("phrases").scrollLeft = 0;
   }
   document.querySelectorAll("[data-sample]").forEach((button) => {
     button.setAttribute("aria-pressed", button.dataset.sample === next.sample_id);
@@ -618,6 +674,17 @@ function applyState(next) {
   for (let i = waiters.length - 1; i >= 0; i--) {
     if (waiters[i].condition()) waiters.splice(i, 1)[0].resolve();
   }
+}
+
+/** 지금 설명이 어느 레이어까지 내려왔는지와, 무엇을 설명하는 중인지 보여 준다. */
+function renderLayers(explanation) {
+  const current = explanation?.current_layer ?? -1;
+  [...$("layers").children].forEach((item, index) => {
+    item.toggleAttribute("aria-current", index === current);
+    item.classList.toggle("passed", index < current);
+  });
+  const concept = concepts[explanation?.active_concept_id];
+  $("topic").replaceChildren(...(concept ? ["설명 중인 근거 ", el("b", "", concept)] : []));
 }
 
 function renderEval() {
@@ -642,7 +709,7 @@ function renderSamples() {
     return button;
   };
   $("samples").replaceChildren(
-    ...samples.map((sample, index) => make(sample.id, `${"①②③"[index] ?? ""} ${sample.title}`)),
+    ...samples.map((sample, index) => make(sample.id, `${"①②③④"[index] ?? ""} ${sample.title}`)),
     make("start", "초기 배치"),
   );
 }
@@ -689,6 +756,8 @@ function onEvent(event, t) {
   switch (event.type) {
     case "router_decided": showRouter(event); break;
     case "facts_extracted": showFacts(event); break;
+    case "diagnosis_ready": showDiagnosis(event); break;
+    case "layer_explained": showEvidence(event); break;
     case "script_prepared": prepared = event; break;
     case "beat_started":
       showBeatLeds(event.beat);
@@ -698,7 +767,7 @@ function onEvent(event, t) {
     case "speech_finished": timelineMark(event.index, "speech", t, event.ok); break;
     case "motion_finished": timelineMark(event.index, "motion", t, event.ok); break;
     case "beat_completed": timelineMark(event.index, "released", t, true); break;
-    case "script_finished": clearLeds(); $("caption").classList.add("past"); timelineEnd(event.report, t); break;
+    case "script_finished": if (!evidenceLit) clearLeds(); $("caption").classList.add("past"); timelineEnd(event.report, t); break;
     case "notice": showNotice(event.level, event.text); break;
     case "hand_move_detected": showNotice("info", event.move.legal ? "" : "규칙에 어긋난 손 이동입니다."); break;
     case "fault_recovery": showRecovery(event.report); break;
@@ -713,7 +782,7 @@ function resetCaption() {
   $("caption").className = "idle";
 }
 function showRecovery(report) {
-  for (const cell of cells.values()) cell.classList.remove("led", "warned");
+  clearLeds();
   report.mismatches.forEach((item) => light(item.location, "warned"));
 }
 
@@ -762,14 +831,41 @@ function showRouter(event) {
   const filled = Object.entries(event.decision).filter(([, value]) => value !== null && value !== false && value.length !== 0);
   showJson("router", { utterance: event.utterance, ...Object.fromEntries(filled) });
 }
+const score = (cp) => `${cp > 0 ? "+" : cp < 0 ? "−" : ""}${(Math.abs(cp) / 100).toFixed(2)}`;
+function add(label, value) {
+  const item = el("span", "fact", `${label} `);
+  item.append(el("b", "", value));
+  return item;
+}
+let diagnosis = null; // 마지막으로 받은 형세 진단
+function showDiagnosis(event) {
+  diagnosis = event.diagnosis;
+  $("facts-meta").textContent = `진단 ${Math.round(event.elapsed_ms)} ms`;
+}
+/** 이번 답에 쓴 근거를 먼저, 전체 진단은 접어서 보여 준다. */
+function showEvidence(event) {
+  const { active_evidence: evidence, active_concept_id: id } = event;
+  const summary = [];
+  if (diagnosis && event.symbol) {
+    const mate = diagnosis.white_mate_in;
+    summary.push(
+      add("형세", `${event.symbol} ${{ white: "백이 ", black: "흑이 " }[diagnosis.leader] ?? ""}${SEVERITY[event.severity]}`),
+      add("백 기준 점수", mate ? `M${mate}` : score(diagnosis.white_cp)),
+      add("분류", DIAGNOSES[event.diagnosis_kind]),
+    );
+  }
+  if (id) summary.push(add("근거", concepts[id] ?? id));
+  $("facts-summary").replaceChildren(...summary);
+  const shown = { current_layer: event.current_layer, active_concept_id: id };
+  if (evidence) {
+    const { layer1_evidence, layer3_plan, priority_score, side } = evidence;
+    Object.assign(shown, { side, priority_score, layer1_evidence, layer3_plan });
+  }
+  if (diagnosis && event.symbol) shown.diagnosis = diagnosis;
+  showJson("facts", shown);
+}
 function showFacts(event) {
   const facts = event.facts;
-  const add = (label, value) => {
-    const item = el("span", "fact", `${label} `);
-    item.append(el("b", "", value));
-    return item;
-  };
-  const score = (cp) => `${cp > 0 ? "+" : cp < 0 ? "−" : ""}${(Math.abs(cp) / 100).toFixed(2)}`;
   $("facts-meta").textContent = `${Math.round(event.elapsed_ms)} ms`;
   $("facts-summary").replaceChildren(...(facts.kind === "analysis"
     ? [add("수", facts.san), add("등급", GRADES[facts.grade]), add("둔 쪽 점수", `${score(facts.eval_before_cp)} → ${score(facts.eval_after_cp)}`), add("반박", facts.refutation_san.join(" ") || "없음")]
@@ -941,6 +1037,7 @@ $("recover").onclick = () => send({ type: "recover" });
 buildBoard();
 setupPointer();
 showTts();
+showLegend("move");
 if ("speechSynthesis" in window) speechSynthesis.getVoices(); // 목록을 미리 불러오게 한다
 connect();
 </script>

@@ -27,6 +27,7 @@ from fastapi.responses import FileResponse
 from pydantic import TypeAdapter, ValidationError
 
 from app.analyzer.stockfish_engine import EngineConfig, StockfishEngine
+from app.coach.concept_cards import CARDS
 from app.coach.llm_client import LlmClient, LlmConfig
 from app.coach.schemas import (
     BoardSnapshot,
@@ -91,7 +92,15 @@ SAMPLES: tuple[SamplePosition, ...] = (
         description="기물 수는 같지만 백 킹이 열린 e파일에 남아 있습니다.",
         fen="r3r1k1/ppq2ppp/2pb1n2/3p4/3P2b1/2PQ1N2/PP2BPPP/R1B1K2R w - - 0 1",
         hand_move=None,
-        question="지금 형세가 어때? 누가 유리해?",
+        question="왜 불리해?",
+    ),
+    SamplePosition(
+        id="space",
+        title="공간 차이",
+        description="기물 수도 같고 킹도 안전하지만, 흑은 중앙이 좁고 d7 비숍이 갇혀 있습니다.",
+        fen="r2q1rk1/pp1bbppp/2n1p3/2npP3/5P2/2N1BN2/PPPQB1PP/R4RK1 w - - 0 12",
+        hand_move=None,
+        question="지금 형세 어때?",
     ),
 )
 
@@ -179,6 +188,7 @@ class Simulator:
             {
                 "type": "hello",
                 "samples": [sample.model_dump(mode="json") for sample in SAMPLES],
+                "concepts": {concept: card.name_ko for concept, card in CARDS.items()},
                 "state": self._snapshot(),
             }
         )

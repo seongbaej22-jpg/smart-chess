@@ -120,7 +120,7 @@ def tactic_factor(
         or _pin(board, steps, ply, prey)
         or _loose(board, steps, ply, winner, prey)
     )
-    if found is None:
+    if found is None or not _on_board(board, found):
         found = Factor(
             kind=FactorKind.TACTIC,
             side=side_of(winner),
@@ -129,6 +129,15 @@ def tactic_factor(
             weight_cp=gain_cp,
         )
     return found.model_copy(update={"amount": gain_cp, "weight_cp": gain_cp, "engine_cp": gain_cp})
+
+
+def _on_board(board: chess.Board, factor: Factor) -> bool:
+    """수순 도중에 옮겨 온 기물은 아직 그 칸에 없다. 그런 기물의 이름은 말할 수 없다."""
+    return all(
+        board.piece_at(chess.parse_square(ref.square)) is not None
+        and piece_ref(board, chess.parse_square(ref.square)) == ref
+        for ref in (*factor.pieces, *factor.others)
+    )
 
 
 def _fork(

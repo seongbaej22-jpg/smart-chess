@@ -10,13 +10,13 @@ import asyncio
 import json
 import random
 import time
-from collections.abc import AsyncIterator, Callable, Iterator, Mapping
-from contextlib import asynccontextmanager
+from collections.abc import Callable, Iterator
 from typing import Any
 
 import chess
 import httpx
 import pytest
+from coach_table import DEPTH, MOCK_LLM, Clock, ask, open_table
 from fastapi.testclient import TestClient
 from starlette.testclient import WebSocketTestSession
 from starlette.websockets import WebSocketDisconnect
@@ -43,25 +43,17 @@ from app.coach.schemas import (
     HandPlacement,
     RecoveryStatus,
     RollbackScope,
-    RouterDecision,
-    RouterInput,
-    ScriptPrepared,
     ScriptSource,
     SessionMode,
 )
 from app.core.schemas import (
-    AnalysisFactBundle,
-    Event,
     HardwareAck,
     IllegalMoveFact,
     IllegalReason,
-    Location,
     MotionCommand,
     MoveAction,
-    PieceSymbol,
     PieceTransfer,
     SessionState,
-    Side,
     UndoAction,
 )
 from app.hardware.base import HardwareError
@@ -69,101 +61,12 @@ from app.hardware.hand_board import HandBoard
 from app.hardware.motion_planner import MotionPlanningError
 from app.hardware.virtual_board import VirtualBoard
 from app.main import SAMPLES, Settings, create_app
-from app.orchestrator.session_manager import SessionConfig, SessionManager
-from app.plugins.voice_tts import MockSpeech, SpeechOutput, WebSocketTTS
+from app.plugins.voice_tts import WebSocketTTS
 
-DEPTH = 8
 HANGING_QUEEN = "r1bqkbnr/pppp1ppp/2n5/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR w KQkq - 2 3"
 PINNED_KNIGHT = "r1bqk2r/ppp2ppp/2n2n2/3pp3/1b1PP3/2N2N2/PPP2PPP/R1BQKB1R w KQkq - 0 6"
 AFTER_E4 = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
 OPPONENT_QUESTION = "여기서 상대가 이렇게 할 수도 있나?"
-MOCK_LLM = LlmConfig(mode="mock")
-
-
-class Clock:
-    def __init__(self) -> None:
-        self.now = 100.0
-
-    def __call__(self) -> float:
-        return self.now
-
-
-class Table:
-    """세션과 가상 판을 함께 들고, 사람이 하는 동작을 흉내 낸다."""
-
-    def __init__(self, session: SessionManager, hardware: VirtualBoard, clock: Clock) -> None:
-        self.session = session
-        self.hardware = hardware
-        self.clock = clock
-        self.events = session.bus.subscribe(Event, maxsize=2000)
-
-    async def move(self, src: str, dst: str) -> None:
-        await self.session.settle_for_hand(src, dst)
-        self.hardware.human_move(self.session.board.hand_transfers(src, dst))
-
-    async def say(self, text: str) -> RouterDecision:
-        return await self.session.handle_utterance(text)
-
-    def seen(self, kind: type[Event]) -> list[Any]:
-        return [event for event in self.events._items if isinstance(event, kind)]
-
-    def last_script(self) -> CoachScript:
-        script = self.seen(ScriptPrepared)[-1].script
-        assert isinstance(script, CoachScript)
-        return script
-
-    def assert_in_sync(self) -> None:
-        assert self.hardware.placement == self.session.board.placement()
-
-
-@asynccontextmanager
-async def open_table(
-    fen: str = chess.STARTING_FEN,
-    mode: SessionMode = SessionMode.PLAY,
-    *,
-    speech: SpeechOutput | None = None,
-    hardware: VirtualBoard | None = None,
-    llm: LlmClient | None = None,
-) -> AsyncIterator[Table]:
-    clock = Clock()
-    board = hardware or VirtualBoard(HandBoard().placement(), time_scale=0)
-    async with StockfishEngine() as engine:
-        session = SessionManager(
-            board,
-            speech or MockSpeech(time_scale=0),
-            engine,
-            llm=llm or LlmClient(MOCK_LLM),
-            config=SessionConfig(analysis_depth=DEPTH, eval_depth=4),
-            clock=clock,
-        )
-        await session.start()
-        if fen != chess.STARTING_FEN:
-
-            async def arrange(placement: Mapping[Location, PieceSymbol]) -> None:
-                board.set_up(placement)
-
-            await session.load_position(fen, arrange)
-        await session.set_mode(mode)
-        try:
-            yield Table(session, board, clock)
-        finally:
-            await session.close()
-
-
-def ask(
-    text: str,
-    mode: SessionMode = SessionMode.REVIEW,
-    hand: HandMove | None = None,
-    fen: str = chess.STARTING_FEN,
-) -> RouterInput:
-    turn = Side.WHITE if chess.Board(fen).turn else Side.BLACK
-    return RouterInput(
-        mode=mode,
-        turn=turn,
-        utterance_text=text,
-        recent_hand_move=hand,
-        current_board_fen=fen,
-    )
 
 
 def hand_move(uci: str, piece: str) -> HandMove:
@@ -719,7 +622,7 @@ def test_websocket_question_drives_the_whole_pipeline(web: TestClient) -> None:
     with web.websocket_connect("/ws") as socket:
         browser = Browser(socket)
         hello = browser.wait(lambda m: m["type"] == "hello")
-        assert [s["id"] for s in hello["samples"]] == ["blunder", "pin", "positional"]
+        assert [s["id"] for s in hello["samples"]] == ["blunder", "pin", "positional", "space"]
         assert hello["state"]["fen"] == chess.STARTING_FEN
 
         browser.send(type="load_sample", sample_id="blunder")
@@ -742,6 +645,29 @@ def test_websocket_question_drives_the_whole_pipeline(web: TestClient) -> None:
 
         browser.send(type="utterance", text="알겠어")
         browser.wait_state(fen=HANGING_QUEEN, exploring_depth=0, session="ready")
+
+
+def test_websocket_sends_layers_and_colored_leds(web: TestClient) -> None:
+    with web.websocket_connect("/ws") as socket:
+        browser = Browser(socket)
+        assert "blocked_open_file" in browser.wait(lambda m: m["type"] == "hello")["concepts"]
+        browser.send(type="load_sample", sample_id="positional")
+        browser.wait_state(sample_id="positional")
+        browser.send(type="set_mode", mode="REVIEW")
+        browser.wait_state(mode="REVIEW")
+        browser.send(type="utterance", text="왜 불리해?")
+        assert browser.wait_event("layer_explained")["current_layer"] == 0
+        browser.wait_event("script_finished")
+        browser.send(type="utterance", text="막고 있으니까 괜찮은 거 아니야?")
+        explained = browser.wait_event("layer_explained")
+        assert (explained["current_layer"], explained["active_concept_id"]) == (
+            2,
+            "blocked_open_file",
+        )
+        groups = browser.wait_event("beat_started")["beat"]["highlight"]["groups"]
+        assert {g["role"]: g["color"] for g in groups}["blocker"] == "yellow"
+        state = browser.wait(lambda m: m["type"] == "state" and m["explanation"] is not None)
+        assert state["explanation"]["current_layer"] in (0, 2)
 
 
 def test_websocket_fault_injection_and_recovery(web: TestClient) -> None:
@@ -977,7 +903,7 @@ def test_samples_match_their_descriptions() -> None:
         assert HandBoard(sample.fen).fen == sample.fen
         assert isinstance(sample.question, str) and sample.question
     legal = {s.id: s.hand_move and HandBoard(s.fen).legal_uci(*s.hand_move) for s in SAMPLES}
-    assert legal == {"blunder": "h5e5", "pin": None, "positional": None}
+    assert legal == {"blunder": "h5e5", "pin": None, "positional": None, "space": None}
 
 
 def test_rollback_scopes() -> None:

@@ -17,7 +17,6 @@ from typing import Literal
 
 import chess
 
-from app.analyzer.fact_extractor import find_pins
 from app.analyzer.position_factors import (
     Factor,
     FactorKind,
@@ -315,8 +314,3 @@ def _tactic(
     """최선으로 둬도 곧바로 생기는 기물의 득실."""
     white = (facts.material_delta_cp > 0) == (facts.side is Side.WHITE)
     return tactic_factor(board, line, white, abs(facts.material_delta_cp))
-
-
-def pinner_of(board: chess.Board, square: str) -> PieceRef | None:
-    """square의 기물을 핀으로 묶은 상대 기물."""
-    return next((p.pinner for p in find_pins(board) if p.pinned.square == square), None)

@@ -253,7 +253,7 @@ _ALL = (
     _card(
         ConceptId.UNCASTLED_KING,
         "가운데 남은 킹",
-        r"캐슬링|킹이?\s?(?:\S+\s)?(?:가운데|중앙|중간)",
+        r"캐슬링|킹이?\s?(?:\S+\s)?(?:가운데|중앙|중간)|(?:가운데|중앙)에?\s?(?:남은|있는)\s?킹",
         criterion="캐슬링으로 킹을 구석에 숨겼는지를 봐요.",
         measured=("{king:은/는} 가운데 있고 이제 캐슬링할 수 없어요.",),
         metrics=("castling_rights", "open_center_files"),
