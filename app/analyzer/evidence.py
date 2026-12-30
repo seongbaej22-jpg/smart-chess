@@ -11,14 +11,19 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Literal
 
 import chess
 
 from app.analyzer.activity import activity_of, escape_squares, forward_squares, piece_moves
-from app.analyzer.eval_reasons import EvaluationReasoner, EvaluationReasons, PieceWorth
+from app.analyzer.eval_reasons import (
+    EvaluationReasoner,
+    EvaluationReasons,
+    PieceWorth,
+    king_in_danger,
+)
 from app.analyzer.fact_extractor import PIECE_VALUES, describe_position
 from app.analyzer.position_factors import (
     MINORS,
@@ -34,7 +39,13 @@ from app.analyzer.position_factors import (
     piece_ref,
     position_factors,
 )
-from app.analyzer.pressure import TargetPressure, king_zone
+from app.analyzer.pressure import (
+    PressureMove,
+    TargetPressure,
+    attackers_of,
+    fire_on,
+    king_zone,
+)
 from app.analyzer.proof import LedGroup, entry_squares, leds, promotion_path, prove, sleeping_pieces
 from app.analyzer.severity import Severity, severity_of, symbol_of
 from app.analyzer.stockfish_engine import StockfishEngine
@@ -62,6 +73,7 @@ _ENOUGH_CP = {Severity.SLIGHT: 20, Severity.CLEAR: 30, Severity.WINNING: 75}
 _WORTH_TELLING = 20  # 크게 기운 국면에서 이보다 작은 근거는 말하지 않는다
 _MATE_TIER, _TACTIC_TIER, _MATERIAL_TIER, _KING_TIER = 10_000, 2_000, 1_000, 600
 _TOP_POSITIONAL = 500
+_MISSED_CAP = 60  # 수순이 건드리지 않는 근거의 최고 점수. 맞물리는 근거는 언제나 이보다 높다
 
 
 class ConceptId(StrEnum):
@@ -77,7 +89,8 @@ class ConceptId(StrEnum):
     BACK_RANK = "back_rank"
     CHECKMATE = "checkmate"
     # 포지션
-    OPEN_FILE = "open_file"
+    OPEN_FILE = "open_file"  # 킹 쪽 파일로 상대 룩이나 퀸의 길이 열렸다
+    ROOK_OPEN_FILE = "rook_open_file"  # 룩이나 퀸이 열린 파일을 차지했다
     BLOCKED_OPEN_FILE = "blocked_open_file"
     KING_SAFETY = "king_safety"
     UNCASTLED_KING = "uncastled_king"
@@ -94,6 +107,7 @@ class ConceptId(StrEnum):
     SEVENTH_RANK = "seventh_rank"
     MATERIAL = "material"
     CROSS_FIRE = "cross_fire"
+    PRESSURE_POINT = "pressure_point"
 
 
 class EvaluationAxis(StrEnum):
@@ -105,6 +119,15 @@ class EvaluationAxis(StrEnum):
     PAWN_STRUCTURE = "pawn_structure"
     SPACE_CENTER = "space_center"
     DEVELOPMENT_INITIATIVE = "development_initiative"  # 앞의 다섯을 돕는 동적인 축
+
+
+class PlanAnchor(StrEnum):
+    """근거가 엔진의 수순과 얼마나 맞물리는지."""
+
+    BEST = "best"  # 최선 수순이 이 근거의 타깃을 실제로 노린다
+    GOOD = "good"  # 최선과 점수가 비슷한 다른 수순이 노린다
+    MISSED = "missed"  # 좋은 수순 가운데 이 타깃을 건드리는 것이 없다
+    UNKNOWN = "unknown"  # 엔진 없이 판의 모양만 보고 찾은 근거
 
 
 class ConceptCategory(StrEnum):
@@ -129,6 +152,7 @@ _CONCEPT_OF: dict[FactorKind, ConceptId] = {
     FactorKind.MATERIAL: ConceptId.MATERIAL,
     FactorKind.KING_ATTACK: ConceptId.KING_SAFETY,
     FactorKind.KING_CENTER: ConceptId.UNCASTLED_KING,
+    FactorKind.PAWN_SHIELD: ConceptId.KING_SAFETY,
     FactorKind.PASSED_PAWN: ConceptId.PASSED_PAWN,
     FactorKind.ISOLATED_PAWN: ConceptId.ISOLATED_PAWN,
     FactorKind.DOUBLED_PAWN: ConceptId.DOUBLED_PAWN,
@@ -137,7 +161,7 @@ _CONCEPT_OF: dict[FactorKind, ConceptId] = {
     FactorKind.BAD_BISHOP: ConceptId.BAD_BISHOP,
     FactorKind.PASSIVE_PIECE: ConceptId.PIECE_ACTIVITY,
     FactorKind.BISHOP_PAIR: ConceptId.BISHOP_PAIR,
-    FactorKind.ROOK_FILE: ConceptId.OPEN_FILE,
+    FactorKind.ROOK_FILE: ConceptId.ROOK_OPEN_FILE,
     FactorKind.ROOK_SEVENTH: ConceptId.SEVENTH_RANK,
     FactorKind.PIN: ConceptId.PIN,
     FactorKind.DEVELOPMENT: ConceptId.DEVELOPMENT,
@@ -154,6 +178,7 @@ _CONCEPT_OF: dict[FactorKind, ConceptId] = {
     FactorKind.WEAK_PIECE: ConceptId.PIECE_ACTIVITY,
     FactorKind.WEAK_SQUARE: ConceptId.OUTPOST,
     FactorKind.CROSS_FIRE: ConceptId.CROSS_FIRE,
+    FactorKind.PRESSURE_POINT: ConceptId.PRESSURE_POINT,
 }
 
 _AXIS_OF: dict[EvaluationAxis, tuple[FactorKind, ...]] = {
@@ -161,6 +186,7 @@ _AXIS_OF: dict[EvaluationAxis, tuple[FactorKind, ...]] = {
         FactorKind.KING_FILE,
         FactorKind.KING_ATTACK,
         FactorKind.KING_CENTER,
+        FactorKind.PAWN_SHIELD,
         FactorKind.BACK_RANK,
         FactorKind.CHECKMATE,
     ),
@@ -176,6 +202,7 @@ _AXIS_OF: dict[EvaluationAxis, tuple[FactorKind, ...]] = {
         FactorKind.ROOK_FILE,
         FactorKind.ROOK_SEVENTH,
         FactorKind.CROSS_FIRE,
+        FactorKind.PRESSURE_POINT,
         FactorKind.OUTPOST,
         FactorKind.BAD_BISHOP,
         FactorKind.BISHOP_PAIR,
@@ -198,6 +225,14 @@ _AXIS_OF: dict[EvaluationAxis, tuple[FactorKind, ...]] = {
 AXIS_OF = {kind: axis for axis, kinds in _AXIS_OF.items() for kind in kinds}
 # 크기가 비슷한 근거끼리는 더 치명적인 축을 먼저 말한다
 _AXIS_EDGE = dict(zip(EvaluationAxis, (30, 25, 20, 12, 6, 0), strict=True))
+
+
+_ANCHOR_BONUS = {
+    PlanAnchor.BEST: 120,
+    PlanAnchor.GOOD: 60,
+    PlanAnchor.MISSED: 0,
+    PlanAnchor.UNKNOWN: 0,
+}
 
 
 def concept_of(factor: Factor) -> ConceptId | None:
@@ -248,6 +283,7 @@ class EvidenceItem(Schema):
     target_pressure: TargetPressure  # 어느 타깃에 누구의 화력이 겹치고 누가 묶였는지
     layer1_evidence: Layer1Evidence
     layer3_plan: Layer3Plan | None
+    anchor: PlanAnchor = PlanAnchor.UNKNOWN
     factor: Factor  # 기물, 막는 기물, 파일 등 문장에 쓰는 세부 내용
 
     @property
@@ -255,6 +291,11 @@ class EvidenceItem(Schema):
         """타깃과 그것을 겨누는 기물이 모두 판에서 확인된 근거."""
         proof = self.target_pressure
         return bool(proof.target_squares and proof.attackers)
+
+    @property
+    def is_anchored(self) -> bool:
+        """엔진의 좋은 수순이 이 근거를 실제로 이용한다."""
+        return self.anchor in (PlanAnchor.BEST, PlanAnchor.GOOD)
 
 
 class DiagnosisKind(StrEnum):
@@ -323,13 +364,20 @@ class EvidenceExtractor:
             found = (_item(board, f, severity, plans[f.favors], beyond) for f in factors)
             return _by_priority(item for item in found if item is not None)
 
+        def weigh(factors: Iterable[Factor]) -> tuple[list[EvidenceItem], DiagnosisKind]:
+            causes = _distinct(_named_first(items(factors)))
+            if beyond:
+                causes = _bind_material(causes)
+            return causes, _kind_of(severity, causes, unnamed)
+
         leader = reasons.leader
-        causes = items(reasons.favoring(leader)) if leader is not None else []
-        unnamed = [f for f in reasons.favoring(leader) if concept_of(f) is None] if leader else []
-        causes = _distinct(causes)
-        if beyond:
-            causes = _bind_material(causes)
-        kind = _kind_of(severity, causes, unnamed)
+        ours = _one_sided(reasons.favoring(leader), reasons.favoring(_other(leader))) if leader else []
+        unnamed = [f for f in ours if concept_of(f) is None]
+        causes, kind = weigh(ours)
+        if kind is DiagnosisKind.DYNAMIC_LINE_ONLY and leader is not None:
+            # 상위 수순이 우연히 비껴갔을 수 있다. 타깃을 바로 노리는 수도 좋은 수인지 한 번 더 묻는다.
+            plans[leader] = await self._pursue(board, plans[leader], ours)
+            causes, kind = weigh(ours)
         if kind is not DiagnosisKind.EVIDENCE:
             causes = []
         elif severity is Severity.WINNING:
@@ -384,7 +432,37 @@ class EvidenceExtractor:
             for line in found.lines
             if found.lines[0].score_cp - line.score_cp <= PLAN_TOLERANCE_CP
         ]
-        return _Plans(start, color, demo, tuple([await self._extend(start, li) for li in good]))
+        lines = tuple([await self._extend(start, li) for li in good])
+        return _Plans(start, color, demo, lines, found.lines[0].score_cp)
+
+    async def _pursue(
+        self, board: chess.Board, plans: _Plans, factors: Sequence[Factor]
+    ) -> _Plans:
+        """근거의 타깃을 바로 노리는 첫 수만 따로 견줘, 최선과 점수가 비슷한 것을 수순에 더한다."""
+        if plans.best_cp is None:
+            return plans
+        aims = [
+            (f, proof)
+            for f in factors
+            if f.kind is not FactorKind.MATERIAL
+            and concept_of(f) is not None
+            and (proof := prove(board, f)).target_squares
+        ]
+        known = {line[0] for line in plans.lines}
+        moves = [
+            move.uci()
+            for move in plans.start.legal_moves
+            if move.uci() not in known
+            and any(_touches(plans.start, (move.uci(),), plans.color, f, proof) for f, proof in aims)
+        ]
+        if not moves:
+            return plans
+        found = await self._engine.analyze_position(
+            plans.start.fen(), PLAN_CANDIDATES, depth=self._depth, only=moves
+        )
+        good = [li for li in found.lines if plans.best_cp - li.score_cp <= PLAN_TOLERANCE_CP]
+        more = [await self._extend(plans.start, line) for line in good]
+        return replace(plans, lines=(*plans.lines, *more))
 
     async def _extend(self, board: chess.Board, line: EngineLine) -> tuple[UciMove, ...]:
         """수순이 시연하기에 너무 짧으면 이어서 분석한다."""
@@ -428,18 +506,69 @@ def material_lead(board: chess.Board, side: Side) -> int:
     return white if side is Side.WHITE else -white
 
 
+def _one_sided(ours: Iterable[Factor], theirs: Iterable[Factor]) -> list[Factor]:
+    """양쪽이 거울처럼 똑같이 가진 근거는 형세의 차이를 설명하지 못하므로 뺀다."""
+
+    def shape(factor: Factor, flip: bool) -> tuple[FactorKind, frozenset[int], frozenset[int]]:
+        def squares(refs: Iterable[PieceRef]) -> frozenset[int]:
+            return frozenset(chess.square_mirror(s) if flip else s for s in _at(refs))
+
+        return factor.kind, squares(factor.pieces), squares(factor.others)
+
+    mirrored = {shape(f, True) for f in theirs}
+    return [f for f in ours if _is_forced(f) or not f.pieces or shape(f, False) not in mirrored]
+
+
+def _named_first(causes: list[EvidenceItem]) -> list[EvidenceItem]:
+    """급소가 이름 있는 근거의 타깃과 같으면, 급소의 무게를 그 근거에 얹고 하나로 말한다.
+
+    'd4가 급소'보다 'd4는 고립 폰이고 곧 무너진다'가 왜 약한지까지 알려 준다. 약점 자체의 이름이
+    겨누는 기물의 이름보다 먼저다.
+    """
+    named = [i for i in causes if i.factor.kind in _NAMES_THE_TARGET]
+    kept = {id(i): i for i in causes}
+    for point in causes:
+        if point.factor.kind is not FactorKind.PRESSURE_POINT or not point.is_anchored:
+            continue
+        target = point.target_pressure.target_squares[0]
+        same = [
+            i
+            for i in named
+            if i.favors is point.favors and target in i.target_pressure.target_squares[:2]
+        ]
+        if not same:
+            continue
+        host = min(same, key=lambda i: i.factor.kind not in PAWN_WEAKNESSES)
+        now = kept[id(host)]
+        size = max(now.factor.size_cp, point.factor.size_cp)
+        kept[id(host)] = now.model_copy(
+            update={
+                "factor": now.factor.model_copy(update={"weight_cp": size}),
+                "priority_score": max(now.priority_score, point.priority_score),
+                "anchor": min(now.anchor, point.anchor, key=list(PlanAnchor).index),
+                "layer3_plan": now.layer3_plan if now.is_anchored else point.layer3_plan,
+            }
+        )
+        del kept[id(point)]
+    return _by_priority(kept.values())
+
+
 def _distinct(causes: list[EvidenceItem]) -> list[EvidenceItem]:
     """앞선 근거와 같은 기물이 같은 곳을 겨누는 이야기는 뺀다. 물어보면 답하도록 관찰에는 남는다."""
     kept: list[EvidenceItem] = []
     for item in causes:
+        if item.factor.kind is FactorKind.PRESSURE_POINT and not item.is_anchored:
+            continue  # 엔진이 두지 않는 한 수로 무너진다는 말은 형세의 까닭이 아니다
         if not any(_retells(first, item) for first in kept):
             kept.append(item)
     return kept
 
 
 def _retells(first: EvidenceItem, later: EvidenceItem) -> bool:
-    if ConceptCategory.TACTICAL in (first.category, later.category):
-        return False
+    if _is_forced(first.factor) or _is_forced(later.factor):
+        return False  # 기물을 얻는 전술은 겹쳐 보여도 따로 말할 값이 있다
+    if king_in_danger(first.factor) and king_in_danger(later.factor):
+        return True  # 킹이 위험하다는 이야기는 하나로 충분하다
     told, proof = first.target_pressure, later.target_pressure
     if not told.attackers or [a.square for a in proof.attackers] != [told.attackers[0].square]:
         return False
@@ -452,7 +581,10 @@ def _bind_material(causes: list[EvidenceItem]) -> list[EvidenceItem]:
     aimed = [
         i
         for i in causes
-        if i.is_aimed and i.category is ConceptCategory.POSITIONAL and i not in material
+        if i.is_aimed
+        and i.anchor is not PlanAnchor.MISSED
+        and i.category is ConceptCategory.POSITIONAL
+        and i not in material
     ]
     if not material or not aimed:
         return causes
@@ -503,13 +635,46 @@ def piece_evidence(board: chess.Board, square: chess.Square, good: bool | None) 
 def _kind_of(
     severity: Severity, causes: Sequence[EvidenceItem], unnamed: Sequence[Factor]
 ) -> DiagnosisKind:
+    """형세의 크기를 설명하면서 엔진의 수순과도 맞물리는 근거가 있어야 근거로 설명한다.
+
+    기물 차이와 강제 전술은 그 자체로 까닭이 된다. 나머지 정적 근거는 타깃이 있고 좋은 수순이 그
+    타깃을 실제로 노릴 때만 까닭으로 인정한다. 하나도 없으면 억지로 붙이지 않고 수순을 보여 준다.
+    """
     if severity is Severity.EQUAL:
         return DiagnosisKind.EQUAL
     # 이름 붙일 수 없는 수순으로 기물을 얻는 국면이면, 그 이득에 견줄 만한 근거만 까닭이 된다.
     enough = max(_ENOUGH_CP[severity], *(f.size_cp // 3 for f in unnamed), 0)
-    if any(item.factor.size_cp >= enough for item in causes):
+    if any(_explains(item, enough, bool(unnamed)) for item in causes):
         return DiagnosisKind.EVIDENCE
     return DiagnosisKind.DYNAMIC_LINE_ONLY
+
+
+def _explains(item: EvidenceItem, enough: int, tactical: bool) -> bool:
+    kind, size = item.factor.kind, item.factor.size_cp
+    if kind is FactorKind.MATERIAL or _is_forced(item.factor):
+        return size >= enough
+    if not item.is_anchored:
+        return False
+    if size >= enough:
+        return True
+    # 어림한 크기는 작아도 최선 수순이 바로 그 타깃을 친다면 까닭이 맞다. 폰 하나의 약점은 예외다.
+    direct = item.anchor is PlanAnchor.BEST and (
+        kind not in PAWN_WEAKNESSES or bool(item.target_pressure.one_ply)
+    )
+    return direct and size >= _WORTH_TELLING and (not tactical or _cashes_in(item))
+
+
+def _cashes_in(item: EvidenceItem) -> bool:
+    """수순이 타깃을 실제로 잡거나, 통과 폰을 승격시키는가."""
+    plan = item.layer3_plan
+    if plan is None:
+        return False
+    runner = item.factor.kind is FactorKind.PASSED_PAWN
+    first = int(chess.Board(plan.start_fen).turn != (plan.side is Side.WHITE))
+    return any(
+        len(uci) == 5 if runner else uci[2:4] in item.target_pressure.target_squares
+        for uci in plan.demo_moves_uci[first::2]
+    )
 
 
 _TACTIC_KINDS = (
@@ -523,7 +688,19 @@ _TACTIC_KINDS = (
     FactorKind.PIN,
     FactorKind.TACTIC,
 )
-_KING_KINDS = (FactorKind.KING_FILE, FactorKind.KING_ATTACK)
+PAWN_WEAKNESSES = (
+    FactorKind.ISOLATED_PAWN,
+    FactorKind.DOUBLED_PAWN,
+    FactorKind.BACKWARD_PAWN,
+)
+# 타깃이 왜 약한지, 무엇이 겨누는지를 이름으로 말해 주는 근거
+_NAMES_THE_TARGET = (
+    *PAWN_WEAKNESSES,
+    FactorKind.CROSS_FIRE,
+    FactorKind.ROOK_FILE,
+    FactorKind.ROOK_SEVENTH,
+)
+_KING_KINDS = (FactorKind.KING_FILE, FactorKind.KING_ATTACK, FactorKind.PAWN_SHIELD)
 
 
 def _is_forced(factor: Factor) -> bool:
@@ -540,50 +717,80 @@ def _item(
     plans: _Plans | None,
     beyond_material: bool,
 ) -> EvidenceItem | None:
+    """타깃을 증명하고, 엔진 수순이 그 타깃을 노리는지 본 다음에야 순위를 매긴다."""
     concept = concept_of(factor)
     if concept is None:
         return None
-    tactical = concept in TACTICAL_CONCEPTS
     proof = prove(board, factor)
+    plan, anchor = (
+        plans.matching(factor, proof) if plans is not None else (None, PlanAnchor.UNKNOWN)
+    )
+    if plan is not None and plan.plan_aligned:
+        proof = _mark_played(proof, plan.demo_moves_uci)
+    tactical = concept in TACTICAL_CONCEPTS
     return EvidenceItem(
         concept_id=concept,
         category=ConceptCategory.TACTICAL if tactical else ConceptCategory.POSITIONAL,
         axis=AXIS_OF[factor.kind],
-        priority_score=_priority(factor, severity, proof, beyond_material),
+        priority_score=_priority(factor, severity, proof, beyond_material, anchor),
         side=factor.side,
         favors=factor.favors,
         target_pressure=proof,
         layer1_evidence=measure(board, factor, proof),
-        layer3_plan=plans.matching(factor) if plans is not None else None,
+        layer3_plan=plan,
+        anchor=anchor,
         factor=factor,
     )
 
 
+def _mark_played(proof: TargetPressure, line: Sequence[UciMove]) -> TargetPressure:
+    """한 수 증원과 수비 제거 가운데 엔진의 수순이 실제로 두는 수에 표시한다."""
+
+    def marked(moves: Sequence[PressureMove]) -> tuple[PressureMove, ...]:
+        return tuple(m.model_copy(update={"played": m.move in line}) for m in moves)
+
+    return proof.model_copy(
+        update={
+            "reinforcer_moves": marked(proof.reinforcer_moves),
+            "remover_moves": marked(proof.remover_moves),
+        }
+    )
+
+
 def _priority(
-    factor: Factor, severity: Severity, proof: TargetPressure, beyond_material: bool
+    factor: Factor,
+    severity: Severity,
+    proof: TargetPressure,
+    beyond_material: bool,
+    anchor: PlanAnchor,
 ) -> int:
     """메이트 > 기물을 얻는 전술 > 이미 벌어진 기물 차이 > 킹 존에 겹친 화력 > 나머지 순서다.
 
-    나머지는 크기에 축의 치명도를 더해 견준다. 겨누는 타깃이 없는 모양만의 근거는 반으로 줄인다.
-    크게 기운 까닭이 이미 기물 차이에 있으면 겹폰 같은 작은 약점은 10분의 1로 줄인다.
+    나머지는 크기에 축의 치명도를 더하고, 엔진의 수순이 실제로 그 타깃을 노리면 크게 올린다.
+    엔진이 건드리지 않는 근거는 킹 존의 화력이라도 맨 뒤로 보낸다. 겨누는 타깃이 없는 모양만의
+    근거는 반으로 줄인다. 크게 기운 까닭이 이미 기물 차이에 있으면, 최선 수순이
+    바로 노리는 타깃이 아닌 한 겹폰 같은 작은 약점은 10분의 1로 줄인다.
     """
-    size = factor.size_cp
+    size, missed = factor.size_cp, anchor is PlanAnchor.MISSED
     if factor.kind in (FactorKind.CHECKMATE, FactorKind.BACK_RANK) and size >= _MATE_TIER:
         return 2 * _MATE_TIER - factor.amount
     if _is_forced(factor):
         return _TACTIC_TIER + size
     if factor.kind is FactorKind.MATERIAL and size >= 100:
         return _MATERIAL_TIER + size
-    aimed = bool(proof.target_squares and proof.attackers)
-    if factor.kind is FactorKind.KING_ATTACK:
+    aimed, bonus = bool(proof.target_squares and proof.attackers), _ANCHOR_BONUS[anchor]
+    score = min(size, _TOP_POSITIONAL)
+    if factor.kind is FactorKind.KING_ATTACK and not missed:
         # 엔진이 퀸을 빼 보고 잰 위험이 기물 하나만큼 크면 기물 차이와 나란히 견준다.
         grave = factor.engine_cp is not None and factor.engine_cp >= 100
-        return (_MATERIAL_TIER if grave else _KING_TIER) + min(size, _TOP_POSITIONAL)
-    score = min(size, _TOP_POSITIONAL)
+        return (_MATERIAL_TIER if grave else _KING_TIER) + score + bonus
+    direct = anchor is PlanAnchor.BEST and factor.kind not in PAWN_WEAKNESSES
     small = severity is Severity.WINNING and factor.kind not in _KING_KINDS and size < 75
+    small = small and not direct
     if small and not (beyond_material and aimed):
-        return score // 10
-    return score + _AXIS_EDGE[AXIS_OF[factor.kind]] if aimed else score // 2
+        return (score + bonus) // 10
+    score = score + _AXIS_EDGE[AXIS_OF[factor.kind]] if aimed else score // 2
+    return min(score // 2, _MISSED_CAP) if missed else score + bonus
 
 
 _PER_PIECE = (ConceptId.PIECE_ACTIVITY, ConceptId.PIN, ConceptId.CROSS_FIRE)
@@ -661,7 +868,12 @@ def measure(
     white = factor.side is Side.WHITE
     match factor.kind:
         case FactorKind.KING_FILE:
-            metrics |= {"pawns_on_file": 0, "blockers": len(factor.blockers)}
+            assert factor.file is not None
+            lane = chess.BB_FILES[chess.FILE_NAMES.index(factor.file)]
+            metrics |= {
+                "pawns_on_file": chess.popcount(board.pawns & lane),  # 반열린 파일이면 상대 폰만 있다
+                "blockers": len(factor.blockers),
+            }
             if factor.blockers:
                 metrics |= _duel(board, _at(factor.blockers)[0], "blocker")
         case FactorKind.ROOK_FILE:
@@ -724,6 +936,12 @@ def measure(
             }
         case FactorKind.HANGING_PIECE | FactorKind.CROSS_FIRE:
             metrics |= _duel(board, pieces[0], "piece")
+        case FactorKind.PRESSURE_POINT:
+            metrics |= _duel(board, pieces[0], "piece")
+            metrics |= {
+                "reinforcer_moves": len(proof.reinforcer_moves),
+                "remover_moves": len(proof.remover_moves),
+            }
         case FactorKind.FORK | FactorKind.SKEWER | FactorKind.DISCOVERED_ATTACK:
             metrics["targets"] = len(factor.others)
     return Layer1Evidence(metrics=metrics, led_groups=leds(board, factor, proof))
@@ -756,12 +974,12 @@ def _piece_pair(
 
 
 def _duel(board: chess.Board, square: chess.Square, name: str) -> dict[str, int]:
-    """square의 기물을 노리는 상대 기물과 지키는 자기편 기물의 수."""
+    """square의 기물을 노리는 상대 기물과 지키는 자기편 기물의 수. 핀에 묶여 못 잡는 기물은 뺀다."""
     color = board.color_at(square)
     assert color is not None
     return {
-        f"{name}_attackers": len(board.attackers(not color, square)),
-        f"{name}_defenders": len(board.attackers(color, square)),
+        f"{name}_attackers": len(attackers_of(board, square, not color)),
+        f"{name}_defenders": len(attackers_of(board, square, color)),
     }
 
 
@@ -793,22 +1011,31 @@ class _Plans:
     color: chess.Color
     demo: DemoMode
     lines: tuple[tuple[UciMove, ...], ...]
+    best_cp: int | None = None  # 최선 수순의 점수. 이미 있는 수순만 쓸 때는 모른다
 
     @property
     def best(self) -> Layer3Plan | None:
         """국면 전체의 계획. 특정 근거에 묶이지 않으므로 그 자체가 답이다."""
         return self._plan(self.lines[0], self.demo, aligned=True) if self.lines else None
 
-    def matching(self, factor: Factor) -> Layer3Plan | None:
-        """좋은 수순 가운데 근거를 실제로 건드리는 첫 수순. 없으면 최선을 쓰고 표시한다."""
-        for line in self.lines:
+    def matching(
+        self, factor: Factor, proof: TargetPressure
+    ) -> tuple[Layer3Plan | None, PlanAnchor]:
+        """좋은 수순 가운데 근거의 타깃을 실제로 노리는 첫 수순과, 그것이 최선인지 여부.
+
+        그런 수순이 없으면 최선을 넘기되 맞물리지 않는다고 표시한다.
+        """
+        for order, line in enumerate(self.lines):
             demo = _trim(self.start, line, self.color)
-            if _touches(self.start, demo, self.color, factor):
+            if _touches(self.start, demo, self.color, factor, proof):
                 mode = self.demo
                 if factor.kind is FactorKind.KING_FILE and factor.blockers:
                     mode = DemoMode.BLOCKER_REMOVAL
-                return self._plan(line, mode, aligned=True)
-        return self._plan(self.lines[0], self.demo, aligned=False) if self.lines else None
+                anchor = PlanAnchor.BEST if order == 0 else PlanAnchor.GOOD
+                return self._plan(line, mode, aligned=True), anchor
+        if not self.lines:
+            return None, PlanAnchor.UNKNOWN
+        return self._plan(self.lines[0], self.demo, aligned=False), PlanAnchor.MISSED
 
     def _plan(self, line: tuple[UciMove, ...], demo: DemoMode, *, aligned: bool) -> Layer3Plan:
         moves = _trim(self.start, line, self.color)
@@ -838,53 +1065,92 @@ def _trim(board: chess.Board, line: Sequence[UciMove], color: chess.Color) -> tu
     return tuple(line[: min(length, len(line))])
 
 
+_HUNTS_KING = (
+    FactorKind.KING_FILE,
+    FactorKind.KING_ATTACK,
+    FactorKind.KING_CENTER,
+    FactorKind.PAWN_SHIELD,
+    FactorKind.CHECKMATE,
+    FactorKind.BACK_RANK,
+)
+# 킹 둘레가 통째로 허술하다는 근거. 킹 옆 칸을 새로 겨누는 것도 타깃을 노리는 것이다
+_HUNTS_ZONE = (FactorKind.KING_ATTACK, FactorKind.KING_CENTER, FactorKind.PAWN_SHIELD)
+_OPENS_BY_LEAVING = (FactorKind.KING_FILE, FactorKind.PASSED_PAWN)
+
+
 def _touches(
-    board: chess.Board, line: Sequence[UciMove], color: chess.Color, factor: Factor
+    board: chess.Board,
+    line: Sequence[UciMove],
+    color: chess.Color,
+    factor: Factor,
+    proof: TargetPressure,
 ) -> bool:
-    """수순이 근거의 기물, 칸, 파일을 실제로 이용하거나 공격하는지."""
-    actors = set(_at(factor.pieces if factor.good else factor.others))
-    targets = set(_at(factor.others if factor.good else factor.pieces)) | set(_at(factor.blockers))
-    area: set[chess.Square] = set()
-    if factor.kind is FactorKind.WEAK_SQUARE and factor.key_square is not None:
-        area = {chess.parse_square(factor.key_square)}
-    king_hunt = factor.kind in (
-        FactorKind.KING_FILE,
-        FactorKind.KING_ATTACK,
-        FactorKind.KING_CENTER,
-        FactorKind.CHECKMATE,
-        FactorKind.BACK_RANK,
-    )
-    if king_hunt and (king := board.king(not color)) is not None:
-        targets |= set(chess.SquareSet(chess.BB_KING_ATTACKS[king]))
-    if factor.file is not None and factor.kind in (FactorKind.KING_FILE, FactorKind.ROOK_FILE):
-        area = set(chess.SquareSet(chess.BB_FILES[chess.FILE_NAMES.index(factor.file)]))
-    if factor.kind in (FactorKind.ISOLATED_PAWN, FactorKind.BACKWARD_PAWN, FactorKind.DOUBLED_PAWN):
-        step = 8 if color == chess.BLACK else -8  # 약한 폰의 앞 칸을 막는 것도 압박이다
-        area = {s + step for s in targets if 0 <= s + step < 64}
-    if factor.kind is FactorKind.CENTER_SPACE:
-        area = set(WIDE_CENTER)
-    if factor.kind is FactorKind.DEVELOPMENT:
-        area = {chess.D4, chess.E4, chess.D5, chess.E5}  # 중앙을 열어 늦은 전개를 이용한다
-    for step_ in line_steps(board, line):
-        move, before = step_.move, step_.before
+    """수순이 증명된 타깃을 실제로 노리는지. 근거의 기물이 움직였다는 것만으로는 인정하지 않는다.
+
+    1. 타깃을 잡거나, 그 칸에 서거나, 새로 겨눈다(같은 줄에 겹쳐 서는 것 포함). 킹에 대한 근거면
+       체크도 여기에 든다.
+    2. 타깃을 지키느라 묶인 기물을 잡거나 새로 겨눈다.
+    3. 길을 막던 상대 기물을 잡거나 새로 겨눠 쫓거나, 막던 기물이 비킨다.
+    4. 한 수 증원이나 수비 제거로 찾아 둔 바로 그 수를 둔다.
+
+    타깃이 없는 근거는 둘뿐이다. 기물 차이는 손해 없이 교환하는지, 통과 폰은 그 폰이 나아가는지 본다.
+    """
+    if factor.kind is FactorKind.MATERIAL or _is_forced(factor):
+        captures = any(s.captured is not None and s.before.turn == color for s in line_steps(board, line))
+        gain = line_gain_cp(board, line, color)
+        return captures and gain >= (100 if _is_forced(factor) else 0) or _mates(board, line, color)
+    goals = {chess.parse_square(s) for s in proof.target_squares}
+    goals |= {chess.parse_square(d.square) for d in proof.tied}
+    hunts_king = factor.kind in _HUNTS_KING
+    if hunts_king and (king := board.king(not color)) is not None:
+        goals.add(king)
+    walls = set(_at(factor.blockers)) if factor.kind in _OPENS_BY_LEAVING else set()
+    if factor.kind is FactorKind.PASSED_PAWN:
+        walls |= {chess.parse_square(b.square) for b in proof.blockers}
+    goals |= {s for s in walls if board.color_at(s) != color}
+    runners = set(_at(factor.pieces)) if factor.kind is FactorKind.PASSED_PAWN else set()
+    prepared = {m.move for m in (*proof.reinforcer_moves, *proof.remover_moves)}
+    for step in line_steps(board, line):
+        move, before = step.move, step.before
+        if move.from_square in walls:
+            return True  # 막던 기물이 비켰다
         if before.turn != color:
-            if move.from_square in _at(factor.blockers):
-                return True  # 막던 기물이 비켰다
-            targets = {move.to_square if t == move.from_square else t for t in targets}
+            if hunts_king and before.is_check():
+                return True  # 이미 킹을 치고 있어서 상대가 피하는 데 한 수를 쓴다
+            goals = {move.to_square if s == move.from_square else s for s in goals}
             continue
-        if move.from_square in actors or move.to_square in targets | area:
+        if step.move.uci() in prepared or move.from_square in runners:
+            return True
+        now = goals
+        if factor.kind in _HUNTS_ZONE and (king := before.king(not color)) is not None:
+            now = goals | set(chess.SquareSet(chess.BB_KING_ATTACKS[king]))
+        if move.to_square in now:
             return True
         after = before.copy(stack=False)
         after.push(move)
-        fresh = after.attacks(move.to_square) - before.attacks(move.from_square)
-        if set(fresh) & targets or (king_hunt and after.is_check()):
+        if any(_newly_hit(before, after, move, goal, color) for goal in now):
             return True
-        if factor.kind is FactorKind.MATERIAL and step_.captured is not None:
-            return True  # 앞선 쪽은 교환할수록 유리하다
-        if factor.kind in _TACTIC_KINDS and step_.captured is not None:
-            if step_.captured.kind is not PieceKind.PAWN:
-                return True
     return False
+
+
+def _newly_hit(
+    before: chess.Board, after: chess.Board, move: chess.Move, goal: chess.Square, color: chess.Color
+) -> bool:
+    """이 수로 goal에 닿는 화력이 늘었는지. 같은 줄에 겹쳐 서는 것도 화력을 더하는 것이다.
+
+    이미 겨누던 기물이 자리만 옮긴 것은 뺀다.
+    """
+    known = fire_on(before, goal, color)
+    if move.from_square in known:
+        known.add(move.to_square)
+    return not fire_on(after, goal, color) <= known
+
+
+def _mates(board: chess.Board, line: Sequence[UciMove], color: chess.Color) -> bool:
+    end = board.copy(stack=False)
+    for uci in line:
+        end.push(chess.Move.from_uci(uci))
+    return end.is_checkmate() and end.turn != color
 
 
 def _other(side: Side) -> Side:

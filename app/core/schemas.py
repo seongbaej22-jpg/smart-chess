@@ -296,12 +296,13 @@ class CastlingStatus(StrEnum):
 
 
 class KingFileLine(Schema):
-    """킹 근처의 열린 파일에 선 상대 룩이나 퀸과, 그 사이를 막는 기물."""
+    """킹 편 폰이 없는 킹 근처 파일에 선 상대 룩이나 퀸과, 그 사이를 막는 기물."""
 
     file: str
     attacker: PieceRef
     blockers: tuple[PieceRef, ...]  # 공격하는 기물에서 가까운 순서. 양쪽 기물 모두 포함한다
     immediate: bool  # 막는 기물이 없어 지금 바로 위협이 되면 True
+    half_open: bool = False  # 그 파일에 공격하는 쪽의 폰은 있으면 True
 
 
 class SidePosition(Schema):
@@ -313,7 +314,7 @@ class SidePosition(Schema):
     king_square: Square
     in_check: bool
     king_on_open_file: bool
-    open_files_near_king: tuple[str, ...]  # 킹의 파일과 양옆 중 폰이 없는 파일
+    open_files_near_king: tuple[str, ...]  # 킹의 파일과 양옆 중 폰이 없거나, 킹 편 폰만 없고 상대의 길이 트인 파일
     enemy_heavy_pieces_on_those_files: tuple[PieceRef, ...]  # 막는 기물이 있어도 포함한다
     king_file_lines: tuple[KingFileLine, ...] = ()  # 위 기물마다 사이가 막혔는지 구분한 기록
     mobility: int = Field(ge=0)

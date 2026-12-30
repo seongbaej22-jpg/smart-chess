@@ -248,9 +248,9 @@ _ALL = (
     _card(
         ConceptId.OPEN_FILE,
         "열린 파일",
-        r"(?<!반)(?<!반 )(?<!막힌 )열린\s?(?:파일|줄|라인|세로)|오픈\s?파일|(?:파일|줄)이?\s?(?:\S+\s)?열",
-        criterion="열린 파일은 폰이 하나도 없는 세로줄이에요.",
-        measured=("{file}파일에는 폰이 없어 {officer:이/가} 멀리까지 닿아요.",),
+        r"(?<!막힌 )(?:반(?:쯤)?\s?)?열린\s?(?:[a-h]\s?)?(?:파일|줄|라인|세로)|오픈\s?파일|(?:파일|줄)이?\s?(?:\S+\s)?열",
+        criterion="열린 파일은 폰이 없는 줄이고 반열린 줄은 한쪽만 없어요.",
+        measured=("{file}파일에는 {side} 폰이 없어 {officer:이/가} 킹 쪽까지 닿아요.",),
         metrics=("pawns_on_file",),
         leds=(_T, _A, _C, _D),
         physics=Physics.TEMPO,
@@ -258,6 +258,21 @@ _ALL = (
         principle="닿는 칸을 지키느라 상대 기물이 뒤에 묶여요.",
         misconception="조용해 보여도 막는 기물이 없으면 바로 들어와요.",
         consequence="이 줄로 룩이 들어오면 킹과 폰이 함께 공격받아요.",
+        demo=DemoMode.NULL_MOVE_THREAT,
+    ),
+    _card(
+        ConceptId.ROOK_OPEN_FILE,
+        "룩이 차지한 열린 파일",
+        r"룩\S*\s(?:\S+\s)?열린\s?(?:파일|줄)|열린\s?(?:파일|줄)\S*\s(?:\S+\s)?룩|(?:파일|줄)\S*\s(?:차지|장악)",
+        criterion="열린 파일은 폰이 하나도 없는 세로줄이에요.",
+        measured=("{file}파일에는 폰이 없어 {officer:이/가} 멀리까지 닿아요.",),
+        metrics=("pawns_on_file",),
+        leds=(_T, _A, _C, _D),
+        physics=Physics.TEMPO,
+        mechanism="먼저 차지한 룩은 한 수에 상대 진영까지 닿아요.",
+        principle="상대 룩은 그 줄에 들어오려 해도 먼저 잡혀요.",
+        misconception="겨누는 것이 있어야 해요. 줄만 열렸다고 좋진 않아요.",
+        consequence="룩이 이 줄로 깊이 들어와 뒤의 폰을 노리게 돼요.",
         demo=DemoMode.NULL_MOVE_THREAT,
     ),
     _card(
@@ -278,7 +293,7 @@ _ALL = (
     _card(
         ConceptId.KING_SAFETY,
         "킹 안전",
-        r"킹(?:의|이|은|을)?\s?(?:\S+\s){0,2}(?:안전|위험|불안|약하|약해|노출)|킹\s?세이프티",
+        r"폰\s?방패|방패|킹\s?앞\s?폰|킹(?:의|이|은|을)?\s?(?:\S+\s){0,2}(?:안전|위험|불안|약하|약해|노출)|킹\s?세이프티",
         criterion="킹 안전은 킹과 둘레를 겨누는 상대 기물 수로 재요.",
         measured=("폰을 빼고 {rival} 기물 {attackers}개가 {side} 킹과 둘레 칸을 겨눠요.",),
         metrics=("king_attackers", "attacked_squares_near_king", "overlapped_squares"),
@@ -295,7 +310,7 @@ _ALL = (
         "가운데 남은 킹",
         r"캐슬링|킹이?\s?(?:\S+\s)?(?:가운데|중앙|중간)|(?:가운데|중앙)에?\s?(?:남은|있는)\s?킹",
         criterion="캐슬링으로 킹을 구석에 숨겼는지를 봐요.",
-        measured=("{king:은/는} 가운데 있고 이제 캐슬링할 수 없어요.",),
+        measured=("{king:은/는} {stuck} 있고 이제 캐슬링할 수 없어요.",),
         metrics=("castling_rights", "open_center_files"),
         leds=(_T, _A),
         physics=Physics.TEMPO,
@@ -511,9 +526,51 @@ _ALL = (
         consequence="공격이 하나 더 붙으면 버티지 못하고 잃어요.",
         demo=DemoMode.NULL_MOVE_THREAT,
     ),
+    _card(
+        ConceptId.PRESSURE_POINT,
+        "급소",
+        r"급소|한\s?수(?:면|만에)\s?무너|무너지(?:는|기)\s?(?:곳|칸|직전)|수비(?:수)?(?:를|을)?\s?(?:제거|없애)",
+        criterion="급소는 상대의 한 수면 지키지 못하고 잃는 곳이에요.",
+        measured=_COUNTED,
+        metrics=("piece_attackers", "piece_defenders", "reinforcer_moves", "remover_moves"),
+        leds=(_T, _A, _D, _C),
+        physics=Physics.TIE_DOWN,
+        mechanism="공격이 하나 늘거나 수비가 하나 빠지면 바로 잡혀요.",
+        principle="그래서 지키는 기물은 그 자리를 떠날 수 없어요.",
+        misconception="지금 지켜져도 수비 하나만 없애면 버티지 못해요.",
+        consequence="그 한 수를 막지 못하면 이 기물을 잃게 돼요.",
+        demo=DemoMode.NULL_MOVE_THREAT,
+    ),
 )
 
 CARDS: dict[ConceptId, ConceptCard] = {card.id: card for card in _ALL}
+
+# 큰 개념은 같아도 재는 것과 원리가 다른 근거의 카드
+VARIANTS: dict[FactorKind, ConceptCard] = {
+    FactorKind.PAWN_SHIELD: _card(
+        ConceptId.KING_SAFETY,
+        "폰 방패",
+        r"폰\s?방패|방패",
+        criterion="폰 방패는 킹 앞 세 줄에 폰이 남아 있는지로 봐요.",
+        measured=("{side} 킹 앞에서 방패 폰이 빠진 줄이 {gaps}개예요.",),
+        metrics=("shield_gaps",),
+        leds=(_T, _A, _D),
+        physics=Physics.TIE_DOWN,
+        mechanism="폰이 없으면 룩과 퀸이 킹 옆 칸까지 바로 닿아요.",
+        principle="빈 칸을 지키느라 다른 기물이 킹 곁에 묶여요.",
+        misconception="지금 체크가 없어도 나간 폰은 되돌아올 수 없어요.",
+        consequence="빈 칸으로 기물이 들어오면 킹이 숨을 곳이 없어요.",
+        demo=DemoMode.NULL_MOVE_THREAT,
+    ),
+}
+
+
+def card_of(concept: ConceptId, kind: FactorKind | None = None) -> ConceptCard:
+    """근거의 종류까지 알면 그 종류에 꼭 맞는 카드를 고른다."""
+    variant = VARIANTS.get(kind) if kind is not None else None
+    return variant if variant is not None and variant.id is concept else CARDS[concept]
+
+
 _NAMES = {card.id: re.compile(card.names) for card in _ALL}
 
 

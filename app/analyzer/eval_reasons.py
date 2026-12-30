@@ -44,7 +44,12 @@ RIVAL_GAP = 0.5  # 굼뜬 기물이 상대의 같은 기물보다 표준편차�
 CP_PER_SPREAD = 40  # 활동성이 평균보다 표준편차 하나만큼 높은 기물의 크기
 DECISIVE_CP = 800  # 승부가 이만큼 기울면 기물을 빼 보아도 점수가 제대로 움직이지 않는다
 
-_KING_KINDS = (FactorKind.KING_FILE, FactorKind.KING_ATTACK, FactorKind.KING_CENTER)
+_KING_KINDS = (
+    FactorKind.KING_ATTACK,
+    FactorKind.KING_FILE,
+    FactorKind.KING_CENTER,
+    FactorKind.PAWN_SHIELD,
+)
 _PIECE_KINDS = (
     FactorKind.OUTPOST,
     FactorKind.BAD_BISHOP,
@@ -61,6 +66,7 @@ _PER_PIECE = (
     FactorKind.WEAK_PIECE,
     FactorKind.PIN,
     FactorKind.CROSS_FIRE,
+    FactorKind.PRESSURE_POINT,
 )
 _BY_WORTH = (FactorKind.STRONG_PIECE, FactorKind.WEAK_PIECE)
 _GROUPS = ((chess.KNIGHT, chess.BISHOP), (chess.ROOK,), (chess.QUEEN,))
@@ -171,7 +177,7 @@ class EvaluationReasoner:
 
     async def _measure_kings(self, board: chess.Board, factors: list[Factor]) -> list[Factor]:
         """퀸이 없을 때 줄어드는 차이를 킹이 위험한 정도로 본다."""
-        exposed = [f for f in factors if _king_in_danger(f)]
+        exposed = [f for f in factors if king_in_danger(f)]
         if not exposed or not all(board.pieces(chess.QUEEN, c) for c in chess.COLORS):
             return factors
         base = await self._probe(board, [])
@@ -183,7 +189,7 @@ class EvaluationReasoner:
             f.model_copy(
                 update={"engine_cp": max(0, relief if f.side is Side.WHITE else -relief)}
             )
-            if _king_in_danger(f)
+            if king_in_danger(f)
             else f
             for f in factors
         ]
@@ -205,7 +211,7 @@ class EvaluationReasoner:
         return lines[0].score_cp if view.turn == chess.WHITE else -lines[0].score_cp
 
 
-def _king_in_danger(factor: Factor) -> bool:
+def king_in_danger(factor: Factor) -> bool:
     """킹이 지금 드러나 있는 요소. 막힌 파일은 퀸을 빼고 잰 값의 까닭이라고 할 수 없다."""
     return factor.kind in _KING_KINDS and not factor.blockers
 
@@ -277,13 +283,16 @@ def _best_rival(board: chess.Board, square: chess.Square) -> float | None:
 
 
 def _join_files(factors: list[Factor]) -> list[Factor]:
-    """룩이 차지한 파일이 상대 킹 쪽이면 킹 파일 이야기 하나로 합친다."""
-    lines = {f.others[0]: f for f in factors if f.kind is FactorKind.KING_FILE}
+    """룩이 차지한 파일이 상대 킹 쪽이면 킹 파일 이야기 하나로 합친다.
+
+    길이 막혀 킹에 닿지 않는 파일은 합치지 않는다. 룩이 겨누는 다른 타깃 이야기에 덮이면 안 된다.
+    """
+    lines = {f.others[0] for f in factors if f.kind is FactorKind.KING_FILE and not f.blockers}
     joined: list[Factor] = []
     for factor in factors:
         if factor.kind is FactorKind.ROOK_FILE and factor.pieces[0] in lines:
             continue
-        if factor.kind is FactorKind.KING_FILE:
+        if factor.kind is FactorKind.KING_FILE and not factor.blockers:
             rook = next(
                 (
                     f
@@ -328,9 +337,8 @@ def _ranked(factors: Iterable[Factor], side: Side) -> tuple[Factor, ...]:
         if any(_same_story(first, factor) for first in chosen):
             continue
         same = [f for f in chosen if f.kind is factor.kind]
-        # 킹 이야기는 하나로 충분하고, 기물별 근거도 둘이면 충분하다.
-        kings = _king_in_danger(factor) and any(_king_in_danger(f) for f in chosen)
-        if not kings and len(same) < 2:
+        # 기물별 근거는 둘이면 충분하다. 킹 이야기를 하나만 남기는 일은 수순과 맞춰 본 뒤에 한다.
+        if len(same) < 2 or factor.kind is FactorKind.PRESSURE_POINT:
             chosen.append(factor)
     # 엔진이 중요하다고 봐도 판에서 까닭을 확인할 수 없는 기물은 근거로 내세우지 않는다.
     return tuple(f for f in chosen if f.note is not None or f.kind not in _BY_WORTH)
@@ -348,7 +356,7 @@ def _same_story(first: Factor, later: Factor) -> bool:
     if kinds == {FactorKind.KING_FILE, FactorKind.ROOK_SEVENTH}:
         line, rook = (first, later) if first.kind is FactorKind.KING_FILE else (later, first)
         return line.others[0] == rook.pieces[0]
-    if first.kind is not FactorKind.KING_FILE:
+    if first.kind is not FactorKind.KING_FILE or first.blockers:
         return False
     # 킹 쪽 파일을 잡은 룩을 말했다면, 그 룩의 자리나 핀은 같은 이야기다.
     attacker = first.others[0]

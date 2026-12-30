@@ -438,6 +438,7 @@ def _from_question(asked: LayerQuestion) -> RuleVerdict:
         concept_id=asked.concept,
         piece=asked.piece,
         square=asked.square,
+        file=asked.file,
         challenge=asked.challenge,
         more=asked.more,
         source=DecisionSource.RULE,

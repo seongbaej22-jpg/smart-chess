@@ -20,6 +20,7 @@ from app.analyzer.position_factors import (
     piece_ref,
     side_of,
 )
+from app.analyzer.pressure import attackers_of
 from app.core.schemas import PieceKind, PieceRef
 
 _SLIDERS = (chess.BISHOP, chess.ROOK, chess.QUEEN)
@@ -156,6 +157,10 @@ def _fork(
     actor = _at_root(board, steps, planted) if planted else _ref_if(board, hunter, winner)
     if actor is None:
         return None
+    if planted is None and not {t.square for t in targets} <= {
+        t.square for t in fork_targets(board, hunter)
+    }:
+        return None  # 수순 도중에 앞 기물이 비켜야 둘을 노리게 된다. 지금 노리고 있다고 하면 틀린 말이다
     return Factor(
         kind=FactorKind.FORK,
         side=side_of(winner),
@@ -202,7 +207,12 @@ def _along_line(
     if ply >= 2 and steps[ply - 2].move.from_square in path:
         opener = _at_root(board, steps, steps[ply - 2])
         behind = _ref_if(board, step.move.from_square, winner)
-        if opener is not None and behind is not None:
+        # 판에서 앞 기물 하나만 비키면 곧바로 닿을 때만 말할 수 있다. 다른 기물도 비켜야 했다면 아니다.
+        if (
+            opener is not None
+            and behind is not None
+            and path & board.occupied == chess.SquareSet([chess.parse_square(opener.square)])
+        ):
             return Factor(
                 kind=FactorKind.DISCOVERED_ATTACK,
                 side=side_of(winner),
@@ -236,13 +246,16 @@ def _pin(
 def _loose(
     board: chess.Board, steps: list[_Step], ply: int, winner: chess.Color, prey: PieceRef
 ) -> Factor | None:
-    """지금 자리에서 그대로 잡히는 기물. 지키는 기물이 없거나 도망갈 곳이 없는 경우다."""
+    """지금 자리에서 그대로 잡히는 기물. 지키는 기물이 없거나 도망갈 곳이 없는 경우다.
+
+    킹 앞에 묶여 되잡지 못하는 기물은 지키는 기물로 세지 않는다.
+    """
     root = _root_square(steps, ply)
     pawn = prey.kind is PieceKind.PAWN
     if root is None or (pawn and _gain_is_shared(steps, ply)):
         return None
-    hunters = board.attackers(winner, root)
-    guards = board.attackers(not winner, root)
+    hunters = attackers_of(board, root, winner)
+    guards = attackers_of(board, root, not winner)
     if hunters and not guards:
         kind = FactorKind.HANGING_PIECE
     elif not pawn and not escape_squares(board, root):

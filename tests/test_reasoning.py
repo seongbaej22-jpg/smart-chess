@@ -70,8 +70,8 @@ BALANCED = "r2q1rk1/ppp2ppp/2nb1n2/3p4/3P4/2NB1N2/PPP2PPP/R2Q1RK1 w - - 0 1"
 # 백은 d5의 퀸을 그냥 잡을 수 있다. 백의 a파일 겹폰은 이 형세와 상관없다.
 HANGING_QUEEN = "4k3/ppp2ppp/8/3q4/8/P1N5/P1P2PPP/4K3 w - - 0 1"
 BACK_RANK = "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1"
-# 이름 붙일 만한 약점이 없고, 흑의 연속 공격으로만 크게 기운 국면
-LINE_ONLY = "rnb1k2r/pp2qpp1/2N5/2bp4/P1P1n2p/1P4P1/1BNQPPBP/3RK2R b K - 0 15"
+# 백이 Nxc7+로 이어지는 수순으로 룩을 얻는다. 그만한 이득을 설명할 이름 있는 타깃은 판에 없다.
+LINE_ONLY = "r1b1kbnr/2pp1ppp/p2q4/np1N3Q/4Pp2/1B6/PPPP2PP/R1B1K1NR w KQkq - 0 9"
 CHECKMATED = "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3"
 
 
@@ -264,7 +264,7 @@ def random_board(picker: random.Random) -> chess.Board:
 
 
 def test_cards_follow_the_three_layer_schema() -> None:
-    assert set(CARDS) == set(ConceptId) and 20 <= len(CARDS) <= 25
+    assert set(CARDS) == set(ConceptId) and 20 <= len(CARDS) <= 27
     for concept, card in CARDS.items():
         assert card.id is concept and card.name_ko
         assert card.layer1_measure.metrics and card.layer1_measure.leds

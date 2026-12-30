@@ -18,20 +18,26 @@ from app.analyzer.position_factors import (
     own_view,
     piece_ref,
     same_color_pawns,
+    shield_gaps,
 )
 from app.analyzer.pressure import (
     OFFICERS,
     CastlingSide,
     PressureAttacker,
     PressureDefender,
+    PressureMove,
     TargetPressure,
     attackers_of,
     invasion,
     king_zone,
     line_type,
+    one_ply_moves,
     pressure_on,
 )
 from app.core.schemas import PieceRef, Schema, Side, Square
+
+
+_MAX_ONE_PLY_TARGETS = 3  # 앞에 적힌 타깃일수록 중요하다
 
 
 class LedRole(StrEnum):
@@ -66,7 +72,24 @@ class LedGroup(Schema):
 
 
 def prove(board: chess.Board, factor: Factor) -> TargetPressure:
-    """factor로 이득을 보는 쪽의 화력이 어디에 꽂히는지 판에서 다시 센다."""
+    """factor로 이득을 보는 쪽의 화력이 어디에 꽂히는지 판에서 다시 센다. 한 수 앞의 화력도 적는다."""
+    found, by = _standing(board, factor), factor.favors is Side.WHITE
+    reinforcers: list[PressureMove] = []
+    removers: list[PressureMove] = []
+    for name in found.target_squares[:_MAX_ONE_PLY_TARGETS]:
+        target = chess.parse_square(name)
+        if board.color_at(target) != by and target != board.king(not by):
+            joining, removing = one_ply_moves(board, target, by)
+            reinforcers += joining
+            removers += removing
+    if not reinforcers and not removers:
+        return found
+    moves = {"reinforcer_moves": tuple(reinforcers), "remover_moves": tuple(removers)}
+    return found.model_copy(update=moves)
+
+
+def _standing(board: chess.Board, factor: Factor) -> TargetPressure:
+    """지금 판에 이미 놓인 화력."""
     by = factor.favors is Side.WHITE
     pieces, others, blockers = _at(factor.pieces), _at(factor.others), _at(factor.blockers)
     match factor.kind:
@@ -103,6 +126,11 @@ def prove(board: chess.Board, factor: Factor) -> TargetPressure:
                 attackers=zone.attackers,
                 king_zone_attackers=len(zone.attackers),
             )
+        case FactorKind.PAWN_SHIELD:
+            gaps = shield_gaps(board, not by)
+            assert factor.key_square is not None
+            gaps.sort(key=lambda s: chess.square_name(s) != factor.key_square)
+            return pressure_on(board, (*gaps, *pieces), by, shield_gaps=len(gaps))
         case FactorKind.BACK_RANK:
             home = chess.BB_RANKS[chess.square_rank(pieces[0])]
             walls = chess.SquareSet(chess.BB_KING_ATTACKS[pieces[0]]) & board.occupied_co[not by]
@@ -127,6 +155,7 @@ def prove(board: chess.Board, factor: Factor) -> TargetPressure:
             FactorKind.ISOLATED_PAWN
             | FactorKind.DOUBLED_PAWN
             | FactorKind.CROSS_FIRE
+            | FactorKind.PRESSURE_POINT
             | FactorKind.HANGING_PIECE
             | FactorKind.TRAPPED_PIECE
             | FactorKind.PASSIVE_PIECE
@@ -141,7 +170,7 @@ def prove(board: chess.Board, factor: Factor) -> TargetPressure:
             return pressure_on(board, [chess.parse_square(factor.key_square)], by)
         case FactorKind.ROOK_FILE | FactorKind.ROOK_SEVENTH:
             view = invasion(board, pieces[0])
-            return pressure_on(
+            found = pressure_on(
                 board,
                 view.targets,
                 by,
@@ -149,7 +178,9 @@ def prove(board: chess.Board, factor: Factor) -> TargetPressure:
                 stops_long_castling=int(view.castling is CastlingSide.LONG),
                 stops_short_castling=int(view.castling is CastlingSide.SHORT),
                 battery_partners=len(view.partners),
+                cages_king=int(view.caged_king is not None),
             )
+            return _with_attackers(board, found, pieces, view.targets[0])
         case FactorKind.OUTPOST | FactorKind.STRONG_PIECE:
             return _reach(board, pieces[0], by)
         case FactorKind.PIN:
@@ -205,6 +236,8 @@ def leds(board: chess.Board, factor: Factor, proof: TargetPressure) -> tuple[Led
         case FactorKind.PIN:
             pinner, behind = _at(factor.pieces)[0], _at(factor.others)[1]
             lit.append((LedRole.CONTROL, _names(chess.SquareSet.between(pinner, behind))))
+        case FactorKind.PRESSURE_POINT:
+            lit.append((LedRole.CONTROL, [m.move[2:4] for m in proof.one_ply[:1]]))
         case FactorKind.CENTER_SPACE:
             lit.append((LedRole.CONTROL, _names(center_control(board, by))))
     if factor.key_square is not None:

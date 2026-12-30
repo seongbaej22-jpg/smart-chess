@@ -350,6 +350,10 @@ const LEGENDS = {
   evidence: [["--threat", "타깃·약한 칸"], ["--attack", "겨누는 기물"], ["--to", "앞에서 누르는 칸"], ["--from", "수비에 묶인 기물"], ["--block", "막는 기물"]],
 };
 const SEVERITY = { equal: "비슷함", slight: "조금 유리", clear: "확실히 유리", winning: "크게 앞섬" };
+const ANCHORS = {
+  best: "최선 수순이 이 타깃을 노림", good: "차선 수순이 이 타깃을 노림",
+  missed: "맞물리는 수순 없음", unknown: "수순과 맞춰 보지 않음",
+};
 const AXES = {
   king_safety: "킹 안전도", material: "기물 점수·전력", piece_activity: "기물 활동성",
   pawn_structure: "폰 구조", space_center: "공간·중앙", development_initiative: "전개·주도권",
@@ -871,12 +875,17 @@ function showEvidence(event) {
     list("공격", attackers.map((a) => `${named(a)}(${LINES[a.line_type]})`));
     list("묶인 수비", defenders.filter((d) => d.is_tied_down).map(named));
     list("차단", blockers.map(named));
+    const step = ({ move, target, played }) =>
+      `${move.slice(0, 2)}→${move.slice(2, 4)} (${target}${played ? ", 엔진 수순" : ""})`;
+    list("1수 증원", (evidence.target_pressure.reinforcer_moves ?? []).slice(0, 3).map(step));
+    list("1수 수비 제거", (evidence.target_pressure.remover_moves ?? []).slice(0, 3).map(step));
+    summary.push(add("수순 일치", ANCHORS[evidence.anchor] ?? "-"));
   }
   $("facts-summary").replaceChildren(...summary);
   const shown = { current_layer: event.current_layer, active_concept_id: id };
   if (evidence) {
-    const { axis, target_pressure, layer1_evidence, layer3_plan, priority_score, side } = evidence;
-    Object.assign(shown, { axis, side, priority_score, target_pressure, layer1_evidence, layer3_plan });
+    const { axis, anchor, target_pressure, layer1_evidence, layer3_plan, priority_score, side } = evidence;
+    Object.assign(shown, { axis, side, anchor, priority_score, target_pressure, layer1_evidence, layer3_plan });
   }
   if (diagnosis && event.symbol) shown.diagnosis = diagnosis;
   showJson("facts", shown);

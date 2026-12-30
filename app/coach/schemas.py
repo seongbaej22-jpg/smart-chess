@@ -141,6 +141,7 @@ class RouterDecision(Schema):
     concept_id: ConceptId | None = None  # 말로 콕 집은 개념. 없으면 직전 설명의 개념이다
     piece: PieceKind | None = None  # '내 비숍이 왜 못 움직여?'처럼 기물을 물은 질문
     square: Square | None = None
+    file: str | None = Field(default=None, pattern=r"^[a-h]$")  # 'e파일이 왜 문제야?'의 e
     challenge: bool = False  # '괜찮은 거 아니야?'처럼 설명에 반문했으면 True
     more: bool = False  # 앞에서 말하지 않은 다른 근거를 물었으면 True
     source: DecisionSource

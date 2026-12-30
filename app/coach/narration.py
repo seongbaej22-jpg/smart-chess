@@ -36,6 +36,7 @@ _LASTING_WEAKNESSES = (
     FactorKind.KING_FILE,
     FactorKind.KING_ATTACK,
     FactorKind.KING_CENTER,
+    FactorKind.PAWN_SHIELD,
     FactorKind.ISOLATED_PAWN,
     FactorKind.DOUBLED_PAWN,
     FactorKind.BACKWARD_PAWN,

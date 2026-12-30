@@ -8,18 +8,23 @@
 - cross_fires: 상대 기물 하나를 서로 다른 선으로 함께 겨누는 곳
 - king_zone: 상대 킹과 그 옆 8칸에 모인 화력
 - invasion: 룩이나 퀸이 열린 줄이나 6~7번째 줄에서 실제로 겨누는 것
+
+여기까지는 지금 판에 이미 겹친 화력이다(0수). one_ply_moves와 pressure_points는 지금은 버티지만
+한 수면 무너지는 타깃을 합법 수로 찾는다. 공격을 하나 늘리는 수(증원)와, 묶인 수비 기물을 잡거나
+쫓는 수(수비 제거)다.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from enum import StrEnum
+from functools import lru_cache
 
 import chess
 
-from app.analyzer.fact_extractor import best_exchange
-from app.core.schemas import PieceKind, Schema, Square
+from app.analyzer.fact_extractor import PIECE_VALUES, best_exchange, exchange_gain
+from app.core.schemas import PieceKind, Schema, Square, UciMove
 
 OFFICERS = (chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN)
 HEAVY = (chess.ROOK, chess.QUEEN)
@@ -51,6 +56,16 @@ class PressureBlocker(Schema):
     piece: PieceKind
 
 
+class PressureMove(Schema):
+    """지금은 버티는 타깃을 무너뜨리는 한 수."""
+
+    move: UciMove
+    target: Square
+    guard: Square | None = None  # 수비 제거라면 이 수로 잡거나 쫓는 수비 기물
+    wins: bool  # 그다음 타깃을 잡으면 이득인지. False면 공격 수가 수비 수보다 많아지기만 한다
+    played: bool = False  # 엔진의 좋은 수순이 실제로 두는 수
+
+
 class TargetPressure(Schema):
     """근거 하나의 증명. 겨눌 타깃이 없는 근거(비숍 쌍 등)는 target_squares가 비어 있다."""
 
@@ -59,10 +74,18 @@ class TargetPressure(Schema):
     defenders: tuple[PressureDefender, ...] = ()
     blockers: tuple[PressureBlocker, ...] = ()
     metrics: dict[str, int] = {}  # 공격 수와 수비 수는 주 타깃 한 칸에서 센 값이다
+    reinforcer_moves: tuple[PressureMove, ...] = ()  # 한 수 증원
+    remover_moves: tuple[PressureMove, ...] = ()  # 한 수 수비 제거
 
     @property
     def tied(self) -> tuple[PressureDefender, ...]:
         return tuple(d for d in self.defenders if d.is_tied_down)
+
+    @property
+    def one_ply(self) -> tuple[PressureMove, ...]:
+        """한 수 위협 전체. 엔진이 두는 수, 정말 이득이 나는 수, 수비를 없애는 수 순서다."""
+        moves = (*self.remover_moves, *self.reinforcer_moves)
+        return tuple(sorted(moves, key=lambda m: (not m.played, not m.wins)))
 
 
 # --- 화력 세기 ------------------------------------------------------------------
@@ -92,6 +115,16 @@ def attackers_of(
     ]
 
 
+def fire_on(board: chess.Board, square: chess.Square, color: chess.Color) -> set[chess.Square]:
+    """square를 겨누는 기물과, 같은 줄에서 그 룩, 비숍, 퀸 바로 뒤에 겹쳐 서서 이어 닿는 기물."""
+    front = attackers_of(board, square, color)
+    view = board.copy(stack=False)
+    for s in front:
+        if board.piece_type_at(s) in (chess.BISHOP, chess.ROOK, chess.QUEEN):
+            view.remove_piece_at(s)
+    return {*front, *attackers_of(view, square, color)}
+
+
 def officers_of(
     board: chess.Board, square: chess.Square, color: chess.Color
 ) -> list[chess.Square]:
@@ -100,27 +133,50 @@ def officers_of(
 
 def winnable(board: chess.Board, square: chess.Square, by: chess.Color) -> bool:
     """by가 지금 둘 차례라면 square의 기물을 잡아 이득을 보는가."""
+    if not board.is_attacked_by(by, square):
+        return False
     return best_exchange(_turn(board, by), square) > 0
 
 
+def lands_safely(board: chess.Board, square: chess.Square, target: chess.Square) -> bool:
+    """square의 기물을 target으로 옮긴 뒤, 상대가 되잡아도 손해가 아닌지 교환을 끝까지 계산한다.
+
+    합법 수만 따라가므로 핀에 묶인 기물은 잡으러 오지도, 지켜 주지도 못한다.
+    """
+    piece, victim = board.piece_at(square), board.piece_type_at(target)
+    if piece is None:
+        return False
+    after = board.copy(stack=False)
+    after.remove_piece_at(square)
+    after.set_piece_at(target, piece)
+    if not after.is_attacked_by(not piece.color, target):
+        return True
+    after.turn, after.ep_square = not piece.color, None
+    return best_exchange(after, target) <= (PIECE_VALUES[victim] if victim is not None else 0)
+
+
 def tied_defenders(
-    board: chess.Board, target: chess.Square, by: chess.Color
+    board: chess.Board,
+    target: chess.Square,
+    by: chess.Color,
+    among: Iterable[chess.Square] | None = None,
 ) -> list[chess.Square]:
     """by가 겨누는 target을 지키느라 자리를 비울 수 없는 기물.
 
     기물이 선 칸이면 비웠을 때 실제로 잡혀 손해가 나는지 교환을 끝까지 계산하고, 빈칸이면 공격 수가
-    수비 수를 넘게 되는지 센다. 이미 잡을 수 있는 타깃은 지키는 데 실패한 것이라 묶였다고 하지 않는다.
+    수비 수를 넘게 되는지 센다. among을 주면 그 가운데서만 찾는다. 이미 잡을 수 있는 타깃은 지키는 데 실패한 것이라 묶였다고 하지 않는다.
     """
     guards = attackers_of(board, target, not by)
+    asked = set(guards if among is None else among)
     if not attackers_of(board, target, by):
         return []  # 아직 겨누는 기물이 없다. 비키면 길이 열리는 기물은 지키는 것이 아니라 막는 것이다
     if board.color_at(target) != (not by):
         hits = len(attackers_of(board, target, by))
-        pieces = [s for s in guards if board.piece_type_at(s) in OFFICERS]
+        pieces = [s for s in guards if s in asked and board.piece_type_at(s) in OFFICERS]
         return pieces if hits and hits == len(guards) else []
-    if winnable(board, target, by):
+    if not asked or winnable(board, target, by):
         return []
-    return [s for s in guards if winnable(_without(board, s), target, by)]
+    return [s for s in guards if s in asked and winnable(_without(board, s), target, by)]
 
 
 def pressure_on(
@@ -206,6 +262,8 @@ def weak_squares(board: chess.Board, by: chess.Color) -> list[WeakSquare]:
         piece = board.piece_at(square)
         if piece is not None and (piece.color != by or piece.piece_type == chess.PAWN):
             continue
+        if chess.square_file(square) in (0, 7):
+            continue  # 가장자리에서는 기물이 겨눌 수 있는 칸이 줄어 거점이 되지 못한다
         if not is_hole(board, square, by):
             continue
         officers = officers_of(board, square, by)
@@ -316,10 +374,12 @@ class Invasion:
     castling: CastlingSide | None  # 이 기물 때문에 상대가 못 하는 캐슬링
     castling_squares: tuple[chess.Square, ...]  # 그 캐슬링에서 킹이 지나야 하는, 공격받는 칸
     partners: tuple[chess.Square, ...]  # 한 수 만에 같은 파일로 합류할 수 있는 동료 룩과 퀸
+    caged_king: chess.Square | None  # 7번째 줄의 룩 때문에 맨 뒤 줄에서 못 나오는 상대 킹
 
     @property
     def targets(self) -> tuple[chess.Square, ...]:
-        return (*self.prey[:2], *self.castling_squares, *self.entries[:_MAX_ENTRIES])
+        caged = () if self.caged_king is None else (self.caged_king,)
+        return (*caged, *self.prey[:2], *self.castling_squares, *self.entries[:_MAX_ENTRIES])
 
 
 def invasion(board: chess.Board, square: chess.Square) -> Invasion:
@@ -360,7 +420,24 @@ def invasion(board: chess.Board, square: chess.Square) -> Invasion:
         castling=side,
         castling_squares=passing,
         partners=tuple(_in_order(partners, color)),
+        caged_king=_caged_king(board, square, reach),
     )
+
+
+def _caged_king(
+    board: chess.Board, rook: chess.Square, reach: chess.SquareSet
+) -> chess.Square | None:
+    """7번째 줄에 잡을 폰이 없어도, 룩이 상대 킹을 맨 뒤 줄에 가두었으면 그 킹의 칸."""
+    color = board.color_at(rook)
+    assert color is not None
+    king, rank = board.king(not color), chess.SquareSet(chess.BB_RANKS[chess.square_rank(rook)])
+    if king is None or board.piece_type_at(rook) != chess.ROOK or _rank(rook, color) != 6:
+        return None
+    if _rank(king, color) != 7 or rank & board.pieces(chess.PAWN, not color):
+        return None
+    steps = chess.SquareSet(chess.BB_KING_ATTACKS[king]) & rank & ~board.occupied_co[not color]
+    cut = [s for s in steps if s in reach or (s == rook and board.is_attacked_by(color, rook))]
+    return king if steps and len(cut) == len(steps) else None
 
 
 def _joined(board: chess.Board, square: chess.Square, spot: chess.Square) -> bool:
@@ -382,6 +459,224 @@ def _castling_stopped(
     return None, ()
 
 
+# --- 한 수 앞: 증원과 수비 제거 --------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class PressurePoint:
+    """지금 바로 잡을 수 있거나, 지금은 버티지만 한 수만 더하면 무너지는 기물."""
+
+    target: chess.Square
+    attackers: tuple[chess.Square, ...]  # 지금 겨누는 기물
+    reinforcers: tuple[PressureMove, ...]
+    removers: tuple[PressureMove, ...]
+
+
+def pressure_points(board: chess.Board, by: chess.Color) -> list[PressurePoint]:
+    """by가 지금 잡으면 이득이거나, 한 수만 더하면 잡게 되는 상대 기물. 비싼 것이 먼저다."""
+    found, fen = [], board.fen()
+    for target in chess.SquareSet(board.occupied_co[not by] & ~board.kings):
+        if not board.is_attacked_by(by, target):
+            continue
+        reinforcers, removers = _one_ply(fen, target, by)
+        if any(m.wins for m in (*reinforcers, *removers)) or winnable(board, target, by):
+            attackers = tuple(attackers_of(board, target, by))
+            found.append(PressurePoint(target, attackers, reinforcers, removers))
+    return sorted(
+        found,
+        key=lambda p: (
+            -PIECE_VALUES[board.piece_type_at(p.target) or chess.PAWN],
+            not p.removers,
+            _view(p.target, by),
+        ),
+    )
+
+
+def one_ply_moves(
+    board: chess.Board, target: chess.Square, by: chess.Color
+) -> tuple[tuple[PressureMove, ...], tuple[PressureMove, ...]]:
+    """target의 균형을 깨는 by의 한 수. (증원, 수비 제거) 순서다.
+
+    by가 이미 하나 이상 겨누고 있고, 수비가 공격보다 많아야 하나 많거나 묶인 수비 기물이 있는
+    타깃만 본다. 이미 잡을 수 있는 타깃은 한 수가 더 필요하지 않으므로 뺀다.
+    """
+    if not board.is_attacked_by(by, target):
+        return (), ()
+    return _one_ply(board.fen(), target, by)
+
+
+@lru_cache(maxsize=1024)
+def _one_ply(
+    fen: str, target: chess.Square, by: chess.Color
+) -> tuple[tuple[PressureMove, ...], tuple[PressureMove, ...]]:
+    view, moves = _own_moves(fen, by)
+    hits, guards = attackers_of(view, target, by), attackers_of(view, target, not by)
+    if not moves or not hits:
+        return (), ()
+    # 교환 계산은 느리므로, 먼저 닿는 칸만 보고 후보가 될 수 있는 수를 추린다.
+    joining = _reaching(view, moves, _firing_spots(view, target, by, through=hits), hits)
+    hunting = {guard: _hunting(view, moves, guard, by) for guard in guards}
+    if not joining and not any(hunting.values()) or winnable(view, target, by):
+        return (), ()
+    tied = tied_defenders(view, target, by, among=[g for g in guards if hunting[g]])
+    if len(guards) - len(hits) > 1 and not tied and not tied_defenders(view, target, by):
+        return (), ()
+    ahead, name = len(hits) > len(guards), chess.square_name(target)
+
+    def collapse(after: chess.Board) -> bool | None:
+        """그다음 잡으면 이득이면 True, 공격 수가 새로 수비 수를 넘기만 하면 False, 아니면 None."""
+        if winnable(after, target, by):
+            return True
+        more = len(attackers_of(after, target, by)) > len(attackers_of(after, target, not by))
+        return False if more and not ahead else None
+
+    def holds(wins: bool) -> Callable[[chess.Board], bool]:
+        return lambda after: bool(result := collapse(after)) or (result is not None and not wins)
+
+    reinforcers, removers = [], []
+    for move in joining:
+        if not lands_safely(view, move.from_square, move.to_square):
+            continue
+        after = _moved(view, move, by)
+        wins = collapse(after)
+        # 맞바꾸며 들어간 기물은 되잡혀 사라지므로, 어떻게 되잡혀도 여전히 무너질 때만 증원이다
+        if wins is not None and (
+            not view.is_capture(move) or _falls_anyway(after, move.to_square, holds(wins))
+        ):
+            reinforcers.append(PressureMove(move=move.uci(), target=name, wins=wins))
+    for guard in tied:
+        removers += _removers(view, hunting[guard], target, guard, by)
+    order = {move.uci(): i for i, move in enumerate(moves)}
+    return (
+        tuple(sorted(reinforcers, key=lambda m: (not m.wins, order[m.move]))),
+        tuple(sorted(removers, key=lambda m: order[m.move])),
+    )
+
+
+def _removers(
+    view: chess.Board,
+    moves: Iterable[chess.Move],
+    target: chess.Square,
+    guard: chess.Square,
+    by: chess.Color,
+) -> list[PressureMove]:
+    """묶인 수비 기물 guard를 손해 없이 잡거나, 더 싼 기물로 공격해 쫓는 수.
+
+    잡은 기물이 되잡혀도, 쫓긴 기물이 어디로 피해도 타깃을 다시 지키지 못할 때만 센다.
+    """
+    found, occupied = [], view.piece_at(target) is not None
+
+    def falls(after: chess.Board) -> bool:
+        if occupied:
+            return winnable(after, target, by)
+        hits = attackers_of(after, target, by)
+        return len(hits) > len(attackers_of(after, target, not by))
+
+    def record(move: chess.Move) -> None:
+        found.append(
+            PressureMove(
+                move=move.uci(),
+                target=chess.square_name(target),
+                guard=chess.square_name(guard),
+                wins=occupied,
+            )
+        )
+
+    for move in moves:
+        if move.to_square == guard:
+            after = _moved(view, move, by)
+            if exchange_gain(view, move) >= 0 and falls(after) and _falls_anyway(after, guard, falls):
+                record(move)
+        elif lands_safely(view, move.from_square, move.to_square):
+            after = _moved(view, move, by)
+            shelters = [
+                s
+                for s in after.attacks(guard) & ~after.occupied_co[not by] & after.pin(not by, guard)
+                if target in _relocated(after, guard, s).attacks(s)
+                and lands_safely(after, guard, s)
+            ]
+            if not shelters and falls(_without(after, guard)):
+                record(move)
+    return found
+
+
+def _reaching(
+    view: chess.Board,
+    moves: Iterable[chess.Move],
+    spots: dict[chess.PieceType, chess.SquareSet],
+    already: Iterable[chess.Square] = (),
+) -> list[chess.Move]:
+    """옮긴 기물이 spots에 서게 되는 수. 이미 겨누던 기물은 뺀다."""
+    kinds = {m.from_square: view.piece_type_at(m.from_square) or chess.PAWN for m in moves}
+    return [
+        m for m in moves if m.to_square in spots[kinds[m.from_square]] and m.from_square not in already
+    ]
+
+
+def _hunting(
+    view: chess.Board, moves: Iterable[chess.Move], guard: chess.Square, by: chess.Color
+) -> list[chess.Move]:
+    """guard를 바로 잡는 수와, 더 싼 기물로 guard를 새로 겨누는 수."""
+    value = PIECE_VALUES[view.piece_type_at(guard) or chess.PAWN]
+    chasing = _reaching(view, moves, _firing_spots(view, guard, by))
+    cheaper = [m for m in chasing if PIECE_VALUES[view.piece_type_at(m.from_square) or 0] < value]
+    return [m for m in moves if m.to_square == guard] + cheaper
+
+
+def _falls_anyway(
+    after: chess.Board, square: chess.Square, falls: Callable[[chess.Board], bool]
+) -> bool:
+    """상대가 square를 어떤 기물로 되잡아도 타깃이 여전히 무너지는가."""
+    by = after.turn
+    answers = _turn(after, not by)
+    captures = answers.generate_legal_captures(to_mask=chess.BB_SQUARES[square])
+    return all(falls(_moved(answers, reply, by)) for reply in list(captures))
+
+
+@lru_cache(maxsize=16)
+def _own_moves(fen: str, by: chess.Color) -> tuple[chess.Board, tuple[chess.Move, ...]]:
+    """by가 둘 차례라고 본 판과 그 합법 수. 상대가 체크를 받는 중이면 한 수 쉴 수 없으므로 비운다."""
+    board = chess.Board(fen)
+    if board.turn != by and board.is_check():
+        return board, ()
+    view = _turn(board, by)
+    moves = [
+        move
+        for move in view.legal_moves
+        if move.promotion is None and view.piece_type_at(move.from_square) != chess.KING
+    ]
+    # 색을 뒤집어도 같은 수를 먼저 말하도록, 두는 쪽에서 본 자리로 줄 세운다
+    moves.sort(key=lambda m: (_view(m.to_square, by), _view(m.from_square, by)))
+    return view, tuple(moves)
+
+
+def _firing_spots(
+    board: chess.Board,
+    target: chess.Square,
+    by: chess.Color,
+    through: Iterable[chess.Square] = (),
+) -> dict[chess.PieceType, chess.SquareSet]:
+    """종류마다, by의 기물이 서면 target을 겨누게 되는 칸.
+
+    through에 준 룩, 비숍, 퀸 뒤에 겹쳐 서는 칸도 넣는다. 앞의 기물이 잡고 나면 이어서 닿기 때문이다.
+    """
+    sliders = board.bishops | board.rooks | board.queens
+    walls = board.occupied & ~(chess.SquareSet(through).mask & sliders)
+    diagonal = chess.BB_DIAG_ATTACKS[target][chess.BB_DIAG_MASKS[target] & walls]
+    straight = (
+        chess.BB_FILE_ATTACKS[target][chess.BB_FILE_MASKS[target] & walls]
+        | chess.BB_RANK_ATTACKS[target][chess.BB_RANK_MASKS[target] & walls]
+    )
+    return {
+        chess.PAWN: chess.SquareSet(chess.BB_PAWN_ATTACKS[not by][target]),
+        chess.KNIGHT: chess.SquareSet(chess.BB_KNIGHT_ATTACKS[target]),
+        chess.BISHOP: chess.SquareSet(diagonal),
+        chess.ROOK: chess.SquareSet(straight),
+        chess.QUEEN: chess.SquareSet(diagonal | straight),
+        chess.KING: chess.SquareSet(),
+    }
+
+
 # --- 도우미 --------------------------------------------------------------------
 
 
@@ -390,6 +685,21 @@ def _turn(board: chess.Board, color: chess.Color) -> chess.Board:
     if view.turn != color:
         view.turn = color
         view.ep_square = None
+    return view
+
+
+def _moved(board: chess.Board, move: chess.Move, turn: chess.Color) -> chess.Board:
+    """move를 둔 뒤 turn이 이어서 둔다고 본 판."""
+    after = board.copy(stack=False)
+    after.push(move)
+    return _turn(after, turn)
+
+
+def _relocated(board: chess.Board, square: chess.Square, target: chess.Square) -> chess.Board:
+    view = board.copy(stack=False)
+    piece = view.remove_piece_at(square)
+    if piece is not None:
+        view.set_piece_at(target, piece)
     return view
 
 

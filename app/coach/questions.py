@@ -12,7 +12,7 @@ context_layer와 context_concept로 들어온다.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import chess
 
@@ -29,7 +29,12 @@ _DEMOS = (
     CoachTool.CONTINUE_LINE,
     CoachTool.EXPLAIN_MISTAKE,
 )
-_FILE_CONCEPTS = (ConceptId.OPEN_FILE, ConceptId.BLOCKED_OPEN_FILE, None)
+_FILE_CONCEPTS = (
+    ConceptId.OPEN_FILE,
+    ConceptId.BLOCKED_OPEN_FILE,
+    ConceptId.ROOK_OPEN_FILE,
+    None,
+)
 
 _WHY = re.compile(r"왜|이유|근거|때문|어째서|어떤\s?(?:점|부분)|어느\s?(?:점|부분)|어쩌다")
 _LEAD = r"(?:그럼|근데|그런데|그러니까|아니|음|어|아|그래서|그건|그게|그거|이게|이건|좀|조금|잠깐|응|네|또)?\s?"
@@ -52,6 +57,16 @@ _CHALLENGE = re.compile(
     r"괜찮(?!아\s?보)|상관\s?없|문제\s?(?:없|안\s?되)|안전한\s?(?:거|것)|거\s?아니|것\s?아니|거\s?아냐|"
     r"아닌가|아닌\s?거|잖아"
 )
+# 반문에 담긴 짐작. 부정이 붙은 말을 먼저 본다
+_SEEMS_SAFE = re.compile(
+    r"안\s?위험|위험(?:하지|하진|하지는)\s?않|위험\s?없|괜찮|안전|상관\s?없|문제\s?(?:없|안\s?되)"
+)
+_SEEMS_BAD = re.compile(
+    r"안\s?괜찮|안전(?:하지|하진)\s?(?:않|못)|괜찮지\s?않|위험|불안|불리|나쁜|나쁘|안\s?좋|약점|약한|"
+    r"문제|큰일|뚫리|뚫린|들어오|노려|노리|잡히|잃"
+)
+_NOT_SAFE = re.compile(r"안\s?괜찮|안전(?:하지|하진)\s?(?:않|못)|괜찮지\s?않")
+_FILE = re.compile(r"(?<![a-zA-Z])([a-h])\s?(?:파일|줄)")
 _BLOCKED = re.compile(r"막고|막혀|막아|막는|막았|가로막|가려")
 _RESULT = re.compile(
     r"당장|그래서\s?(?:뭐|뭘|어떻|어떡|무슨|결국)|그러면\s?(?:어떻|어떡)|"
@@ -75,6 +90,7 @@ _MEANING = re.compile(
     r"의미|뜻이|뜻은|뜻을|개념|정의|이란|모르겠|몰라|설명해|알려\s?줘|가르쳐"
 )
 _STUCK = re.compile(r"못\s?(?:움직|가|나|나가)|안\s?움직|갈\s?(?:데|곳)")
+_WEAK = re.compile(r"약[하한해점]|취약|문제|나쁘|나쁜|나빠|안\s?좋|못\s?지키")
 _JUDGED = re.compile(r"별로|나쁜|나빠|안\s?좋|약해|약한|쓸모|답답|활약|좋은\s?(?:거|건)|잘\s?(?:있|하고)")
 # 수를 가정하거나 가리키는 말. 형세가 아니라 그 수를 묻는 질문이다
 _ABOUT_MOVE = re.compile(
@@ -93,6 +109,7 @@ class LayerQuestion:
     concept: ConceptId | None = None
     piece: PieceKind | None = None
     square: Square | None = None
+    file: str | None = None  # 'e파일이 왜 문제야?'처럼 콕 집은 파일
     actor: Actor | None = None
     challenge: bool = False
     more: bool = False
@@ -114,7 +131,7 @@ def read_question(request: RouterInput) -> LayerQuestion | None:
             return LayerQuestion(Layer.DIAGNOSIS, "다른 근거 요청", more=True)
     found = find_concept(text)
     concept, rest = found if found is not None else (None, text)
-    return (
+    asked = (
         _challenge(request, text, concept, about_move)
         or _result(request, text, concept, about_move)
         or _about_piece(request, text, concept, about_move)
@@ -122,6 +139,25 @@ def read_question(request: RouterInput) -> LayerQuestion | None:
         or _about_standing(request, text, about_move)
         or _in_context(request, text, about_move)
     )
+    file = named_file(text)
+    if file is None or about_move or concept not in (None, *_FILE_CONCEPTS):
+        return asked
+    if asked is None and _WHY.search(text):
+        asked = LayerQuestion(Layer.MEASURE, "파일 하나에 대한 질문")
+    return replace(asked, file=file) if asked is not None else None
+
+
+def fears_trouble(text: str) -> bool | None:
+    """반문하는 사람이 위험하다고 짐작하면 True, 괜찮다고 짐작하면 False, 알 수 없으면 None."""
+    if _SEEMS_SAFE.search(text) and not _NOT_SAFE.search(text):
+        return False
+    return True if _SEEMS_BAD.search(text) else None
+
+
+def named_file(text: str) -> str | None:
+    """'e파일이 왜 문제야?'처럼 콕 집은 파일."""
+    found = _FILE.search(text)
+    return found[1] if found is not None else None
 
 
 def next_layer(layer: Layer) -> Layer:
@@ -189,8 +225,10 @@ def _about_piece(
     if not (judged or _WHY.search(text) or _STUCK.search(text)):
         return None
     kind, squares = speech.piece_in(text), speech.squares_in(text)
-    if kind is None or kind in (chess.PAWN, chess.KING) or len(squares) > 1:
+    if kind is None or kind == chess.KING or len(squares) > 1:
         return None
+    if kind == chess.PAWN and not _WEAK.search(text):
+        return None  # 폰은 '왜 약해?'라고 물을 때만 그 폰의 약점을 찾아 답한다
     if request.recent_hand_move is not None and speech.is_deictic(text):
         return None  # 방금 옮긴 수를 가리키는 말이다
     square = next(iter(squares), None)

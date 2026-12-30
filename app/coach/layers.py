@@ -20,12 +20,19 @@ from app.analyzer.evidence import (
     DiagnosisKind,
     EvidenceItem,
     Layer3Plan,
+    PlanAnchor,
     PositionDiagnosis,
     compare,
 )
-from app.analyzer.position_factors import FactorKind, PieceNote, PieceTrait
+from app.analyzer.position_factors import (
+    Factor,
+    FactorKind,
+    PieceNote,
+    PieceTrait,
+    piece_ref,
+)
 from app.analyzer.severity import Severity, leader_of, severity_of
-from app.coach.concept_cards import CARDS, ConceptCard
+from app.coach.concept_cards import CARDS, ConceptCard, card_of
 from app.coach.korean import KIND_KO, SIDE_KO, fit, josa, other
 from app.coach.moves import as_event, move_beat, view_move
 from app.coach.pressure_lines import (
@@ -37,6 +44,7 @@ from app.coach.pressure_lines import (
     physics_line,
     tie_line,
 )
+from app.coach.questions import fears_trouble, named_file
 from app.coach.schemas import BeatRequest, Layer, LayeredHighlight
 from app.core.schemas import Beat, Highlight, HighlightTone, PieceRef, Side
 
@@ -47,7 +55,8 @@ CLOSING_LINE = "알겠어라고 하면 원래 자리로 되돌려 놓을게요."
 def explain_layer(request: BeatRequest) -> tuple[Beat, ...]:
     if request.fen is None:
         raise ValueError("형세 설명에는 국면이 필요합니다")
-    card = CARDS[request.concept] if request.concept is not None else None
+    kind = request.evidence.factor.kind if request.evidence is not None else None
+    card = card_of(request.concept, kind) if request.concept is not None else None
     match request.layer:
         case Layer.DIAGNOSIS:
             return _diagnosis(request)
@@ -105,7 +114,8 @@ def top_reasons(found: PositionDiagnosis) -> tuple[EvidenceItem, ...]:
     def comparable(item: EvidenceItem) -> bool:
         if first[0].concept_id is ConceptId.MATERIAL:
             # 기물 차이의 점수에는 순서를 정하는 단계 값이 들어 있어, 크기끼리 견준다
-            return item.is_aimed and item.factor.size_cp * 3 >= first[0].factor.size_cp
+            told = item.is_aimed and item.anchor is not PlanAnchor.MISSED
+            return told and item.factor.size_cp * 3 >= first[0].factor.size_cp
         return item.priority_score * 5 >= first[0].priority_score
 
     return first + tuple(item for item in found.evidence[1:TOLD_AT_ONCE] if comparable(item))
@@ -131,16 +141,16 @@ def _reasons(found: PositionDiagnosis) -> list[Beat]:
     """가장 큰 근거는 까닭까지 두 문장으로, 다음 근거는 한 문장으로 말한다."""
     first, *rest = top_reasons(found)
     beats = _claim_beats(found, first)
-    if not first.is_aimed or first.category is ConceptCategory.TACTICAL:
+    if first.concept_id is ConceptId.MATERIAL or first.category is ConceptCategory.TACTICAL:
         return beats + [_claim_beats(found, item)[0] for item in rest]
     material = next((i for i in rest if i.concept_id is ConceptId.MATERIAL), None)
     behind = next((i for i in found.counters if i.concept_id is ConceptId.MATERIAL), None)
     if material is not None:
         # 기물 차이만으로는 형세가 설명되지 않는다. 따로 말하지 않고 타깃 근거와 묶는다.
-        lead = Beat(speak=bound_material(material.factor, first.factor), highlight=beats[0].highlight)
-        return [lead, *beats]
+        text = bound_material(material.factor, first.factor, pressed=first.is_aimed)
+        return [Beat(speak=text, highlight=beats[0].highlight), *beats]
     if behind is not None:
-        text = outweighed_material(behind.factor, first.factor)
+        text = outweighed_material(behind.factor, first.factor, pressed=first.is_aimed)
         return [Beat(speak=text, highlight=beats[0].highlight), *beats]
     return beats + [_claim_beats(found, item)[0] for item in rest]
 
@@ -154,7 +164,7 @@ def _measure(request: BeatRequest, card: ConceptCard | None) -> tuple[Beat, ...]
         return _balance(board)
     criterion = Beat(speak=card.layer1_measure.criterion, highlight=_lights(item))
     if item is None:
-        return (criterion, *_nothing_here(card, board))
+        return (criterion, *_nothing_here(card, board, request.question))
     slots = _slots(item)
     texts = card.layer1_measure.measured_by.get(item.factor.kind, card.layer1_measure.measured)
     beats = [criterion]
@@ -182,8 +192,10 @@ def _proven(item: EvidenceItem, board: chess.Board) -> list[Beat]:
     return [Beat(speak=line, highlight=lights) for line in lines]
 
 
-def _nothing_here(card: ConceptCard, board: chess.Board) -> list[Beat]:
+def _nothing_here(card: ConceptCard, board: chess.Board, question: str) -> list[Beat]:
     """근거로 볼 만한 모습이 판에 없을 때. 셀 수 있으면 수치를 그대로 말한다."""
+    if card.id in _FILES and (file := _open_file(board, named_file(question))) is not None:
+        return _quiet_file(board, file, fears_trouble(question))
     numbers = _numbers(compare(board, card.id))
     beats = [
         Beat(speak=text) for t in card.layer1_measure.measured if (text := fill(t, numbers))
@@ -194,10 +206,68 @@ def _nothing_here(card: ConceptCard, board: chess.Board) -> list[Beat]:
     return [
         Beat(
             speak=fit(
-                f"지금 판에는 {label} 보이지 않아요.", f"지금 판에는 눈에 띄는 {label} 보이지 않아요."
+                f"지금 판에는 눈에 띄는 {label} 보이지 않아요.", f"눈에 띄는 {label} 보이지 않아요."
             )
         )
     ]
+
+
+_FILES = (ConceptId.OPEN_FILE, ConceptId.BLOCKED_OPEN_FILE, ConceptId.ROOK_OPEN_FILE)
+
+
+def _open_file(board: chess.Board, named: str | None) -> str | None:
+    """폰이 하나도 없는 파일. 콕 집어 물은 파일이 열려 있으면 그것을 고른다."""
+    files = [
+        letter
+        for letter, mask in zip(chess.FILE_NAMES, chess.BB_FILES, strict=True)
+        if not board.pawns & mask
+    ]
+    if named is not None:
+        return named if named in files else None
+    return files[0] if files else None
+
+
+def _quiet_file(board: chess.Board, file: str, fears: bool | None) -> list[Beat]:
+    """열려 있지만 아직 근거가 될 만큼 위험하지 않은 파일. 누가 서 있고 무엇이 막는지를 말한다."""
+    line = chess.SquareSet(chess.BB_FILES[chess.FILE_NAMES.index(file)])
+    heavy = line & (board.rooks | board.queens)
+    white = [s for s in heavy if board.color_at(s) == chess.WHITE]
+    black = [s for s in heavy if board.color_at(s) == chess.BLACK]
+    lead = {True: "아직은 아니에요, ", False: "맞아요, ", None: ""}[fears]
+    if not heavy:
+        return [
+            Beat(
+                speak=fit(
+                    f"{lead}{file}파일은 열려 있지만 룩도 퀸도 없어요.",
+                    f"{lead}{file}파일에는 룩도 퀸도 없어요.",
+                )
+            )
+        ]
+    if not (white and black):
+        owner = name(piece_ref(board, (white or black)[0]))
+        return [Beat(speak=f"{file}파일은 열려 있고 {josa(owner, '이/가')} 그 줄에 서 있어요.")]
+    # 서로 가장 가까이 마주 선 두 기물과 그 사이
+    ours, theirs = min(
+        ((w, b) for w in white for b in black), key=lambda pair: chess.square_distance(*pair)
+    )
+    first, second = name(piece_ref(board, ours)), name(piece_ref(board, theirs))
+    walls = [
+        name(piece_ref(board, s)) for s in chess.SquareSet.between(ours, theirs) & board.occupied
+    ]
+    beats = [
+        Beat(
+            speak=fit(
+                f"{lead}{josa(first, '과/와')} {josa(second, '이/가')} 서로 맞서고 있어요.",
+                f"{lead}{josa(first, '과/와')} {josa(second, '이/가')} 맞서요.",
+            )
+        )
+    ]
+    if walls:
+        crowd = f"그 사이를 기물 {len(walls)}개가"
+        named = josa(josa(walls[0], "과/와") + " " + walls[-1] if len(walls) == 2 else walls[0], "이/가")
+        text = f"{crowd if len(walls) > 2 else named} 막고 있어서 당장은 괜찮아요."
+        beats.append(Beat(speak=text))
+    return beats
 
 
 def _balance(board: chess.Board) -> tuple[Beat, ...]:
@@ -249,6 +319,7 @@ def _slots(item: EvidenceItem) -> dict[str, _Word | int]:
         "king": f"{SIDE_KO[item.side]} 킹",
         "file": factor.file,
         "key": factor.key_square,
+        "stuck": _stuck(factor) if factor.kind is FactorKind.KING_CENTER else None,
         "depth": str(factor.amount) if factor.kind is FactorKind.ROOK_SEVENTH else None,
     }
     named = {
@@ -276,6 +347,7 @@ def _slots(item: EvidenceItem) -> dict[str, _Word | int]:
         "squares_to_promotion": "to_go",
         "pawn_supporters": "supporters",
         "same_color_pawns": "pawns",
+        "shield_gaps": "gaps",
         "targets": "targets",
         "pawn_attackers": "attackers",
         "pawn_defenders": "defenders",
@@ -284,6 +356,11 @@ def _slots(item: EvidenceItem) -> dict[str, _Word | int]:
         f"{mine}_king_attackers": "attackers",
     }
     return slots | {slot: metrics[key] for key, slot in direct.items() if key in metrics}
+
+
+def _stuck(factor: Factor) -> str:
+    square = factor.pieces[0].square
+    return "가운데" if square[0] in "de" else f"{square}에 걸려"
 
 
 def _note(piece: PieceRef, note: PieceNote) -> str:
@@ -336,7 +413,11 @@ def _value(request: BeatRequest, card: ConceptCard | None) -> tuple[Beat, ...]:
 
     if request.challenge:
         board = chess.Board(request.fen or "")
-        now = _challenged(item, board) if item is not None else _nothing_here(card, board)
+        now = (
+            _challenged(item, board, request.question)
+            if item is not None
+            else _nothing_here(card, board, request.question)
+        )
         return (*now, say(value.misconception), say(value.principle))
     beats = [say(value.mechanism), say(value.principle)]
     board = chess.Board(request.fen or "")
@@ -347,17 +428,21 @@ def _value(request: BeatRequest, card: ConceptCard | None) -> tuple[Beat, ...]:
     return (*beats, say(value.misconception))
 
 
-def _challenged(item: EvidenceItem, board: chess.Board) -> list[Beat]:
-    """'괜찮은 거 아니야?'에 지금 판을 보고 맞는지 틀린지 먼저 답한다."""
-    factor = item.factor
+def _challenged(item: EvidenceItem, board: chess.Board, question: str) -> list[Beat]:
+    """'괜찮은 거 아니야?', '위험한 거 아니야?'에 지금 판을 보고 맞는지 틀린지 먼저 답한다."""
+    factor, fears = item.factor, fears_trouble(question)
     if factor.kind is FactorKind.KING_FILE:
         if factor.blockers:
-            return [*_barrier(item, agreeing=True), _guarded(item)]
+            return [*_barrier(item, fears=fears), _guarded(item)]
         attacker = josa(name(factor.others[0]), "이/가")
-        text = fit(f"지금은 막는 기물이 없어서 {attacker} 바로 노려요.")
+        lead = {True: "맞아요, ", False: "아니에요, ", None: "지금은 "}[fears]
+        text = fit(
+            f"{lead}막는 기물이 없어서 {attacker} 바로 노려요.",
+            f"{lead}막는 기물이 없어 {attacker} 노려요.",
+        )
         return [Beat(speak=text, highlight=_lights(item))]
     slots = _slots(item)
-    card = CARDS[item.concept_id].layer1_measure
+    card = card_of(item.concept_id, factor.kind).layer1_measure
     text_ = next(
         (t for raw in card.measured_by.get(factor.kind, card.measured) if (t := fill(raw, slots))),
         headline(board, factor, item.target_pressure),
@@ -365,17 +450,28 @@ def _challenged(item: EvidenceItem, board: chess.Board) -> list[Beat]:
     return [Beat(speak=text_, highlight=_lights(item))]
 
 
-def _barrier(item: EvidenceItem, *, agreeing: bool = False) -> list[Beat]:
-    """막힌 열린 파일의 지금 상태. 막는 기물이 누구 것인지, 비킬 수 있는지에 따라 다르다."""
+def _barrier(item: EvidenceItem, *, fears: bool | None = None) -> list[Beat]:
+    """막힌 열린 파일의 지금 상태. 막는 기물이 누구 것인지, 비킬 수 있는지에 따라 다르다.
+
+    fears는 반문한 사람의 짐작이다. 지금은 괜찮은 상태이므로, 위험하다는 짐작에는 아니라고 답한다.
+    """
     factor, lights = item.factor, _lights(item)
-    lead = "맞아요, " if agreeing else ""
+    lead = {True: "아직은 아니에요, ", False: "맞아요, ", None: ""}[fears]
     if len(factor.blockers) > 1:
-        text = f"{lead}사이에 기물이 {len(factor.blockers)}개라 당장은 괜찮아요."
+        count = len(factor.blockers)
+        text = fit(
+            f"{lead}사이에 기물이 {count}개라 당장은 괜찮아요.",
+            f"{lead}기물 {count}개가 막아 괜찮아요.",
+        )
         return [Beat(speak=text, highlight=lights)]
     wall = josa(name(factor.blockers[0]), "이/가")
     beats = [
         Beat(
-            speak=fit(f"{lead}지금은 {wall} 막아서 당장은 괜찮아요.", f"{lead}{wall} 막아 당장은 괜찮아요."),
+            speak=fit(
+                f"{lead}지금은 {wall} 막아서 당장은 괜찮아요.",
+                f"{lead}{wall} 막아서 당장은 괜찮아요.",
+                f"{lead}{wall} 막아 지금은 괜찮아요.",
+            ),
             highlight=lights,
         )
     ]

@@ -12,6 +12,7 @@ import chess
 
 from app.analyzer.activity import activity_of
 from app.analyzer.evidence import (
+    PAWN_WEAKNESSES,
     ConceptId,
     DiagnosisKind,
     EvidenceItem,
@@ -24,9 +25,9 @@ from app.analyzer.evidence import (
 from app.analyzer.position_factors import FactorKind
 from app.coach.korean import other
 from app.coach.schemas import Actor, ExplanationContext, Layer, RouterDecision
-from app.core.schemas import Side
+from app.core.schemas import PieceKind, Side
 
-_FILES = (ConceptId.OPEN_FILE, ConceptId.BLOCKED_OPEN_FILE)
+_FILES = (ConceptId.OPEN_FILE, ConceptId.BLOCKED_OPEN_FILE, ConceptId.ROOK_OPEN_FILE)
 
 
 @dataclass(frozen=True)
@@ -50,7 +51,11 @@ def choose_subject(
     dynamic = found.kind is DiagnosisKind.DYNAMIC_LINE_ONLY
     if layer is Layer.DIAGNOSIS:
         return _diagnosis(found, context, decision)
-    if decision.piece is not None:
+    if decision.piece is PieceKind.PAWN:
+        weak = _about_pawns(found, context, decision, user_side)
+        if weak is not None:
+            return Subject(layer, weak.concept_id, weak, told=_told(context))
+    elif decision.piece is not None:
         item = _about_piece(found, decision, user_side)
         about = item.concept_id if item is not None else ConceptId.PIECE_ACTIVITY
         return Subject(layer, about, item, told=_told(context))
@@ -88,6 +93,12 @@ def _named(
     found: PositionDiagnosis, context: ExplanationContext | None, decision: RouterDecision
 ) -> tuple[ConceptId | None, EvidenceItem | None]:
     concept = decision.concept_id
+    if decision.file is not None:
+        # 파일을 콕 집어 물었으면 그 파일의 이야기를 한다. 열린 파일이 먼저고, 그다음이 겹친 폰이다.
+        there = [i for i in _all(found) if i.factor.file == decision.file]
+        there.sort(key=lambda i: (i.concept_id not in _FILES, i.factor.kind is not FactorKind.KING_FILE))
+        if there:
+            return there[0].concept_id, there[0]
     if context is not None and concept in (None, context.active_concept_id):
         if context.active_concept_id is not None:
             # 엔진 없이 만든 근거에는 수순이 없다. 진단에 같은 근거가 있으면 그쪽을 쓴다.
@@ -99,11 +110,15 @@ def _named(
         return (top.concept_id if top is not None else None), top
     board = chess.Board(found.fen)
     if concept in _FILES:
-        # 막혔는지는 사용자의 말이 아니라 판을 보고 정한다. 킹을 노리는 파일이 먼저다.
+        # 막혔는지는 사용자의 말이 아니라 판을 보고 정한다. 룩을 콕 집어 묻지 않았으면 킹을 노리는
+        # 파일이 먼저다.
         files = [i for i in _all(found) if i.concept_id in _FILES]
         files += [i for c in _FILES if (i := static_evidence(board, c)) is not None]
         files.sort(
-            key=lambda i: (i.factor.kind is not FactorKind.KING_FILE, i.concept_id is not concept)
+            key=lambda i: (
+                (i.factor.kind is FactorKind.KING_FILE) is (concept is ConceptId.ROOK_OPEN_FILE),
+                i.concept_id is not concept,
+            )
         )
         return (files[0].concept_id, files[0]) if files else (concept, None)
     # 형세의 근거로 꼽히지 않았어도 판에 그 모습이 있으면 그것으로 설명한다.
@@ -120,6 +135,31 @@ def _same(first: EvidenceItem, second: EvidenceItem) -> bool:
         second.factor.pieces,
         second.side,
     )
+
+
+def _about_pawns(
+    found: PositionDiagnosis,
+    context: ExplanationContext | None,
+    decision: RouterDecision,
+    user_side: Side,
+) -> EvidenceItem | None:
+    """'왜 d4 폰이 약해?'에 답할 근거. 말한 폰, 방금 말하던 폰, 가장 약한 폰 순서로 찾는다."""
+    side = _side_of(decision.actor, user_side)
+    active = context.active_evidence if context is not None else None
+    items = [i for i in (active, *_all(found)) if i is not None and side in (None, i.side)]
+    weak = [i for i in items if i.factor.kind in PAWN_WEAKNESSES]
+    square = decision.square
+    if square is None and active is not None and active.target_pressure.target_squares:
+        board, target = chess.Board(found.fen), active.target_pressure.target_squares[0]
+        if board.piece_type_at(chess.parse_square(target)) == chess.PAWN:
+            square = target
+    if square is not None:
+        named = [i for i in weak if square in {p.square for p in i.factor.pieces}]
+        named += [i for i in items if i.target_pressure.target_squares[:1] == (square,)]
+        if named or decision.square is not None:
+            return named[0] if named else None
+    weak.sort(key=lambda i: (i.favors is not found.leader, -i.priority_score))
+    return weak[0] if weak else None
 
 
 def _about_piece(

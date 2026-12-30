@@ -185,6 +185,7 @@ def _layered(
         tool=tool,
         layer=layer,
         concept_id=concept,
+        file=rule.file,
         source=DecisionSource.LLM,
         reason="LLM 판정",
     )

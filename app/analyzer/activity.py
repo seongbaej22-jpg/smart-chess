@@ -13,8 +13,7 @@ from __future__ import annotations
 
 import chess
 
-from app.analyzer.fact_extractor import PIECE_VALUES
-from app.analyzer.pressure import is_hole
+from app.analyzer.pressure import is_hole, lands_safely
 from app.core.schemas import Schema, Square
 
 FORWARD_WEIGHT = 1.0  # 이 이상이면 앞에서 상대를 누르는 칸이다. 초록 LED는 이 칸만 켠다
@@ -145,28 +144,8 @@ def piece_moves(board: chess.Board, square: chess.Square) -> chess.SquareSet:
 
 
 def escape_squares(board: chess.Board, square: chess.Square) -> chess.SquareSet:
-    """square의 기물이 옮겨 가도 손해 보지 않는 칸."""
-    piece = board.piece_at(square)
-    if piece is None:
-        return chess.SquareSet()
-    value, safe = PIECE_VALUES[piece.piece_type], chess.SquareSet()
-    for target in piece_moves(board, square):
-        victim = board.piece_type_at(target)
-        if victim is not None and PIECE_VALUES[victim] >= value:
-            safe.add(target)
-            continue
-        after = board.copy(stack=False)
-        after.remove_piece_at(square)
-        after.set_piece_at(target, piece)
-        hunters = after.attackers(not piece.color, target)
-        cheap = any(
-            PIECE_VALUES[kind] < value
-            for s in hunters
-            if (kind := after.piece_type_at(s)) is not None and kind != chess.KING
-        )
-        if not hunters or (not cheap and after.attackers(piece.color, target)):
-            safe.add(target)
-    return safe
+    """square의 기물이 옮겨 가도 손해 보지 않는 칸. 핀에 묶인 기물은 잡으러 오지도, 지키지도 못한다."""
+    return chess.SquareSet(s for s in piece_moves(board, square) if lands_safely(board, square, s))
 
 
 def turns_to_reach(
