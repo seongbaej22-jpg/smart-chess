@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "smart-chess"
+version = "0.1.0"
+description = "실물 AI 복기 체스판 백엔드"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.7,<3",
+    "chess>=1.11,<2",  # python-chess의 현재 PyPI 배포명
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "mypy>=1.11"]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.mypy]
+python_version = "3.11"  # Raspberry Pi OS Bookworm 기본 버전에 맞춘다
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["app", "tests"]

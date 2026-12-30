@@ -1,0 +1,27 @@
+# Smart Chess (온보드 AI 복기 체스판) 프로젝트 컨텍스트
+
+## 1. 최종 시스템 구성
+- **컴퓨팅:** Raspberry Pi 5 (8GB, 온보드 AI/제어) + ESP32 (CoreXY·64칸 홀센서·헤드 RFID·LED 실시간 제어)
+- **기구 구조:** 통판 평면 아크릴 + 단일 CoreXY 갠트리(서보 자석 리프터) + 좌우 평면 대피소(색깔별 2×8=16칸, 잡힌 말 최대 15개 + 예비 퀸 1개, 대피소 기물 승격 재사용 허용)
+- **광학/입력:** 관전자용 원편광 Eval Bar & 블라인드 2-in-1 안경, 양측 경사 베젤 DSP 마이크 + 64칸 홀센서(손+음성 통합 입력)
+- **개발 순서:** Windows 노트북(Python 3.13)에서 Mock 하드웨어로 SW·모션 최적화 완성 → 추후 RPi 5로 이식
+
+## 2. 로컬 개발 환경 규칙 (중요)
+- Windows 경로 260자 제한으로 가상환경은 홈 폴더 고정: `$HOME\venvs\smart-chess`
+- 테스트 실행: `& $HOME\venvs\smart-chess\Scripts\python -m pytest smart_chess`
+- 타입 체크: `mypy --strict` 통과 필수
+- Stockfish 실행 파일 경로: `C:\tools\stockfish\stockfish.exe` (환경변수 `STOCKFISH_PATH` 우선)
+- 라이선스: 대학 캡스톤 프로젝트 용도 (python-chess, Stockfish GPL-3.0 사용 무방)
+
+## 3. 절대 지켜야 할 아키텍처 원칙
+1. **HAL 분리:** 모든 하드웨어 제어는 `HardwareInterface` 추상 클래스를 거치며, 추후 `esp32_serial.py`로 교체 가능해야 함.
+2. **환각 차단 (AI 역할 분리):** 로컬 LLM(1.5B~3B Q4, Ollama/llama.cpp OpenAI 호환 API)은 수를 직접 계산하지 않음. `python-chess` + Stockfish가 결정론적 팩트 JSON을 추출하고, LLM은 ① 6종 도구 의도 라우팅(손+음성 결합) ② 팩트 기반 한국어 Beat JSON 생성만 담당.
+3. **배리어 동기화:** 각 Beat는 `TTS_DONE`과 `HW_ACK` 둘 다 완료되어야 다음 Beat로 진행. 중단 시 TTS는 즉시 정지하되 기물 이동은 ACK까지 대기해 물리/논리 보드 불일치 방지.
+4. **Fair Play Lock:** Lichess 실시간 랭크전 연동 시 Stockfish·LLM·Eval Bar 자동 강제 차단.
+
+## 4. 현재 진행 로드맵
+- [완료] 1단계: `schemas.py`, `fsm.py`, `event_bus.py`, `base.py`, `mock_hw.py`, `motion_planner.py`, `sync_runner.py` (pytest 69개 + mypy --strict 통과)
+- [진행 예정] 2단계: `stockfish_engine.py`, `fact_extractor.py`
+- [예정] 3단계: 로컬 LLM 라우터/Beat 해설가, `session_manager.py`(RFID 재동기화 포함), 2D 웹 테스트 UI
+- [예정] 병렬 트랙: `motion_planner.py` CoreXY 경로 최적화(Turn-Penalty 반칸 A*, 헝가리안, 사다리꼴 물리 시간 벤치마크)
+- [예정] 4단계: 음성(`whisper.cpp` + 1.5초 소프트 커밋), 로컬 TTS, Lichess/Chess.com 플러그인
