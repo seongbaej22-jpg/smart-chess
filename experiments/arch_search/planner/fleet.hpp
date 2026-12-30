@@ -241,7 +241,7 @@ class Fleet {
 
   std::vector<std::vector<int>> ranks;
   // i를 d에 내려놓은 뒤 가장 가까운 다음 기물까지의 빈손 시간
-  double nextPick(int h, int i, int d, const Solution& sol, const std::vector<char>& pending) const {
+  double nextPick(int i, int d, const Solution& sol, const std::vector<char>& pending) const {
     double t = 1.0; int from = grid().siteNode[d];
     for (int j = 0; j < (int)loc.size(); j++) if (j != i && pending[j] && (loc[i] == sol.dst[j] || !(fin & bit(sol.dst[j])))) t = std::min(t, freeT[d2(from, grid().siteNode[loc[j]])]);
     return t;
@@ -271,7 +271,7 @@ class Fleet {
         lb = std::min(lb, restTime(dist(H[h].pos, q - P{offs[k].first * HALF, offs[k].second * HALF}), S.freeMove));
       double bias = sol.bias[i][h];
       if (H[h].last >= 0 && sol.link[H[h].last] == i) bias -= O.linkBonus;
-      if (O.look > 0 && lb < INF) bias += O.look * nextPick(h, i, d, sol, pending);
+      if (O.look > 0 && lb < INF) bias += O.look * nextPick(i, d, sol, pending);
       if (lb < INF) cands.push_back({lb + bias, i, d, kind, bias});
     }
     std::sort(cands.begin(), cands.end(), [](const Cand& a, const Cand& b) { return a.lb < b.lb; });
@@ -404,8 +404,6 @@ class Fleet {
     for (int j = 0; j < S.heads; j++) if (j != h) for (const Window& w : H[j].windows) if (w.swept & bit(s)) t = std::max(t, w.to);
     return t;
   }
-
-
 
   // 나르는 자석들(held)이 붙은 채 격자점 a에서 b로 가는 가장 빠른 경로. 지나는 칸은 out.swept에 적는다.
   bool carryRoute(int h, int a, int b, const std::vector<int>& held, Mask blocked, std::pair<int, int> lo, std::pair<int, int> hi, Traj& out) {

@@ -33,18 +33,18 @@ class SwarmPlanner : public Fleet {
   // 로봇 h가 a에서 b로 [t, t + 주행 시간] 동안 달리고 hold초 더 머무를 때 처음 부딪히는 시각. 없으면 INF
   double hit(int h, P a, P b, double t, double hold, Limits l) const {
     double L = dist(a, b), T = L > 0 ? restTime(L, l) : 0, limit = S.bodyGap + PAD, reach = 2 * S.freeMove.v * DT;
-    P u = L > 0 ? (b - a) * (1 / L) : P{};
+    P u = L > 0 ? (b - a) * (1 / L) : P{}; double first = INF;
     for (int j = 0; j < S.heads; j++) if (j != h) {
       const Track& o = track[j];
       int last = (int)std::ceil((t + T + std::min(hold, 1e6)) / DT) + 1, end = std::max((int)o.x.size(), (int)std::ceil((t + T) / DT) + 1);
       for (int k = std::max(0, (int)std::floor(t / DT)); k <= std::min(last, end); ) {
         P me = a + u * travel(L, k * DT - t, l);
         double d = dist(me, where(o, k));
-        if (d < limit) return k * DT;
+        if (d < limit) { first = std::min(first, k * DT); break; }
         k += std::max(1, (int)((d - limit) / reach));
       }
     }
-    return INF;
+    return first;
   }
   static double travel(double L, double t, Limits l) {
     if (t <= 0 || L <= 0) return 0;
@@ -135,9 +135,15 @@ class SwarmPlanner : public Fleet {
   bool journey(int h, Job& job, double giveUp, Way& go, Way& carry) {
     const Ev &pickEv = job.ev[0], &dropEv = job.ev[1]; const Grid& G = grid();
     P src = G.site[pickEv.site], dst = G.site[dropEv.site];
-    double t = H[h].idle;
-    if (!spaceTime(h, H[h].pos, track[h].heading, G.siteNode[pickEv.site], t, t, S.lift, S.freeMove, 0, giveUp, go)) return false;
-    double at = std::max(go.arrive, landedAt(pickEv.site)), up = at + S.lift, direct = restTime(dist(src, dst), S.carry);
+    double t = H[h].idle, at = 0, hold = S.lift;
+    for (int tries = 0; ; tries++) {
+      if (tries == 4 || !spaceTime(h, H[h].pos, track[h].heading, G.siteNode[pickEv.site], t, t, hold, S.freeMove, 0, giveUp, go)) return false;
+      at = std::max(go.arrive, landedAt(pickEv.site));
+      // 다른 로봇이 내려놓기를 기다리는 동안에도 부딪히지 않아야 한다.
+      if (at + S.lift - go.arrive <= hold + 1e-9) break;
+      hold = at + S.lift - go.arrive;
+    }
+    double up = at + S.lift, direct = restTime(dist(src, dst), S.carry);
     double leave = std::max(up, freeAt(dropEv.site, bit(pickEv.site), h) - direct);
     for (double guess : {direct * 1.25 + 1.0, 6.0}) {
       Mask b = blockedDuring(leave, leave + guess) & ~bit(pickEv.site) & ~bit(dropEv.site);

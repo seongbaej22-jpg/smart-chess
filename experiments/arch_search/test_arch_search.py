@@ -235,6 +235,14 @@ def test_power_budget(spec: specs.Spec) -> None:
     assert used <= allowed
 
 
+def test_cannot_pick_a_piece_that_has_not_landed() -> None:
+    """B의 500국면 감사에서 나온 오류. 다른 브릿지가 내려놓기 전에 집으면 실격이다."""
+    log = bridge_log(dst="e3")
+    end = log["carries"][0]["lower"][1]
+    log["carries"].append(carry(1, "e3", "e2", end - 0.05, end + 0.05, end + 1, end + 1.1))
+    assert "e3-e2: 출발 칸에 그 기물이 없습니다" in problems(log)
+
+
 def test_missing_or_broken_positions_disqualify() -> None:
     good = audit(bridge_log(), START)
     assert summarize([good], [0])[1]
@@ -250,7 +258,7 @@ def test_missing_or_broken_positions_disqualify() -> None:
 )
 @pytest.mark.parametrize("key", sorted(run.OPTIONS))
 def test_planner_logs_pass_the_audit(key: str) -> None:
-    lines, _ = run.solve(key, range(6), {"iters": "3"}, workers=2)
+    lines, _ = run.solve(key, range(12), {"iters": "3"}, workers=2)
     audits = [audit_line(text) for text in lines]
-    text, ok = summarize(audits, range(6))
+    text, ok = summarize(audits, range(12))
     assert ok, text

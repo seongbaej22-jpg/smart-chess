@@ -67,8 +67,11 @@ class BridgePlanner : public Fleet {
     if (job.legs.size() != m) { job.legs.assign(m, {}); job.evAt.assign(m, 0); }
     for (size_t e = 0; e < m; e++) {
       const Ev& ev = job.ev[e]; int r = refNode(h, ev.site, ev.slot); P to = G.node[r]; Leg& leg = job.legs[e];
-      if (e > 0 && r == at) {  // 앞 사건과 같은 자리: 동시에 올리고 내린다
-        leg = {}; leg.start = job.evAt[e - 1]; job.evAt[e] = job.evAt[e - 1];
+      if (e > 0 && r == at) {
+        // 앞 사건과 같은 자리: 동시에 올리고 내린다. 다만 다른 브릿지가 그 칸에 내려놓거나 그 칸에서
+        // 집어 가는 중이면 끝날 때까지 기다린다.
+        leg = {}; leg.start = job.evAt[e - 1];
+        job.evAt[e] = std::max(job.evAt[e - 1], ev.pick ? landedAt(ev.site) : freeAt(ev.site, gone, h));
       } else {
         if (e > 0) t = job.evAt[e - 1] + S.lift;
         double wait = 0;
@@ -154,8 +157,16 @@ class BridgePlanner : public Fleet {
         double c = dir * (double)inner[here];
         if (c <= line + 1e-3) {
           // 표본 사이에서 방향이 바뀌어 스치는 순간에는 PAD만큼 더 떨어져 있어야 한다.
-          if (c <= line - PAD + 1e-2 || i == 0 || here == 0 || here + 1 >= n || i + 1 >= m) continue;
-          double now = line - c, before = dir * (double)outer[i - 1] - need - dir * (double)inner[here - 1], after = dir * (double)outer[i + 1] - need - dir * (double)inner[here + 1];
+          if (c <= line - PAD + 1e-2) continue;
+          // 간격을 꽉 채운 채 상대를 뒤쫓기 시작하거나 뒤쫓다 멈추면 표본 사이에서 살짝 모자랄 수 있다. 한 표본 늦춘다.
+          bool follow = here + 1 < n && dir * ((double)inner[here + 1] - inner[here]) > 1e-4;
+          bool caught = here > 0 && i > 0 && i < m && dir * ((double)inner[here] - inner[here - 1]) > 1e-4 && std::fabs((double)outer[i] - outer[i - 1]) > 1e-4;
+          if (line - c < 0.02 && i < m - 1 && (follow || caught)) { shift++; continue; }
+          auto spare = [&](int a, int b) { return dir * (double)outer[std::clamp(a, 0, m - 1)] - need - dir * (double)inner[std::clamp(b, 0, n - 1)]; };
+          double now = line - c, before = spare(i - 1, here - 1), after = spare(i + 1, here + 1);
+          // 두 표본의 간격이 같으면 가장 가까운 순간이 그 사이에 있을 수 있으므로 하나 더 떨어진 표본과 비교한다.
+          if (std::fabs(before - now) <= 1e-4) before = spare(i - 2, here - 2);
+          if (std::fabs(after - now) <= 1e-4) after = spare(i + 2, here + 2);
           if (before <= now + 1e-4 || after <= now + 1e-4) continue;
           line -= want - need - 1e-2;
         }

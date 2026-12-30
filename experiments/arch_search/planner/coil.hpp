@@ -11,7 +11,7 @@
 #include "common.hpp"
 
 struct CoilSpec { int capacity = 8; double move = 0.25, settle = 0.06; };
-struct CoilOptions { int iters = 0; double startTemp = 1.0, endTemp = 0.05, unlock = 3.0; };
+struct CoilOptions { int iters = 0; double startTemp = 1.0, endTemp = 0.05; };
 
 class CoilPlanner {
  public:
