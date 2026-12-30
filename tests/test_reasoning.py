@@ -412,15 +412,17 @@ async def test_drill_down_from_diagnosis_to_demo_and_back() -> None:
         assert event.current_layer is Layer.DIAGNOSIS
         # 엔진 판에 따라 점수가 2.5폰을 넘기도 한다(Stockfish 16은 1.9, 19는 3.0 안팎)
         assert event.severity in (Severity.CLEAR, Severity.WINNING)
-        assert 2 <= len(table.last_script().beats) <= 3  # 등급 한 문장과 근거 한두 개
+        assert 3 <= len(table.last_script().beats) <= 4  # 결론 → 제약 → 돌파 위협 → 도피 차단
         concept = event.active_concept_id
         assert concept is not None and event.active_evidence is not None
 
         await table.say("왜?")
         assert (layer_of(table).current_layer, layer_of(table).active_concept_id) == (1, concept)
-        for beat in table.last_script().beats:
-            assert isinstance(beat.highlight, LayeredHighlight)
-            assert beat.highlight.groups == event.active_evidence.layer1_evidence.led_groups
+        measured = table.last_script().beats
+        assert all(isinstance(beat.highlight, LayeredHighlight) for beat in measured)
+        first = measured[0].highlight  # 뒤의 문장은 자기가 말하는 칸을 켠다
+        assert isinstance(first, LayeredHighlight)
+        assert first.groups == event.active_evidence.layer1_evidence.led_groups
         assert isinstance(table.hardware.highlight, LayeredHighlight)  # LED까지 여러 색으로 간다
 
         await table.say("왜?")
@@ -484,7 +486,7 @@ async def test_going_back_up_a_layer_first_undoes_the_demo() -> None:
 
 
 async def test_other_reasons_become_the_next_topic() -> None:
-    async with open_table(BLOCKED_FILE, SessionMode.REVIEW) as table:
+    async with open_table(SPACE, SessionMode.REVIEW) as table:
         await table.say("왜 불리해?")
         found = table.session.diagnosis
         assert found is not None
@@ -608,19 +610,19 @@ async def test_llm_sees_only_the_asked_layer() -> None:
 async def test_llm_sentences_that_leave_the_facts_fall_back_one_by_one() -> None:
     request = space_request(Layer.VALUE)
     draft = FallbackRuleCoach().script(request)
-    good = draft.beats[1].speak.replace("돌아가야 해요", "돌아가게 돼요")
-    assert good != draft.beats[1].speak
+    good = draft.beats[2].speak.replace("돌아가야 해요", "돌아가게 돼요")
+    assert good != draft.beats[2].speak
     speaks = [
         "가운데 h7 룩은 어느 쪽이든 한두 수면 닿아요.",  # 판에 없는 기물과 칸
-        good,
         "흑은 곧 체크메이트를 당하게 되는 상황이에요.",  # 초안에 없는 주장
+        good,
         *(beat.speak for beat in draft.beats[3:]),
     ]
     script = await BeatGenerator(replying(speaks, [])).generate(request)
     assert [beat.speak for beat in script.beats] == [
-        draft.beats[0].speak,
+        *(beat.speak for beat in draft.beats[:2]),
         good,
-        *(beat.speak for beat in draft.beats[2:]),
+        *(beat.speak for beat in draft.beats[3:]),
     ]
     assert script.source is ScriptSource.LLM
     assert [beat.highlight for beat in script.beats] == [beat.highlight for beat in draft.beats]

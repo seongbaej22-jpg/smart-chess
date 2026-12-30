@@ -346,10 +346,7 @@ def _ranked(factors: Iterable[Factor], side: Side) -> tuple[Factor, ...]:
 
 def _same_story(first: Factor, later: Factor) -> bool:
     """이미 말한 근거와 같은 기물, 같은 칸의 이야기인가."""
-    weak_pawns = (FactorKind.ISOLATED_PAWN, FactorKind.BACKWARD_PAWN, FactorKind.DOUBLED_PAWN)
     kinds = {first.kind, later.kind}
-    if FactorKind.CROSS_FIRE in kinds and kinds & {*weak_pawns}:
-        return bool({p.square for p in first.pieces} & {p.square for p in later.pieces})
     if kinds == {FactorKind.WEAK_SQUARE, FactorKind.OUTPOST}:
         hole, post = (first, later) if first.kind is FactorKind.WEAK_SQUARE else (later, first)
         return hole.key_square == post.pieces[0].square

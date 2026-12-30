@@ -12,6 +12,7 @@ from pathlib import Path
 import chess
 import pytest
 from coach_table import open_table
+from spoken_truth import fire
 
 from app.analyzer.activity import FORWARD_WEIGHT, activity_of, forward_squares
 from app.analyzer.evidence import (
@@ -226,7 +227,7 @@ async def test_the_invading_rook_outranks_an_ordinary_knight(depth: int) -> None
     )
     spoken = " ".join(beat.speak for beat in beats)
     assert "d6 룩" in spoken and "a6 폰" in spoken
-    assert "폰 하나 앞선 데다" in spoken  # 기물 차이는 따로 떼지 않고 압박과 묶어 말한다
+    assert "폰도 하나 많고" in spoken  # 기물 차이는 따로 떼지 않고 형세와 묶어 말한다
     assert "활약" not in spoken
 
 
@@ -313,8 +314,7 @@ def test_pressure_can_be_recounted_on_the_board() -> None:
                 continue
             main = chess.parse_square(proof.target_squares[0])
             for color, key in ((by, "attacker_count"), (not by, "defender_count")):
-                free = [s for s in board.attackers(color, main) if main in board.pin(color, s)]
-                assert proof.metrics[key] == len(free), (board.fen(), factor.kind)
+                assert proof.metrics[key] == len(fire(board, color, main)), (board.fen(), factor.kind)
             named = [(a.square, a.piece) for a in proof.attackers]
             named += [(d.square, d.piece) for d in proof.defenders]
             named += [(b.square, b.piece) for b in proof.blockers]

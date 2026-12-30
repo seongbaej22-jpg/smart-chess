@@ -154,6 +154,14 @@ def fears_trouble(text: str) -> bool | None:
     return True if _SEEMS_BAD.search(text) else None
 
 
+def asks_meaning(text: str) -> bool:
+    """'열린 파일이 뭐야?', '그게 무슨 뜻이야?'처럼 말뜻 자체를 되물었는가."""
+    found = find_concept(text)
+    rest = found[1] if found is not None else text
+    named = found is not None or _POINTING.search(text) is not None
+    return named and _MEANING.search(rest) is not None
+
+
 def named_file(text: str) -> str | None:
     """'e파일이 왜 문제야?'처럼 콕 집은 파일."""
     found = _FILE.search(text)

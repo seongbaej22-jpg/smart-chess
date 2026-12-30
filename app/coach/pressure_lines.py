@@ -41,7 +41,7 @@ def claims(board: chess.Board, factor: Factor, proof: TargetPressure) -> tuple[s
     if factor.kind is FactorKind.ROOK_SEVENTH and proof.metrics["cages_king"]:
         return (first,)
     if factor.kind in _WEAK_PAWNS and (coming := _against(proof, proof.target_squares[0])):
-        return (first, _one_move_away(board, coming, spot(board, proof.target_squares[0])))
+        return (first, one_move_away(board, coming, spot(board, proof.target_squares[0])))
     if factor.kind in _SELF_EXPLAINED or not (proof.target_squares and proof.attackers):
         return (first,)
     second = strain(board, factor, proof)
@@ -85,7 +85,7 @@ def headline(board: chess.Board, factor: Factor, proof: TargetPressure) -> str:
             taker = _cheapest(board, target, factor.favors)
             return fit(f"{josa(taker, '이/가')} {side} {josa(goal, '을/를')} 바로 잡으면 이득이에요.")
         case FactorKind.PRESSURE_POINT:
-            return _one_move_away(board, proof, goal)
+            return one_move_away(board, proof, goal)
         case FactorKind.WEAK_SQUARE if goal != target:
             holder = josa(goal.removeprefix(f"{target} "), "이/가")
             return fit(
@@ -260,26 +260,6 @@ def material(factor: Factor) -> str:
     return f"기물 가치로는 {side}이 폰 {factor.amount // 100}개만큼 앞서 있어요."
 
 
-# 상대 기물이 할 일을 못 하는 것이 요점이라 '압박'이라고 하면 어색한 근거
-_BETTER_PLACED = (
-    FactorKind.PASSIVE_PIECE,
-    FactorKind.WEAK_PIECE,
-    FactorKind.MOBILITY,
-    FactorKind.CENTER_SPACE,
-    FactorKind.PASSED_PAWN,
-)
-
-
-def bound_material(factor: Factor, reason: Factor, *, pressed: bool = True) -> str:
-    """기물 차이보다 형세가 훨씬 좋을 때. 바로 이어지는 근거(reason)와 한 이야기로 묶는다."""
-    side = SIDE_KO[factor.side]
-    more = "자리까지 더 좋아요" if reason.kind in _BETTER_PLACED else "압박까지 겹쳤어요"
-    if not pressed:  # 아직 겨누는 기물이 없는 약점이다
-        more = f"{SIDE_KO[other(factor.side)]}에게 약점도 있어요"
-    if factor.surplus and set(factor.surplus) == {PieceKind.PAWN} and not factor.deficit:
-        count = "하나" if len(factor.surplus) == 1 else f"{len(factor.surplus)}개"
-        return f"{side}은 폰 {count} 앞선 데다 {more}."
-    return f"{side}은 기물도 앞선 데다 {more}."
 
 
 def _wall(board: chess.Board, factor: Factor) -> str | None:
@@ -297,14 +277,6 @@ def _ready(board: chess.Board, side: Side) -> int:
     color = side is Side.WHITE
     minors = board.pieces(chess.KNIGHT, color) | board.pieces(chess.BISHOP, color)
     return sum(not is_undeveloped(board, s) for s in minors)
-
-
-def outweighed_material(factor: Factor, reason: Factor, *, pressed: bool = True) -> str:
-    """기물은 적은데 형세가 좋을 때."""
-    more = "자리가 더 좋아요" if reason.kind in _BETTER_PLACED else "압박이 더 커요"
-    if not pressed:
-        more = "약점이 더 커요"
-    return f"기물은 {SIDE_KO[factor.side]}이 더 많지만 {more}."
 
 
 def _idle(board: chess.Board, factor: Factor) -> str:
@@ -404,7 +376,7 @@ def _against(proof: TargetPressure, target: str) -> TargetPressure | None:
     return only if only.one_ply else None
 
 
-def _one_move_away(board: chess.Board, proof: TargetPressure, goal: str) -> str:
+def one_move_away(board: chess.Board, proof: TargetPressure, goal: str) -> str:
     """지금은 버티는 타깃을 무너뜨리는 한 수. 엔진이 실제로 두는 수가 있으면 그 수를 말한다."""
     coming = proof.one_ply[0]
     origin, landing = coming.move[:2], coming.move[2:4]
@@ -440,9 +412,9 @@ def physics_line(board: chess.Board, item: EvidenceItem, physics: Physics) -> st
     factor, proof = item.factor, item.target_pressure
     by = item.favors is Side.WHITE
     lines = {
-        Physics.TRADE_DOWN: lambda: _what_remains(factor),
+        Physics.TRADE_DOWN: lambda: what_remains(factor),
         Physics.DENIAL: lambda: _denied(board, proof, by),
-        Physics.TEMPO: lambda: _too_slow(board, proof, by),
+        Physics.TEMPO: lambda: slow_defender_line(board, proof, item.favors),
         Physics.TIE_DOWN: lambda: tie_line(board, factor, proof),
     }
     order = [physics, *(p for p in (Physics.TIE_DOWN, Physics.DENIAL) if p is not physics)]
@@ -450,10 +422,27 @@ def physics_line(board: chess.Board, item: EvidenceItem, physics: Physics) -> st
     return next((text for text in found if text is not None and fits_beat(text)), None)
 
 
-def _what_remains(factor: Factor) -> str | None:
-    if factor.kind is not FactorKind.MATERIAL or factor.deficit or set(factor.surplus) != {PieceKind.PAWN}:
+def what_remains(factor: Factor) -> str | None:
+    """기물 차이의 결과: 똑같이 바꿔 나갔을 때 누구에게 무엇이 남는지."""
+    if factor.kind is not FactorKind.MATERIAL:
         return None
-    return f"나머지를 다 바꾸면 {SIDE_KO[factor.side]} 폰 {len(factor.surplus)}개가 더 남아요."
+    side, rival = SIDE_KO[factor.side], SIDE_KO[other(factor.side)]
+    more = _kinds(factor.surplus)
+    if factor.deficit:
+        less = josa(_kinds(factor.deficit), "이/가")
+        text = f"똑같이 바꾸고 나면 {side}은 {more}, {rival}은 {less} 남아요."
+    else:
+        text = f"나머지를 다 바꾸면 {side}에게 {josa(more, '이/가')} 남아요."
+    return fit(text, f"똑같이 바꿔 나갈수록 {rival}은 막을 기물이 모자라요.")
+
+
+def _kinds(pieces: Sequence[PieceKind]) -> str:
+    """'룩과 폰 2개'처럼 비싼 것부터 센 기물 묶음."""
+    order = sorted(set(pieces), key=lambda k: -PIECE_VALUES[chess.PIECE_NAMES.index(k.value)])
+    counts = [f"{KIND_KO[k]} {n}개" if (n := pieces.count(k)) > 1 else KIND_KO[k] for k in order]
+    if len(counts) < 2:
+        return "".join(counts)
+    return f"{', '.join(counts[:-2] + [''])}{josa(counts[-2], '과/와')} {counts[-1]}"
 
 
 def _denied(board: chess.Board, proof: TargetPressure, by: chess.Color) -> str | None:
@@ -471,8 +460,9 @@ def _denied(board: chess.Board, proof: TargetPressure, by: chess.Color) -> str |
     return None
 
 
-def _too_slow(board: chess.Board, proof: TargetPressure, by: chess.Color) -> str | None:
+def slow_defender_line(board: chess.Board, proof: TargetPressure, favors: Side) -> str | None:
     """주 타깃을 지키러 오는 데 가장 오래 걸리는 상대 기물."""
+    by = favors is Side.WHITE
     if not proof.target_squares or not proof.attackers:
         return None
     goal = chess.parse_square(proof.target_squares[0])

@@ -23,15 +23,19 @@ from app.analyzer.position_factors import (
 from app.analyzer.pressure import (
     OFFICERS,
     CastlingSide,
+    PotentialAttacker,
     PressureAttacker,
     PressureDefender,
     PressureMove,
     TargetPressure,
     attackers_of,
+    escape_route,
+    fire_on,
     invasion,
     king_zone,
     line_type,
     one_ply_moves,
+    potential_attackers,
     pressure_on,
 )
 from app.core.schemas import PieceRef, Schema, Side, Square
@@ -76,16 +80,34 @@ def prove(board: chess.Board, factor: Factor) -> TargetPressure:
     found, by = _standing(board, factor), factor.favors is Side.WHITE
     reinforcers: list[PressureMove] = []
     removers: list[PressureMove] = []
-    for name in found.target_squares[:_MAX_ONE_PLY_TARGETS]:
-        target = chess.parse_square(name)
+    joiners: list[PotentialAttacker] = []
+    goals = [chess.parse_square(name) for name in found.target_squares]
+    for target in goals[:_MAX_ONE_PLY_TARGETS]:
         if board.color_at(target) != by and target != board.king(not by):
             joining, removing = one_ply_moves(board, target, by)
             reinforcers += joining
             removers += removing
-    if not reinforcers and not removers:
+            joiners += potential_attackers(board, target, by)
+    blocked = escape_route(board, not by) if _near_king(board, goals[:1], not by) else None
+    if not reinforcers and not removers and not joiners and blocked is None:
         return found
-    moves = {"reinforcer_moves": tuple(reinforcers), "remover_moves": tuple(removers)}
-    return found.model_copy(update=moves)
+    return found.model_copy(
+        update={
+            "reinforcer_moves": tuple(reinforcers),
+            "remover_moves": tuple(removers),
+            "potential_attackers": tuple(joiners),
+            "escape_route_blocked": blocked,
+        }
+    )
+
+
+def _near_king(board: chess.Board, goals: Iterable[chess.Square], color: chess.Color) -> bool:
+    """타깃이 color의 킹과 두 칸 안이거나 같은 파일이라, 뚫리면 킹이 피해야 하는 곳인가."""
+    king = board.king(color)
+    return king is not None and any(
+        chess.square_distance(king, s) <= 2 or chess.square_file(king) == chess.square_file(s)
+        for s in goals
+    )
 
 
 def _standing(board: chess.Board, factor: Factor) -> TargetPressure:
@@ -242,10 +264,10 @@ def leds(board: chess.Board, factor: Factor, proof: TargetPressure) -> tuple[Led
             lit.append((LedRole.CONTROL, _names(center_control(board, by))))
     if factor.key_square is not None:
         lit.append((LedRole.CONTROL, [factor.key_square]))
-    return _groups(lit)
+    return led_groups(lit)
 
 
-def _groups(lit: Iterable[tuple[LedRole, Iterable[Square]]]) -> tuple[LedGroup, ...]:
+def led_groups(lit: Iterable[tuple[LedRole, Iterable[Square]]]) -> tuple[LedGroup, ...]:
     taken: set[Square] = set()
     chosen: dict[LedRole, list[Square]] = {}
     for role, squares in lit:
@@ -276,9 +298,7 @@ def entry_squares(board: chess.Board, color: chess.Color) -> list[chess.Square]:
     held = [s for s in center_control(board, color) if own_view(s, color)[1] >= 4]
 
     def margin(square: chess.Square) -> int:
-        return len(attackers_of(board, square, color)) - len(
-            attackers_of(board, square, not color)
-        )
+        return len(fire_on(board, square, color)) - len(fire_on(board, square, not color))
 
     return sorted(held, key=lambda s: (-margin(s), own_view(s, color)))
 

@@ -31,7 +31,7 @@ from app.analyzer.fact_extractor import FactExtractor
 from app.analyzer.stockfish_engine import EngineError, StockfishEngine
 from app.coach.beat_generator import BeatGenerator
 from app.coach.drilldown import Subject, choose_subject
-from app.coach.layers import top_reasons
+from app.coach.layers import told_at_once
 from app.coach.llm_client import LlmClient
 from app.coach.narration import ROLLBACK_LINE
 from app.coach.router import Router
@@ -43,6 +43,7 @@ from app.coach.schemas import (
     DiagnosisReady,
     EvalUpdated,
     ExplanationContext,
+    SpokenLine,
     FactsExtracted,
     FaultRecovered,
     HandMove,
@@ -603,6 +604,7 @@ class SessionManager:
             evidence=subject.evidence,
             plan=plan,
             told=subject.told,
+            said=self._said(),
             more=decision.more,
             challenge=decision.challenge,
             demonstrate=demonstrate,
@@ -610,7 +612,7 @@ class SessionManager:
         script = await self._write(request, epoch)
         if script is None:
             return
-        self._remember(subject, found, decision, text)
+        self._remember(subject, found, decision, text, script)
         if plan is None or not demonstrate:
             report = await self._play(script)
             if report is not None and report.outcome is RunOutcome.COMPLETED:
@@ -629,6 +631,11 @@ class SessionManager:
             self._line = plan.demo_moves_uci[self._board.ply - before :]
             self._line_fen = self.fen
 
+    def _said(self) -> tuple[SpokenLine, ...]:
+        """이 국면을 설명하며 이미 한 말. 판이 바뀌었으면 비어 있다."""
+        context = self._context
+        return context.said if context is not None and context.fen == self.fen else ()
+
     async def _light(self, highlight: Highlight | None) -> None:
         self._lit = highlight is not None
         try:
@@ -642,18 +649,25 @@ class SessionManager:
         found: PositionDiagnosis | None,
         decision: RouterDecision,
         text: str,
+        script: CoachScript,
     ) -> None:
-        told = subject.told
+        told, said = subject.told, self._said()
         if subject.layer is Layer.DIAGNOSIS and found is not None:
-            told = told + 1 if decision.more else len(top_reasons(found))
+            told = told + 1 if decision.more else told_at_once(found, text)
         # 진단하면서 수순까지 보여 줬으면 이미 결과 레이어까지 내려간 것이다.
         layer = subject.layer if subject.plan is None else Layer.CONSEQUENCE
+        said += tuple(
+            SpokenLine(layer=subject.layer, text=beat.speak)
+            for beat in script.beats
+            if beat.board_action is None
+        )
         self._context = ExplanationContext(
             fen=self.fen,
             current_layer=layer,
             active_concept_id=subject.concept,
             active_evidence=subject.evidence,
             told=told,
+            said=tuple(dict.fromkeys(said)),
         )
         self._context_ply, self._demo_fen = self._board.ply, None
         self.bus.publish(

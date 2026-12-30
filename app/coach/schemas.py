@@ -20,6 +20,7 @@ from app.analyzer.evidence import (
 from app.analyzer.proof import LedGroup
 from app.analyzer.severity import Severity
 from app.core.schemas import (
+    Beat,
     BeatScript,
     Event,
     Highlight,
@@ -87,6 +88,37 @@ class LayeredHighlight(Highlight):
     groups: tuple[LedGroup, ...]
 
 
+class BeatRole(StrEnum):
+    """형세 설명에서 그 Beat가 맡은 일. 결론 → 제약 → 돌파 위협 → 도피 차단 순서로 말한다."""
+
+    DIAGNOSIS = "diagnosis"  # 유불리의 정도와, 어디에 누가 겹쳤는지
+    PRESSURE = "pressure"  # 누가 무엇을 겨누는지
+    CONSTRAINT = "constraint"  # 그래서 상대가 무엇을 못 하는지
+    BREACH = "breach"  # 어떻게 무너지고 무엇을 잃는지
+    ESCAPE = "escape"  # 왜 피하지도 못하는지
+
+
+class BeatTag(Schema):
+    """같은 말을 두 번 하지 않으려고 붙이는 이름표."""
+
+    concept_id: ConceptId
+    target_square: Square | None
+    role: BeatRole
+
+
+class CausalBeat(Beat):
+    """이름표가 붙은 Beat. BeatRunner와 하드웨어는 Beat로 다룬다."""
+
+    tag: BeatTag
+
+
+class SpokenLine(Schema):
+    """이 국면을 설명하며 이미 한 말."""
+
+    layer: Layer
+    text: str
+
+
 class ExplanationContext(Schema):
     """방금 한 형세 설명. '왜?', '그게 왜 문제야?'가 가리키는 대상이다."""
 
@@ -95,6 +127,7 @@ class ExplanationContext(Schema):
     active_concept_id: ConceptId | None = None
     active_evidence: EvidenceItem | None = None
     told: int = 0  # 지금까지 말한 근거의 수. '다른 이유는?'에 이어서 답할 때 쓴다
+    said: tuple[SpokenLine, ...] = ()  # 이 국면에서 이미 한 말. 더 깊은 레이어에서 되풀이하지 않는다
 
 
 # --- 라우터 ------------------------------------------------------------------
@@ -186,6 +219,7 @@ class BeatRequest(Schema):
     evidence: EvidenceItem | None = None  # 지금 판에서 찾은 근거. 없으면 개념만 설명한다
     plan: Layer3Plan | None = None  # 레이어 3에서 시연할 수순
     told: int = 0
+    said: tuple[SpokenLine, ...] = ()
     more: bool = False
     challenge: bool = False
     placement: HandPlacement = HandPlacement.NOT_MOVED

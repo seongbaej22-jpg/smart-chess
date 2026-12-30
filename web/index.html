@@ -360,7 +360,11 @@ const AXES = {
 };
 const PIECES_KO = { pawn: "폰", knight: "나이트", bishop: "비숍", rook: "룩", queen: "퀸", king: "킹" };
 const LINES = { file: "세로줄", rank: "가로줄", diagonal: "대각선", knight: "뛰기", pawn: "폰 공격" };
-const DIAGNOSES = { equal: "호각", evidence: "근거 있음", dynamic_line_only: "수순으로만 기움" };
+const MODES = { balanced: "호각", causal_explained: "원인 확인됨", dynamic_line_only: "원인 미확인, 수순만 시연" };
+const PATHS = {
+  mate: "체크메이트", promotion: "승격", unstoppable: "막을 수 없는 통과 폰",
+  wins: "기물 이득", surplus: "남는 기물",
+};
 const LED_KINDS = ["from", "to", "threat", "warned", "red", "orange", "blue", "yellow", "green"];
 
 let socket = null;
@@ -862,7 +866,7 @@ function showEvidence(event) {
     summary.push(
       add("형세", `${event.symbol} ${{ white: "백이 ", black: "흑이 " }[diagnosis.leader] ?? ""}${SEVERITY[event.severity]}`),
       add("백 기준 점수", mate ? `M${mate}` : score(diagnosis.white_cp)),
-      add("분류", DIAGNOSES[event.diagnosis_kind]),
+      add("설명 방식", MODES[diagnosis.explanation_mode]),
     );
   }
   if (id) summary.push(add("근거", concepts[id] ?? id));
@@ -872,20 +876,31 @@ function showEvidence(event) {
     const named = ({ square, piece }) => `${square} ${PIECES_KO[piece]}`;
     summary.push(add("축", AXES[evidence.axis] ?? evidence.axis));
     list("타깃", target_squares);
-    list("공격", attackers.map((a) => `${named(a)}(${LINES[a.line_type]})`));
+    list("공격", attackers.map((a) => `${named(a)}(${LINES[a.line_type]}${a.xray ? ", 뒤에 겹침" : ""})`));
     list("묶인 수비", defenders.filter((d) => d.is_tied_down).map(named));
     list("차단", blockers.map(named));
     const step = ({ move, target, played }) =>
       `${move.slice(0, 2)}→${move.slice(2, 4)} (${target}${played ? ", 엔진 수순" : ""})`;
-    list("1수 증원", (evidence.target_pressure.reinforcer_moves ?? []).slice(0, 3).map(step));
+    const { potential_attackers: joiners, reinforcer_moves: reinforcers } = evidence.target_pressure;
+    list("1수 합류", (joiners ?? []).slice(0, 3).map((j) => `${named(j)}→${j.to} (${j.target})`));
+    list("1수 증원", (reinforcers ?? []).slice(0, 3).map(step));
     list("1수 수비 제거", (evidence.target_pressure.remover_moves ?? []).slice(0, 3).map(step));
-    summary.push(add("수순 일치", ANCHORS[evidence.anchor] ?? "-"));
+    summary.push(add("수순 일치", `${ANCHORS[evidence.anchor] ?? "-"} (${evidence.anchor_score}점)`));
+    const { active_power_gap: gap, breach_forecast: breach, escape_denied: escape, material_or_promotion_path: path } =
+      evidence.consequence;
+    if (gap) summary.push(add("전력 격차", `노는 룩 ${gap.idle_rooks.join(", ")} (룩 ${gap.gap}개 차이)`));
+    if (breach) {
+      const { target, attackers: now, defenders: held, attackers_after: then, defenders_after: left } = breach;
+      summary.push(add("돌파 예고", `${target} ${now}대${held}, 한 수 뒤 ${then}대${left}`));
+    }
+    if (escape) summary.push(add("캐슬링 차단", `${escape.route.shield} 방패가 뚫림`));
+    if (path) summary.push(add("득실", PATHS[path.kind]));
   }
   $("facts-summary").replaceChildren(...summary);
   const shown = { current_layer: event.current_layer, active_concept_id: id };
   if (evidence) {
-    const { axis, anchor, target_pressure, layer1_evidence, layer3_plan, priority_score, side } = evidence;
-    Object.assign(shown, { axis, side, anchor, priority_score, target_pressure, layer1_evidence, layer3_plan });
+    const { axis, anchor, anchor_score, consequence, target_pressure, layer1_evidence, layer3_plan, priority_score, side } = evidence;
+    Object.assign(shown, { axis, side, anchor, anchor_score, consequence, priority_score, target_pressure, layer1_evidence, layer3_plan });
   }
   if (diagnosis && event.symbol) shown.diagnosis = diagnosis;
   showJson("facts", shown);

@@ -23,6 +23,7 @@ from typing import Any
 import chess
 from pydantic import create_model
 
+from app.coach.causal import unique_beats
 from app.coach.concept_cards import CARDS
 from app.coach.grounding import FactScope, unfaithful
 from app.coach.korean import KIND_KO, SIDE_KO
@@ -100,7 +101,7 @@ class BeatGenerator:
         self._rules = rules if rules is not None else FallbackRuleCoach()
 
     async def generate(self, request: BeatRequest) -> CoachScript:
-        draft = self._rules.script(request)
+        draft = _without_repeats(self._rules.script(request))
         llm = self._llm
         if llm is None or not llm.enabled or not llm.config.rewrite or request.tool in _FIXED_TOOLS:
             return draft
@@ -123,6 +124,11 @@ class BeatGenerator:
         everything = list(range(len(draft.beats)))
         prompt = _prompt(request, request.facts, draft, movers)
         return await _rewrite(llm, draft, everything, prompt, problems_in_scope)
+
+
+def _without_repeats(script: CoachScript) -> CoachScript:
+    """같은 (개념, 타깃 칸, 역할)이나 같은 문장이 두 번 나가지 않게 마지막에 한 번 더 거른다."""
+    return script.model_copy(update={"beats": tuple(unique_beats(script.beats))})
 
 
 async def _rewrite(

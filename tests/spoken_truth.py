@@ -16,10 +16,12 @@ _KIND = "|".join(KINDS)
 _REF = re.compile(
     rf"(?P<square>[a-h][1-8])(?: (?P<kind>{_KIND}))?(?P<mark>이|가|은|는|을|를|과|와|에게|에|의)?"
 )
-_AIMS = re.compile(r"겨누|겨눠|겨눈|노리|노려|꽂[혀히]|겹쳐요|들어갈 수")
+_AIMS = re.compile(r"겨누|겨눠|겨눈|노리|노려|꽂[혀히]|겹쳐요|겹쳐 있|들어갈 수")
 _COUNTS = re.compile(r"공격(?:은|이)? (\d+)개.*?수비(?:는|도)? (\d+)개")
 _TEAM = re.compile(r"(백|흑) 기물 (\d+)개가")
 _KING = re.compile(r"(백|흑) 킹(?:을|를)")
+_STACK = re.compile(rf"(?P<all>[a-h][1-8](?:·[a-h][1-8])+) (?P<kind>{_KIND})")
+_STORY = r"겹쳐 (?:백|흑)이|놀고 있어|놀아서|뚫려|뚫리면|비키는 순간|이어서 닿아|비킬 수 없|잡기만 해도|지키지 못해요|수비 \d+개예요|뿐이에요\.$"
 _BESIDE = re.compile(r"(백|흑) 킹(과| 바로)? (?:옆|주변|둘레)")
 
 
@@ -33,11 +35,15 @@ def lies(board: chess.Board, text: str, *, that: str | None = None) -> list[str]
     """text에서 판과 어긋나는 주장. that은 '그 룩'처럼 가리키는 말이 뜻하는 칸이다."""
     if that is not None:
         text = re.sub(rf"그 ({_KIND})", rf"{that} \1", text)
+    text = _STACK.sub(lambda m: " ".join(f"{s} {m['kind']}과" for s in m["all"].split("·")[:-1]) + f" {m['all'][-2:]} {m['kind']}", text)
+    found = _standing(board, text) + _story(board, text)
     if not _refs(text) and not _TEAM.search(text):
-        return []  # 판의 칸을 말하지 않는 원리 설명
-    found = _names(board, text) + _files(board, text) + _guards(board, text) + _pins(board, text)
+        return [f"{problem}: {text} [{board.fen()}]" for problem in found]
+    found += _names(board, text) + _files(board, text) + _guards(board, text) + _pins(board, text)
     found += _castling(board, text) + _walls(board, text) + _next_move(board, text)
-    if counted := _COUNTS.search(text):
+    if re.search(_STORY, text):
+        pass  # _story가 이미 확인했다
+    elif counted := _COUNTS.search(text):
         found += _count(board, text, int(counted[1]), int(counted[2]))
     elif "비키면" in text:
         opener, *_ = _refs(text)
@@ -129,6 +135,10 @@ def _aims(board: chess.Board, text: str) -> list[str]:
             found += [f"킹 옆이 아닌 {chess.square_name(g)}" for g in goals if g not in zone]
         for hunter in hunters:
             seen = board.attacks(hunter)
+            color = board.color_at(hunter)
+            if "겹쳐" in text and color is not None:
+                # 겹쳐 선 기물은 앞의 자기편을 통해 닿는다
+                seen |= chess.SquareSet(g for g in goals if hunter in fire(board, color, g))
             missed = [g for g in goals if g not in seen]
             found += [
                 f"{chess.square_name(hunter)}은 {chess.square_name(g)}을 겨누지 않음" for g in missed
@@ -144,7 +154,8 @@ def _aims(board: chess.Board, text: str) -> list[str]:
                 army &= ~board.pawns
             actual = {s for g in spots for s in board.attackers(color, g) if chess.BB_SQUARES[s] & army}
             free = {s for s in actual if any(g in board.pin(color, s) for g in spots)}
-            if int(team[2]) not in (len(actual), len(free)):
+            stacked = {s for g in spots for s in fire(board, color, g) if chess.BB_SQUARES[s] & army}
+            if int(team[2]) not in (len(actual), len(free), len(stacked)):
                 found.append(f"겨누는 기물은 {len(actual)}개")
         elif not hunters and goals and not any(
             board.attackers(color, goals[0]) and board.color_at(goals[0]) != color
@@ -166,6 +177,290 @@ def _fork(board: chess.Board, start: chess.Square, spot: chess.Square, count: in
 def _free(board: chess.Board, color: chess.Color, goal: chess.Square) -> int:
     """핀에 묶이지 않아 goal로 정말 갈 수 있는 기물의 수."""
     return sum(goal in board.pin(color, s) for s in board.attackers(color, goal))
+
+
+_STEPS = {1: chess.BISHOP, 0: chess.ROOK}  # 파일과 랭크가 함께 바뀌면 비숍 길, 하나만 바뀌면 룩 길
+
+
+def fire(board: chess.Board, color: chess.Color, goal: chess.Square) -> list[chess.Square]:
+    """goal로 갈 수 있는 color의 기물. 앞선 자기편 룩, 비숍, 퀸 뒤에 겹쳐 선 기물도 센다.
+
+    제품처럼 기물을 하나씩 걷어 내며 다시 세지 않고, goal에서 여덟 방향으로 걸어 나가며 센다.
+    """
+    direct = [s for s in board.attackers(color, goal) if goal in board.pin(color, s)]
+    found = list(direct)
+    for across in (-1, 0, 1):
+        for up in (-1, 0, 1):
+            if not across and not up:
+                continue
+            kind, view = _STEPS[across * up != 0], board.copy(stack=False)
+            file, rank = chess.square_file(goal) + across, chess.square_rank(goal) + up
+            while 0 <= file < 8 and 0 <= rank < 8:
+                square = chess.square(file, rank)
+                file, rank = file + across, rank + up
+                piece = board.piece_at(square)
+                if piece is None:
+                    continue
+                slides = piece.piece_type in (kind, chess.QUEEN)
+                if piece.color != color or not slides or goal not in view.pin(color, square):
+                    break
+                if square not in found:
+                    found.append(square)
+                view.remove_piece_at(square)
+    return found
+
+
+def _team(board: chess.Board, color: chess.Color, goal: chess.Square) -> int:
+    """킹을 뺀 화력. '흑 기물 3개가 겹쳤다'고 말할 때 세는 수다."""
+    return sum(board.piece_type_at(s) != chess.KING for s in fire(board, color, goal))
+
+
+def _reach(board: chess.Board, color: chess.Color) -> list[chess.Square]:
+    """자기 폰이 없는 파일에서 상대 진영(다섯째 줄 너머)까지 닿는 룩."""
+    found = []
+    for rook in board.pieces(chess.ROOK, color):
+        file, step = chess.square_file(rook), 1 if color else -1
+        if board.pieces(chess.PAWN, color) & chess.BB_FILES[file]:
+            continue
+        far = set()
+        for direction in (1, -1):
+            rank = chess.square_rank(rook) + direction
+            while 0 <= rank < 8:
+                piece = board.piece_at(chess.square(file, rank))
+                heavy = piece is not None and piece.piece_type in (chess.ROOK, chess.QUEEN)
+                if piece is not None and piece.color == color and not heavy:
+                    break
+                far.add(rank)
+                if piece is not None and piece.color != color:
+                    break
+                rank += direction
+        if any((rank if step > 0 else 7 - rank) >= 4 for rank in far):
+            found.append(rook)
+    return found
+
+
+def _standing(board: chess.Board, text: str) -> list[str]:
+    """'기물은 같은데', '기물도 많고'처럼 형세 앞에 붙인 기물 비교."""
+    value = {1: 1, 2: 3, 3: 3, 4: 5, 5: 9}
+    gaps = {k: len(board.pieces(k, True)) - len(board.pieces(k, False)) for k in value}
+    lead, only_pawns = sum(value[k] * gaps[k] for k in value), not any(gaps[k] for k in (2, 3, 4, 5))
+    found = _remains(gaps, text)
+    m = re.match(r"(?:(백|흑)은 )?(기물 점수|기물|폰)(?:는|은|도) ?(?:(하나|\d+개) )?(같|많|적).*", text)
+    speaker = re.search(r"(백|흑)이 (?:조금|확실히|크게)", text)
+    if m is None or not (m[1] or speaker):
+        return found
+    side = m[1] or (speaker[1] if speaker else "")
+    mine = lead if side == "백" else -lead
+    if m[2] == "기물 점수":
+        true = lead == 0
+    elif m[4] == "같":
+        true = not any(gaps.values())
+    else:
+        true = mine > 0 if m[4] == "많" else mine < 0
+    if m[2] == "폰":
+        true = true and only_pawns and (1 if m[3] == "하나" else int((m[3] or "0개")[:-1])) == abs(lead)
+    return found if true else [*found, "기물 비교가 다름"]
+
+
+def _remains(gaps: dict[chess.PieceType, int], text: str) -> list[str]:
+    """'똑같이 바꾸고 나면 백은 룩, 흑은 나이트가 남아요', '룩은 백이 2개, 흑이 1개 남아 있어요'."""
+
+    def listed(words: str) -> dict[int, int]:
+        return {KINDS[k]: int(n or 1) for k, n in re.findall(rf"({_KIND})(?:[이가과와]|\b)(?: (\d+)개)?", words)}
+
+    extra = {
+        "백": {k: n for k, n in gaps.items() if n > 0},
+        "흑": {k: -n for k, n in gaps.items() if n < 0},
+    }
+    if m := re.search(r"나머지를 다 바꾸면 (백|흑)에게 (.+) 남아요", text):
+        rival = "흑" if m[1] == "백" else "백"
+        return [] if listed(m[2]) == extra[m[1]] and not extra[rival] else ["남는 기물이 다름"]
+    if m := re.search(r"똑같이 바꾸고 나면 (백|흑)은 (.+), (백|흑)은 (.+) 남아요", text):
+        same = listed(m[2]) == extra[m[1]] and listed(m[4]) == extra[m[3]]
+        return [] if same else ["남는 기물이 다름"]
+    return []
+
+
+def _pushed(board: chess.Board, color: chess.Color, start: chess.Square, landing: chess.Square) -> chess.Board | None:
+    after = board.copy(stack=False)
+    if after.turn != color:
+        after.turn, after.ep_square = color, None
+    move = next((m for m in after.legal_moves if (m.from_square, m.to_square) == (start, landing)), None)
+    if move is None:
+        return None
+    after.push(move)
+    after.turn, after.ep_square = color, None
+    return after
+
+
+def _hit_from(before: chess.Board, after: chess.Board, color: chess.Color, goal: chess.Square) -> set[chess.Square]:
+    """goal에서 맞바꾼 뒤 거기 남을 수 있는 color의 기물이 새로 공격하는 칸."""
+    found: set[chess.Square] = set()
+    for hunter in fire(after, color, goal):
+        view = after.copy(stack=False)
+        for gone in fire(after, color, goal):
+            if chess.square_distance(gone, goal) < chess.square_distance(hunter, goal):
+                view.remove_piece_at(gone)
+        piece = view.remove_piece_at(hunter)
+        view.set_piece_at(goal, piece)
+        found |= {s for s in view.attacks(goal) if view.color_at(s) == (not color)}
+    return {s for s in found if not before.is_attacked_by(color, s)}
+
+
+def _story(board: chess.Board, text: str) -> list[str]:
+    """원인 → 제약 → 돌파 → 도피 차단을 잇는 문장."""
+    found, refs = [], [r.square for r in _refs(text)]
+    if m := re.search(r"(?:고립된|겹친|뒤처진|킹 옆|킹 앞)? ?([a-h][1-8])(?: (?:" + _KIND + r"))?에 겹쳐 (?:백|흑)이", text):
+        goal = chess.parse_square(m[1])
+        team, hunters = _TEAM.search(text), refs[: refs.index(goal)]
+        color = team[1] == "백" if team else board.color_at(hunters[0])
+        assert color is not None
+        if board.color_at(goal) == color:
+            found.append("자기편에 겹침")
+        if team and int(team[2]) != _team(board, color, goal):
+            found.append(f"겹친 기물은 {_team(board, color, goal)}개")
+        if set(hunters) - set(fire(board, color, goal)):
+            found.append("닿지 않는 기물")
+    if m := re.search(r"([a-h][1-8]) 폰 양옆 세로줄에는 (?:백|흑) 폰이 하나도 없", text):
+        found += _weak_pawn(board, chess.parse_square(m[1]), "고립된")
+    if m := re.search(r"(고립된|겹친) ([a-h][1-8])", text):
+        found += _weak_pawn(board, chess.parse_square(m[2]), m[1])
+    if m := re.search(r"킹 (?:옆|앞) ([a-h][1-8])", text):
+        goal = chess.parse_square(m[1])
+        homes = [board.king(c) for c in chess.COLORS]
+        if min(chess.square_distance(goal, h) for h in homes if h is not None) != 1:
+            found.append("킹 옆이 아님")
+    if m := re.search(r"(백|흑) .*(?:놀고 있어|놀아서) (백|흑)이 룩 (하나|\d+개)", text):
+        idle, side = m[1] == "백", m[2] == "백"
+        gap = len(_reach(board, side)) - len(_reach(board, idle))
+        if gap != (1 if m[3] == "하나" else int(m[3][:-1])):
+            found.append(f"룩 차이는 {gap}개")
+        if any(s in _reach(board, idle) or board.color_at(s) != idle for s in refs):
+            found.append("노는 룩이 아님")
+        if any(board.pieces(chess.ROOK, idle) & board.attacks(s) for s in refs):
+            found.append("이어진 룩")
+    if m := re.search(r"닿는 룩은 (백|흑) (\d)개, (?:백|흑) (\d)개", text):
+        side = m[1] == "백"
+        if [int(m[2]), int(m[3])] != [len(_reach(board, side)), len(_reach(board, not side))]:
+            found.append("적진까지 닿는 룩 수가 다름")
+    if m := re.search(r"([a-h])파일에 선 룩과 퀸은 백 (\d)개, 흑 (\d)개", text):
+        lane = chess.BB_FILES[ord(m[1]) - 97] & (board.rooks | board.queens)
+        if [int(m[2]), int(m[3])] != [chess.popcount(lane & board.occupied_co[c]) for c in (True, False)]:
+            found.append("줄에 선 룩과 퀸 수가 다름")
+    return found + _breaks(board, text, refs) + _hides(board, text, refs)
+
+
+def _weak_pawn(board: chess.Board, square: chess.Square, word: str) -> list[str]:
+    color = board.color_at(square)
+    if color is None or board.piece_type_at(square) != chess.PAWN:
+        return ["폰이 아님"]
+    file, mates = chess.square_file(square), board.pieces(chess.PAWN, color)
+    if word == "겹친":
+        return [] if len(mates & chess.BB_FILES[file]) > 1 else ["겹폰이 아님"]
+    beside = [f for f in (file - 1, file + 1) if 0 <= f < 8 and mates & chess.BB_FILES[f]]
+    return ["고립 폰이 아님"] if beside else []
+
+
+def _breaks(board: chess.Board, text: str, refs: list[chess.Square]) -> list[str]:
+    """한 수 뒤에 어디가 몇 대 몇으로 뚫리고 무엇이 드러나는지."""
+    if m := re.search(r"([a-h][1-8])(?:으로|로) (가면|하나 더 오면) ([a-h][1-8])(?:이|가) (\d+)대(\d+)로 뚫려(?: (" + _KIND + r")도 노출)?", text):
+        landing, goal = chess.parse_square(m[1]), chess.parse_square(m[3])
+        color = not board.color_at(goal)
+        starts = [refs[0]] if m[2] == "가면" else [s for s in chess.SQUARES if board.color_at(s) == color]
+        for start in starts:
+            after = _pushed(board, color, start, landing)
+            if after is None:
+                continue
+            counts = [len(fire(after, c, goal)) for c in (color, not color)]
+            bare = {after.piece_type_at(s) for s in _hit_from(board, after, color, goal)}
+            if counts == [int(m[4]), int(m[5])] and _wins(after, goal) > 0 and (not m[6] or KINDS[m[6]] in bare):
+                return []
+        return ["그 수를 두어도 그렇게 뚫리지 않음"]
+    if m := re.search(r"([a-h][1-8])(?:으로|로) 가면 ([a-h][1-8])(?:은|는) 공격 (\d+)개, 수비 (\d+)개예요", text):
+        mine = board.color_at(refs[0])
+        assert mine is not None
+        later, goal = _pushed(board, mine, refs[0], chess.parse_square(m[1])), chess.parse_square(m[2])
+        counts = [len(fire(later, c, goal)) for c in (mine, not mine)] if later is not None else []
+        return [] if counts == [int(m[3]), int(m[4])] else ["그 수 뒤의 공격과 수비 수가 다름"]
+    if "뚫리면" in text and "공격받아요" in text:
+        goal, color = refs[0], not board.color_at(refs[1])
+        ways = [board, *(b for m in _moves_of(board, color) if (b := _pushed(board, color, *m)) is not None)]
+        guards = [_without(board, s) for s in fire(board, not color, goal)]
+        if any(set(refs[1:]) <= _hit_from(board, after, color, goal) for after in (*ways, *guards)):
+            return []
+        return ["뚫려도 공격받지 않음"]
+    if "비키는 순간" in text:
+        guard, goal = refs[0], refs[-1]
+        after = _without(board, guard)
+        after.turn, after.ep_square = not board.color_at(goal), None
+        return [] if _wins(after, goal) > 0 else ["비켜도 잃지 않음"]
+    if "잡기만 해도 이득" in text:
+        taker, goal = refs[0], refs[-1]
+        after = board.copy(stack=False)
+        after.turn, after.ep_square = not board.color_at(goal), None
+        direct = any(m.from_square == taker for m in after.generate_legal_captures(to_mask=chess.BB_SQUARES[goal]))
+        return [] if direct and _wins(after, goal) > 0 else ["잡아도 이득이 아님"]
+    if m := re.search(r"킹 옆 ([a-h][1-8])에 (\d+)개가 겨누는데 (?:수비는 (\d+)개뿐|지키는 건 킹뿐)", text):
+        goal = chess.parse_square(m[1])
+        sides = [(len(fire(board, c, goal)), _team(board, not c, goal)) for c in chess.COLORS]
+        return [] if (int(m[2]), int(m[3] or 0)) in sides else ["킹 옆 칸의 공격과 수비 수가 다름"]
+    if "묶여 비킬 수 없어요" in text:
+        pinned = refs[0]
+        view = board.copy(stack=False)
+        view.turn, view.ep_square = bool(board.color_at(pinned)), None
+        moves = any(m.from_square == pinned for m in view.legal_moves)
+        return ["움직일 수 있는 기물"] if moves or refs[1] != view.king(view.turn) else []
+    if "이어서 닿아요" in text:
+        front, rear = refs[:2]
+        owner = board.color_at(front)
+        after = _without(board, front)
+        beyond = after.attacks(rear) & board.attacks(front) & ~board.attacks(rear)
+        real = owner is not None and board.color_at(rear) == owner and front in board.attacks(rear)
+        return [] if real and any(board.color_at(s) != owner for s in beyond) else ["겹쳐 선 기물이 아님"]
+    return []
+
+
+def _hides(board: chess.Board, text: str, refs: list[chess.Square]) -> list[str]:
+    """'킹사이드로 숨어도 …': 캐슬링을 실제로 두고 방패가 뚫리는지 본다."""
+    m = re.match(r"(킹|퀸)사이드로 (숨어도|캐슬링해도)", text)
+    if m is None:
+        return []
+    shield = refs[-1]
+    color = board.color_at(shield)
+    assert color is not None
+    view = board.copy(stack=False)
+    view.turn, view.ep_square = color, None
+    castles = [mv for mv in view.generate_castling_moves() if (mv.to_square > mv.from_square) == (m[1] == "킹")]
+    if not castles:
+        return ["둘 수 없는 캐슬링"]
+    view.push(castles[0])
+    home = view.king(color)
+    assert home is not None
+    if chess.square_distance(home, shield) != 1:
+        return ["방패 폰이 아님"]
+    if m[2] == "숨어도":
+        guard = refs[-2]
+        takers = [refs[0]] if len(refs) == 3 else list(view.attackers(not color, guard))
+        options = [b for s in takers if (b := _pushed(view, not color, s, guard)) is not None]
+    else:
+        options = [view]
+    for after in options:
+        after.turn = not color
+        if len(fire(after, not color, shield)) > _team(after, color, shield):
+            return []
+    return ["캐슬링 뒤에도 방패가 버팀"]
+
+
+def _moves_of(board: chess.Board, color: chess.Color) -> list[tuple[chess.Square, chess.Square]]:
+    view = board.copy(stack=False)
+    view.turn, view.ep_square = color, None
+    return [(m.from_square, m.to_square) for m in view.legal_moves]
+
+
+def _without(board: chess.Board, square: chess.Square) -> chess.Board:
+    view = board.copy(stack=False)
+    view.remove_piece_at(square)
+    return view
 
 
 def _wins(board: chess.Board, goal: chess.Square) -> int:
@@ -195,7 +490,8 @@ def _next_move(board: chess.Board, text: str) -> list[str]:
     refs = [r.square for r in _refs(text)]
     goal, landing = refs[-1], refs[-3] if "쫓으면" in text else refs[-2]
     guard = refs[-2] if "쫓으면" in text else None
-    color = not board.color_at(goal)
+    # 빈칸을 노리는 수라면 두는 쪽이 곧 노리는 쪽이다
+    color = not board.color_at(goal) if board.piece_at(goal) else bool(board.color_at(refs[0]))
     view = board.copy(stack=False)
     if view.turn != color:
         view.turn, view.ep_square = color, None
@@ -210,7 +506,7 @@ def _next_move(board: chess.Board, text: str) -> list[str]:
                 continue
             after.remove_piece_at(guard)
         after.turn, after.ep_square = color, None
-        if "많아져" in text and _free(after, color, goal) > _free(after, not color, goal):
+        if "많아져" in text and len(fire(after, color, goal)) > len(fire(after, not color, goal)):
             return []
         if "많아져" not in text and _wins(after, goal) > 0:
             return []
@@ -221,7 +517,7 @@ def _count(board: chess.Board, text: str, hits: int, guards: int) -> list[str]:
     goal = _refs(text)[0].square
     owner = board.color_at(goal)
     pairs = [(c, not c) for c in chess.COLORS if owner in (None, not c)]
-    counts = [(_free(board, by, goal), _free(board, holder, goal)) for by, holder in pairs]
+    counts = [(len(fire(board, by, goal)), len(fire(board, holder, goal))) for by, holder in pairs]
     return [] if (hits, guards) in counts else [f"{chess.square_name(goal)}의 공격과 수비 수가 다름"]
 
 

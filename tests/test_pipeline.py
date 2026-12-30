@@ -11,9 +11,8 @@ from pathlib import Path
 import chess
 import pytest
 from coach_table import open_table
-from spoken_truth import _free as free_pieces
 from spoken_truth import _wins as exchange_wins
-from spoken_truth import lies
+from spoken_truth import fire, lies
 from test_pressure import INVADED, diagnose, factor_of, random_boards
 
 from app.analyzer.activity import escape_squares
@@ -35,7 +34,7 @@ from app.analyzer.severity import Severity
 from app.analyzer.tactic_motifs import tactic_factor
 from app.coach.concept_cards import CARDS, VARIANTS, card_of
 from app.coach.layers import explain_layer
-from app.coach.pressure_lines import bound_material, claims, outweighed_material
+from app.coach.pressure_lines import claims
 from app.coach.questions import fears_trouble
 from app.coach.schemas import (
     MAX_SPEAK_CHARS,
@@ -301,7 +300,7 @@ def _collapses(board: chess.Board, by: chess.Color, found: PressureMove) -> bool
     after = mover(after, by)
     if found.wins:
         return exchange_wins(after, goal) > 0
-    return free_pieces(after, by, goal) > free_pieces(after, not by, goal)
+    return len(fire(after, by, goal)) > len(fire(after, not by, goal))
 
 
 @pytest.mark.parametrize("seed", range(3))
@@ -354,7 +353,7 @@ def planned(
         f for f in position_factors(board) if f.kind is kind and side in (None, f.side)
     )
     plans = _Plans(board, factor.favors is Side.WHITE, DemoMode.PV, lines)
-    item = _item(board, factor, Severity.CLEAR, plans, False)
+    item = _item(board, factor, Severity.CLEAR, plans, False, None)
     assert item is not None
     return item
 
@@ -497,26 +496,6 @@ def test_a_fork_that_opens_later_is_not_told_as_happening_now() -> None:
     assert found is None or found.kind is not FactorKind.FORK
 
 
-@pytest.mark.parametrize("ahead", [Side.WHITE, Side.BLACK])
-def test_extra_material_is_told_with_a_weakness_nobody_attacks_yet(ahead: Side) -> None:
-    pawns = "PPP" if ahead is Side.WHITE else "ppp"
-    board = chess.Board("r2q1rk1/5p1p/8/8/8/8/5PPP/R2Q1RK1 w - - 0 1")
-    for file, symbol in enumerate(pawns):
-        rank = 1 if ahead is Side.WHITE else 6
-        board.set_piece_at(chess.square(file, rank), chess.Piece.from_symbol(symbol))
-    material, shield = (
-        next(f for f in position_factors(board) if f.kind is kind)
-        for kind in (FactorKind.MATERIAL, FactorKind.PAWN_SHIELD)
-    )
-    assert shield.side is Side.BLACK and not prove(board, shield).attackers
-    text = (
-        bound_material(material, shield, pressed=False)
-        if ahead is Side.WHITE
-        else outweighed_material(material, shield, pressed=False)
-    )
-    assert MIN_SPEAK_CHARS <= len(text) <= MAX_SPEAK_CHARS and "약점" in text and "압박" not in text
-
-
 async def test_a_weak_pawn_question_is_answered_about_that_pawn() -> None:
     async with open_table(ISOLATED_QUEEN_PAWN, SessionMode.REVIEW) as table:
         await table.say("지금 형세가 어때?")
@@ -524,8 +503,12 @@ async def test_a_weak_pawn_question_is_answered_about_that_pawn() -> None:
             decision = await table.say(text)
             assert decision.piece is PieceKind.PAWN
             spoken = [beat.speak for beat in table.last_script().beats]
-            assert spoken[0] == CARDS[ConceptId.ISOLATED_PAWN].layer1_measure.criterion
-            assert "d4 폰" in " ".join(spoken)
+            # 사전 정의가 아니라 이 폰이 약한 까닭부터 말한다
+            assert spoken[0] == "d4 폰 양옆 세로줄에는 백 폰이 하나도 없어요."
+            assert CARDS[ConceptId.ISOLATED_PAWN].layer1_measure.criterion not in spoken
+        await table.say("고립 폰이 뭐야?")
+        spoken = [beat.speak for beat in table.last_script().beats]
+        assert spoken[0] == CARDS[ConceptId.ISOLATED_PAWN].layer1_measure.criterion
 
 
 async def test_a_question_about_one_file_is_answered_about_that_file() -> None:

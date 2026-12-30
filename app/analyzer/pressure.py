@@ -9,9 +9,12 @@
 - king_zone: 상대 킹과 그 옆 8칸에 모인 화력
 - invasion: 룩이나 퀸이 열린 줄이나 6~7번째 줄에서 실제로 겨누는 것
 
+공격 수와 수비 수는 board.attackers()만으로 세지 않는다. 같은 줄에서 앞선 자기편 룩, 비숍, 퀸 뒤에 겹쳐
+선 기물(X-ray 배터리)도 앞의 기물이 잡고 나면 이어서 닿으므로 함께 센다(fire_on).
+
 여기까지는 지금 판에 이미 겹친 화력이다(0수). one_ply_moves와 pressure_points는 지금은 버티지만
 한 수면 무너지는 타깃을 합법 수로 찾는다. 공격을 하나 늘리는 수(증원)와, 묶인 수비 기물을 잡거나
-쫓는 수(수비 제거)다.
+쫓는 수(수비 제거)다. escape_route는 가운데 남은 킹이 캐슬링으로 피해도 방패 폰이 뚫리는지 두어 본다.
 """
 
 from __future__ import annotations
@@ -28,6 +31,7 @@ from app.core.schemas import PieceKind, Schema, Square, UciMove
 
 OFFICERS = (chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN)
 HEAVY = (chess.ROOK, chess.QUEEN)
+SLIDERS = (chess.BISHOP, chess.ROOK, chess.QUEEN)
 _MAX_ENTRIES = 2
 
 
@@ -43,12 +47,38 @@ class PressureAttacker(Schema):
     square: Square
     piece: PieceKind
     line_type: LineType
+    xray: bool = False  # 앞선 자기편 룩, 비숍, 퀸 뒤에 겹쳐 서서 타깃까지 이어 닿는다
 
 
 class PressureDefender(Schema):
     square: Square
     piece: PieceKind
     is_tied_down: bool  # 자리를 비우면 타깃을 잃거나 공격이 수비보다 많아진다
+
+
+class PotentialAttacker(Schema):
+    """지금은 타깃을 겨누지 않지만, 안전한 한 수로 공격선에 합류하는 기물."""
+
+    square: Square
+    piece: PieceKind
+    to: Square
+    move: UciMove
+    target: Square
+
+
+class CastlingSide(StrEnum):
+    SHORT = "short"
+    LONG = "long"
+
+
+class EscapeRoute(Schema):
+    """가운데 남은 킹이 캐슬링으로 피해도 방패 폰이 뚫리는 모습. 실제로 두어 보고 확인한 것만 적는다."""
+
+    wing: CastlingSide
+    shield: Square  # 뚫리는 방패 폰(h2 등)
+    attackers: tuple[Square, ...]  # 그 폰을 겨누는 기물. 겹쳐 선 기물도 넣는다
+    guard: Square | None = None  # 킹 말고 그 폰을 지키는 유일한 기물
+    remover: UciMove | None = None  # 그 수비 기물을 손해 없이 잡는 수. None이면 바로 뚫린다
 
 
 class PressureBlocker(Schema):
@@ -76,6 +106,12 @@ class TargetPressure(Schema):
     metrics: dict[str, int] = {}  # 공격 수와 수비 수는 주 타깃 한 칸에서 센 값이다
     reinforcer_moves: tuple[PressureMove, ...] = ()  # 한 수 증원
     remover_moves: tuple[PressureMove, ...] = ()  # 한 수 수비 제거
+    potential_attackers: tuple[PotentialAttacker, ...] = ()  # 한 수면 공격선에 합류하는 기물
+    escape_route_blocked: EscapeRoute | None = None  # 타깃이 상대 킹 곁일 때만 적는다
+
+    @property
+    def xray_attackers(self) -> tuple[PressureAttacker, ...]:
+        return tuple(a for a in self.attackers if a.xray)
 
     @property
     def tied(self) -> tuple[PressureDefender, ...]:
@@ -115,14 +151,26 @@ def attackers_of(
     ]
 
 
-def fire_on(board: chess.Board, square: chess.Square, color: chess.Color) -> set[chess.Square]:
-    """square를 겨누는 기물과, 같은 줄에서 그 룩, 비숍, 퀸 바로 뒤에 겹쳐 서서 이어 닿는 기물."""
+def xray_attackers(
+    board: chess.Board, square: chess.Square, color: chess.Color
+) -> list[chess.Square]:
+    """앞선 자기편 룩, 비숍, 퀸을 통해 square까지 이어 닿는 기물. 앞의 기물이 잡은 뒤에 따라 들어간다."""
     front = attackers_of(board, square, color)
-    view = board.copy(stack=False)
-    for s in front:
-        if board.piece_type_at(s) in (chess.BISHOP, chess.ROOK, chess.QUEEN):
+    known, found, view = set(front), list[chess.Square](), board
+    while sliders := [s for s in front if board.piece_type_at(s) in SLIDERS]:
+        if view is board:
+            view = board.copy(stack=False)
+        for s in sliders:
             view.remove_piece_at(s)
-    return {*front, *attackers_of(view, square, color)}
+        front = [s for s in attackers_of(view, square, color) if s not in known]
+        known.update(front)
+        found += front
+    return found
+
+
+def fire_on(board: chess.Board, square: chess.Square, color: chess.Color) -> list[chess.Square]:
+    """square에 쏟을 수 있는 color의 화력 전체. 바로 겨누는 기물이 먼저고, 뒤에 겹쳐 선 기물이 다음이다."""
+    return attackers_of(board, square, color) + xray_attackers(board, square, color)
 
 
 def officers_of(
@@ -171,9 +219,9 @@ def tied_defenders(
     if not attackers_of(board, target, by):
         return []  # 아직 겨누는 기물이 없다. 비키면 길이 열리는 기물은 지키는 것이 아니라 막는 것이다
     if board.color_at(target) != (not by):
-        hits = len(attackers_of(board, target, by))
+        balanced = len(fire_on(board, target, by)) == len(fire_on(board, target, not by))
         pieces = [s for s in guards if s in asked and board.piece_type_at(s) in OFFICERS]
-        return pieces if hits and hits == len(guards) else []
+        return pieces if balanced else []
     if not asked or winnable(board, target, by):
         return []
     return [s for s in guards if s in asked and winnable(_without(board, s), target, by)]
@@ -193,27 +241,35 @@ def pressure_on(
     if not goals:
         return TargetPressure(blockers=_blockers(board, blockers), metrics=metrics)
     lines: dict[chess.Square, LineType] = {}
+    behind: dict[chess.Square, LineType] = {}
     guards: dict[chess.Square, bool] = {}
     chosen = None if attackers is None else set(attackers)
     for goal in goals:
         for square in attackers_of(board, goal, by):
             if chosen is None or square in chosen:
                 lines.setdefault(square, line_type(board, square, goal))
+    for square in xray_attackers(board, goals[0], by):
+        if square not in lines:
+            behind[square] = line_type(board, square, goals[0])
+    for goal in goals:
         tied = tied_defenders(board, goal, by)
         for square in attackers_of(board, goal, not by):
             guards[square] = guards.get(square, False) or square in tied
     main = goals[0]
     counted = {
-        "attacker_count": len(attackers_of(board, main, by)),
-        "defender_count": len(attackers_of(board, main, not by)),
+        "attacker_count": len(fire_on(board, main, by)),
+        "xray_attacker_count": len(xray_attackers(board, main, by)),
+        "defender_count": len(fire_on(board, main, not by)),
         "is_pawn_undefendable_hole": int(is_hole(board, main, by)),
         "tied_defender_count": sum(guards.values()),
     }
     return TargetPressure(
         target_squares=tuple(chess.square_name(s) for s in goals),
         attackers=tuple(
-            PressureAttacker(square=chess.square_name(s), piece=_kind(board, s), line_type=line)
-            for s, line in lines.items()
+            PressureAttacker(
+                square=chess.square_name(s), piece=_kind(board, s), line_type=line, xray=s in behind
+            )
+            for s, line in (*lines.items(), *behind.items())
         ),
         defenders=tuple(
             PressureDefender(square=chess.square_name(s), piece=_kind(board, s), is_tied_down=tied)
@@ -267,7 +323,7 @@ def weak_squares(board: chess.Board, by: chess.Color) -> list[WeakSquare]:
         if not is_hole(board, square, by):
             continue
         officers = officers_of(board, square, by)
-        margin = len(attackers_of(board, square, by)) - len(attackers_of(board, square, not by))
+        margin = len(fire_on(board, square, by)) - len(fire_on(board, square, not by))
         if officers and margin >= 0 and (len(officers) >= 2 or margin > 0):
             found.append(WeakSquare(square, tuple(officers), margin))
     return sorted(
@@ -301,7 +357,8 @@ def cross_fires(board: chess.Board, by: chess.Color) -> list[CrossFire]:
         ]
         if len({_direction(board, s, target) for s in attackers}) < 2:
             continue
-        margin = len(attackers) - len(attackers_of(board, target, not by))
+        margin = len(attackers) + len(xray_attackers(board, target, by))
+        margin -= len(fire_on(board, target, not by))
         tied = tied_defenders(board, target, by)
         if margin >= 0 or any(board.piece_type_at(s) in HEAVY for s in tied):
             found.append(CrossFire(target, tuple(attackers), margin, tuple(tied)))
@@ -359,11 +416,6 @@ def king_zone(board: chess.Board, defender: chess.Color) -> KingZone | None:
 # --- 탐지기 4: 열린 줄과 6~7번째 줄 침투 ------------------------------------------------
 
 
-class CastlingSide(StrEnum):
-    SHORT = "short"
-    LONG = "long"
-
-
 @dataclass(frozen=True)
 class Invasion:
     """룩이나 퀸 하나가 실제로 겨누는 것."""
@@ -389,8 +441,8 @@ def invasion(board: chess.Board, square: chess.Square) -> Invasion:
     reach = board.attacks(square) & board.pin(color, square)
 
     def weakness(target: chess.Square) -> tuple[bool, int, int, tuple[int, int]]:
-        hits = len(attackers_of(board, target, color))
-        guards = len(attackers_of(board, target, enemy))
+        hits = len(fire_on(board, target, color))
+        guards = len(fire_on(board, target, enemy))
         return (not winnable(board, target, color), guards - hits, -hits, _view(target, color))
 
     prey = sorted(reach & board.occupied_co[enemy] & ~board.kings, key=weakness)
@@ -514,20 +566,21 @@ def _one_ply(
     if not moves or not hits:
         return (), ()
     # 교환 계산은 느리므로, 먼저 닿는 칸만 보고 후보가 될 수 있는 수를 추린다.
-    joining = _reaching(view, moves, _firing_spots(view, target, by, through=hits), hits)
+    fire, shield = fire_on(view, target, by), len(fire_on(view, target, not by))
+    joining = _reaching(view, moves, _firing_spots(view, target, by, through=fire), fire)
     hunting = {guard: _hunting(view, moves, guard, by) for guard in guards}
     if not joining and not any(hunting.values()) or winnable(view, target, by):
         return (), ()
     tied = tied_defenders(view, target, by, among=[g for g in guards if hunting[g]])
-    if len(guards) - len(hits) > 1 and not tied and not tied_defenders(view, target, by):
+    if shield - len(fire) > 1 and not tied and not tied_defenders(view, target, by):
         return (), ()
-    ahead, name = len(hits) > len(guards), chess.square_name(target)
+    ahead, name = len(fire) > shield, chess.square_name(target)
 
     def collapse(after: chess.Board) -> bool | None:
         """그다음 잡으면 이득이면 True, 공격 수가 새로 수비 수를 넘기만 하면 False, 아니면 None."""
         if winnable(after, target, by):
             return True
-        more = len(attackers_of(after, target, by)) > len(attackers_of(after, target, not by))
+        more = len(fire_on(after, target, by)) > len(fire_on(after, target, not by))
         return False if more and not ahead else None
 
     def holds(wins: bool) -> Callable[[chess.Board], bool]:
@@ -553,6 +606,87 @@ def _one_ply(
     )
 
 
+def potential_attackers(
+    board: chess.Board, target: chess.Square, by: chess.Color
+) -> tuple[PotentialAttacker, ...]:
+    """합법 한 수로 target의 공격선에 안전하게 합류해, 겨누는 기물의 수를 늘리는 by의 기물."""
+    return _joiners(board.fen(), target, by)
+
+
+@lru_cache(maxsize=1024)
+def _joiners(
+    fen: str, target: chess.Square, by: chess.Color
+) -> tuple[PotentialAttacker, ...]:
+    view, moves = _own_moves(fen, by)
+    fire = fire_on(view, target, by)
+    spots = _firing_spots(view, target, by, through=fire)
+    return tuple(
+        PotentialAttacker(
+            square=chess.square_name(move.from_square),
+            piece=_kind(view, move.from_square),
+            to=chess.square_name(move.to_square),
+            move=move.uci(),
+            target=chess.square_name(target),
+        )
+        for move in _reaching(view, moves, spots, fire)
+        if lands_safely(view, move.from_square, move.to_square)
+        and len(fire_on(_moved(view, move, by), target, by)) > len(fire)
+    )
+
+
+# --- 캐슬링으로 피할 수 있는가 ---------------------------------------------------------
+
+
+@lru_cache(maxsize=64)
+def _escape_route(fen: str, color: chess.Color) -> EscapeRoute | None:
+    view = _turn(chess.Board(fen), color)
+    if view.was_into_check():
+        return None
+    for move in sorted(view.generate_castling_moves(), key=lambda m: -m.to_square):
+        after = view.copy(stack=False)
+        after.push(move)
+        king = after.king(color)
+        assert king is not None
+        ahead = chess.SquareSet(chess.BB_KING_ATTACKS[king]) & after.pieces(chess.PAWN, color)
+        for shield in sorted(ahead, key=lambda s: -len(fire_on(after, s, not color))):
+            fire = fire_on(after, shield, not color)
+            guards = [s for s in attackers_of(after, shield, color) if s != king]
+            route = EscapeRoute(
+                wing=CastlingSide.SHORT if move.to_square > move.from_square else CastlingSide.LONG,
+                shield=chess.square_name(shield),
+                attackers=tuple(chess.square_name(s) for s in fire),
+                guard=chess.square_name(guards[0]) if len(guards) == 1 else None,
+            )
+            if winnable(after, shield, not color):
+                return route
+            if fire and len(guards) == 1 and (hunt := _strips(after, guards[0], shield)) is not None:
+                return route.model_copy(update={"remover": hunt.uci()})
+    return None
+
+
+def _strips(board: chess.Board, guard: chess.Square, shield: chess.Square) -> chess.Move | None:
+    """둘 차례인 쪽이 guard를 손해 없이 잡아, 어떻게 되잡혀도 shield까지 뚫는 수."""
+    by = board.turn
+
+    def falls(view: chess.Board) -> bool:
+        return winnable(view, shield, by)
+
+    for capture in board.generate_legal_captures(to_mask=chess.BB_SQUARES[guard]):
+        gone = _moved(board, capture, by)
+        if exchange_gain(board, capture) >= 0 and falls(gone) and _falls_anyway(gone, guard, falls):
+            return capture
+    return None
+
+
+def escape_route(board: chess.Board, color: chess.Color) -> EscapeRoute | None:
+    """color의 킹이 지금 캐슬링해도 방패 폰이 뚫리면 그 까닭. 캐슬링할 수 없거나 버티면 None.
+
+    캐슬링을 두어 본 판에서 방패 폰을 바로 잡으면 이득인지, 아니면 킹 말고 하나뿐인 수비 기물을 손해 없이
+    잡고 나서(어떻게 되잡혀도) 이득인지 교환을 끝까지 계산한다.
+    """
+    return _escape_route(board.fen(), color)
+
+
 def _removers(
     view: chess.Board,
     moves: Iterable[chess.Move],
@@ -569,8 +703,7 @@ def _removers(
     def falls(after: chess.Board) -> bool:
         if occupied:
             return winnable(after, target, by)
-        hits = attackers_of(after, target, by)
-        return len(hits) > len(attackers_of(after, target, not by))
+        return len(fire_on(after, target, by)) > len(fire_on(after, target, not by))
 
     def record(move: chess.Move) -> None:
         found.append(
