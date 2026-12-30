@@ -326,6 +326,7 @@ class EvidenceExtractor:
         leader = reasons.leader
         causes = items(reasons.favoring(leader)) if leader is not None else []
         unnamed = [f for f in reasons.favoring(leader) if concept_of(f) is None] if leader else []
+        causes = _distinct(causes)
         if beyond:
             causes = _bind_material(causes)
         kind = _kind_of(severity, causes, unnamed)
@@ -425,6 +426,24 @@ def material_lead(board: chess.Board, side: Side) -> int:
         for kind in (chess.PAWN, chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN)
     )
     return white if side is Side.WHITE else -white
+
+
+def _distinct(causes: list[EvidenceItem]) -> list[EvidenceItem]:
+    """앞선 근거와 같은 기물이 같은 곳을 겨누는 이야기는 뺀다. 물어보면 답하도록 관찰에는 남는다."""
+    kept: list[EvidenceItem] = []
+    for item in causes:
+        if not any(_retells(first, item) for first in kept):
+            kept.append(item)
+    return kept
+
+
+def _retells(first: EvidenceItem, later: EvidenceItem) -> bool:
+    if ConceptCategory.TACTICAL in (first.category, later.category):
+        return False
+    told, proof = first.target_pressure, later.target_pressure
+    if not told.attackers or [a.square for a in proof.attackers] != [told.attackers[0].square]:
+        return False
+    return bool(set(told.target_squares) & {*proof.target_squares, *(b.square for b in proof.blockers)})
 
 
 def _bind_material(causes: list[EvidenceItem]) -> list[EvidenceItem]:
