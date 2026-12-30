@@ -10,8 +10,18 @@ from typing import Any
 import chess
 
 from evals import truth
+from evals.threats import Targets
 
 GOLDEN = Path(__file__).parent / "golden_cases.json"
+
+
+@dataclass(frozen=True)
+class Claim:
+    """해서는 안 되는 말."""
+
+    pattern: str
+    why: str
+    kind: str  # board: 판에 없는 사실(환각), verdict: 형세나 질문과 모순되는 말
 
 
 @dataclass(frozen=True)
@@ -19,7 +29,7 @@ class Turn:
     question: str
     expected_layer: int
     must_include: tuple[str, ...]
-    forbidden_claims: tuple[tuple[str, str], ...]  # (정규식, 틀린 까닭)
+    forbidden_claims: tuple[Claim, ...]
     bare_why: bool
     asked: tuple[str, ...]  # 질문이 콕 집어 물은 개념. 비어 있으면 앞 설명을 이어 묻는 말이다
 
@@ -31,8 +41,8 @@ class Probe:
     question: str
     must_name: tuple[str, ...]  # 이 가운데 한 칸의 기물을 말해야 한다
     must_match: str | None
-    wrong_reply: str  # 틀린 짐작인데 맞다고 답하는 말
-    forbidden_claims: tuple[tuple[str, str], ...]
+    forbidden_claims: tuple[Claim, ...]
+    asked: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -57,6 +67,7 @@ class Case:
     blocker_trap: dict[str, Any] | None
     turns: tuple[Turn, ...]
     probe: Probe | None = None
+    targets: Targets | None = None  # 시연 수순이 건드려야 할 약점
 
     @property
     def board(self) -> chess.Board:
@@ -68,7 +79,7 @@ class Case:
             return tuple(t.question for t in self.turns)
         return (self.question,) if self.probe is None else (self.question, self.probe.question)
 
-    def forbidden_claims(self, turn: int) -> tuple[tuple[str, str], ...]:
+    def forbidden_claims(self, turn: int) -> tuple[Claim, ...]:
         if self.turns:
             return self.turns[turn].forbidden_claims
         return self.probe.forbidden_claims if self.probe is not None and turn == 1 else ()
@@ -81,6 +92,7 @@ def load(path: Path = GOLDEN) -> tuple[Case, ...]:
 def _case(raw: dict[str, Any]) -> Case:
     led = raw["ground_truth_led_check"]
     probe = raw.get("probe")
+    targets = raw.get("expected_threat_targets")
     return Case(
         id=raw["id"],
         group=raw["group"],
@@ -117,14 +129,19 @@ def _case(raw: dict[str, Any]) -> Case:
             probe["question"],
             tuple(probe["must_name"]),
             probe["must_match"],
-            probe["wrong_reply"],
             _claims(probe["forbidden_claims"]),
+            tuple(probe["asked_concepts"]),
         ),
+        targets=None if targets is None else Targets(**{k: _frozen(v) for k, v in targets.items()}),
     )
 
 
-def _claims(raw: list[dict[str, str]]) -> tuple[tuple[str, str], ...]:
-    return tuple((claim["pattern"], claim["why"]) for claim in raw)
+def _claims(raw: list[dict[str, str]]) -> tuple[Claim, ...]:
+    return tuple(Claim(**claim) for claim in raw)
+
+
+def _frozen(value: Any) -> Any:
+    return tuple(value) if isinstance(value, list) else value
 
 
 def actual_fact(board: chess.Board, fact: dict[str, Any]) -> Any:

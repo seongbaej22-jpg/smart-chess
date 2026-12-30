@@ -53,7 +53,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     print(f"답을 모두 받았습니다({time.monotonic() - started:.0f}초). 채점하는 중입니다.", file=sys.stderr)
     with Reference(workers=args.workers) as reference:
-        checks = scoring.grade(cases, answers, reference)
+        result = scoring.grade(cases, answers, reference)
         engine = reference.name
 
     explain: float | None = None
@@ -61,7 +61,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.judge_url:
         explain, verdicts = judge(cases, answers, args.judge_url, args.judge_model)
     judged = explain is not None
-    scores = scoring.summarize(checks, explain)
+    checks = result.checks
+    scores = scoring.summarize(result, explain)
     meta = {
         "name": out.stem,
         "commit": _commit(),
@@ -69,6 +70,7 @@ def main(argv: list[str] | None = None) -> int:
         "judge": args.judge_model if judged else None,
         "engine": engine,
         "depth": DEPTH,
+        "rubric": scoring.RUBRIC,
         "golden_sha": hashlib.sha256(GOLDEN.read_bytes()).hexdigest()[:12],
     }
     data = report.to_json(meta, scores, judged, checks, answers, verdicts)

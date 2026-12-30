@@ -10,7 +10,7 @@ from evals import truth
 from evals.answer import Evidence
 
 # 판의 모양만으로는 참거짓을 가릴 수 없는 개념. 사실 점수에 넣지 않는다.
-UNDECIDABLE = frozenset({"piece_activity", "dynamic", "equal"})
+UNDECIDABLE = frozenset({"dynamic", "equal"})
 
 
 def holds(evidence: Evidence, board: chess.Board, *, forced_mate: bool = False) -> bool | None:
@@ -28,7 +28,18 @@ def holds(evidence: Evidence, board: chess.Board, *, forced_mate: bool = False) 
     return rule(board, evidence, truth.color_of(evidence.side), truth.color_of(evidence.favors))
 
 
-Rule = Callable[[chess.Board, Evidence, chess.Color, chess.Color], bool]
+def named_pieces(evidence: Evidence, board: chess.Board) -> frozenset[str]:
+    """근거가 가리키는, side의 기물(폰과 킹 제외)이 선 칸."""
+    owner = truth.color_of(evidence.side)
+    return frozenset(
+        name
+        for name in evidence.squares
+        if board.color_at(square := chess.parse_square(name)) == owner
+        and board.piece_type_at(square) not in (chess.PAWN, chess.KING)
+    )
+
+
+Rule = Callable[[chess.Board, Evidence, chess.Color, chess.Color], bool | None]
 
 
 def _marks(finder: Callable[[chess.Board, chess.Color], frozenset[str]]) -> Rule:
@@ -82,6 +93,19 @@ def _bad_bishop(board: chess.Board, e: Evidence, owner: chess.Color, _: chess.Co
         ):
             return True
     return False
+
+
+def _activity(board: chess.Board, e: Evidence, owner: chess.Color, favors: chess.Color) -> bool | None:
+    """활발하다는 기물이 상대의 같은 기물 평균보다 좁거나, 답답하다는 기물이 더 넓으면 틀렸다."""
+    verdicts = []
+    for square in map(chess.parse_square, named_pieces(e, board)):
+        kind = board.piece_type_at(square)
+        assert kind is not None
+        rivals = [len(truth.reachable(board, s)) for s in board.pieces(kind, not owner)]
+        if rivals:
+            gap = len(truth.reachable(board, square)) - sum(rivals) / len(rivals)
+            verdicts.append(gap >= 0 if owner == favors else gap <= 0)
+    return any(verdicts) if verdicts else None
 
 
 def _pin(board: chess.Board, e: Evidence, _: chess.Color, favors: chess.Color) -> bool:
@@ -202,4 +226,5 @@ _RULES: dict[str, Rule] = {
     "center": _center,
     "development": _development,
     "mobility": _more(truth.legal_move_count),
+    "piece_activity": _activity,
 }

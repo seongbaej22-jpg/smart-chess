@@ -1,23 +1,31 @@
-"""100점 채점 규칙.
+"""100점 채점 규칙(2판).
 
-각 검사는 '얻은 몫 / 가능한 몫'을 남기고, 세부 항목의 점수는 그 비율에 배점을 곱한 값이다.
-정답지, python-chess, 고깊이 Stockfish만 기준으로 쓴다.
+정답지, python-chess, 고깊이 Stockfish만 기준으로 쓴다. 각 검사는 '얻은 몫 / 가능한 몫'을 남기고,
+세부 항목의 점수는 그 비율에 배점을 곱한 값이다. 레이어 점수는 통과한 턴의 비율과 똑같다.
+
+즉시 0점 규칙(_apply_gates)
+- 물은 주제를 벗어나거나 넘어간 턴은 그 턴의 레이어와 드릴다운이 0점이다.
+- 질문이나 앞서 한 말과 정면으로 모순되면 그 문항 전체가 0점이다.
+- 판에 없는 것을 한 번이라도 말하면 무환각과 그 문항의 레이어가 모두 0점이다.
 """
 
 from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import chess
 
 from evals import metrics, text_check, truth
 from evals.answer import Answer, Evidence
-from evals.claims import holds
+from evals.claims import holds, named_pieces
+from evals.faults import Fault, agrees, contradicts_question, evades, flips_verdict, repeated_share
 from evals.golden import Case, Turn
 from evals.reference import DEPTH, MATE_CP, Reference, passed
+from evals.threats import hits
 
+RUBRIC = 2
 AREAS = {
     1: "사실 정확도 · 경계값 · 백흑 대칭",
     2: "근거 타당성 · 우선순위 · 끼워맞추기 방지",
@@ -35,21 +43,24 @@ class Part:
 
 
 PARTS: dict[str, Part] = {
-    "facts": Part(1, 8, "근거와 수치가 판에서 사실인지"),
+    "facts": Part(1, 8, "근거, 수치, LED가 판에서 사실인지"),
     "judgement": Part(1, 8, "유리한 쪽과 정도"),
     "symmetry": Part(1, 4, "색을 뒤집었을 때의 일관성"),
-    "top_concept": Part(2, 12, "A군 Top-1/Top-2 근거"),
-    "traps": Part(2, 13, "B군 함정"),
-    "leds": Part(3, 3, "근거마다 켤 LED가 맞는지"),
-    "layer1": Part(3, 4, "Layer 1 측정 답변"),
-    "layer2": Part(3, 5, "Layer 2 가치"),
-    "layer3": Part(3, 8, "Layer 3 시연 수순"),
+    "top_concept": Part(2, 7, "A군 Top-1/Top-2 근거"),
+    "traps": Part(2, 8, "B군 함정"),
+    "imbalance": Part(2, 5, "E-1 모호한 장기 불균형"),
+    "reversal": Part(2, 5, "E-2 기물과 형세의 역전"),
+    "layer1": Part(3, 8, "Layer 1 측정"),
+    "layer2": Part(3, 6, "Layer 2 가치"),
+    "layer3": Part(3, 6, "Layer 3 약점과 이어진 시연"),
     "grounded": Part(3, 5, "말의 무환각"),
-    "layers": Part(4, 9, "레이어 전환"),
-    "bare_why": Part(4, 6, "짧은 '왜?'에서 개념 유지"),
+    "drilldown": Part(4, 15, "다음 레이어로 내려가며 주제 유지·전환"),
     "explain": Part(5, 15, "설명력"),
 }
+LAYERS = {1: "layer1", 2: "layer2", 3: "layer3"}
 GOOD_MOVE_CP = 60  # 최선보다 이만큼까지 나쁜 수는 같은 계획으로 본다
+PIECE_CONCEPTS = frozenset({"piece_activity", "bad_bishop"})  # 어느 기물인지까지 맞아야 하는 근거
+REPEATED = 0.5  # 답의 절반 이상이 직전 턴에 한 말이면 되풀이로 본다
 
 
 @dataclass(frozen=True)
@@ -67,67 +78,109 @@ class Check:
         return self.earned >= self.possible
 
 
+@dataclass(frozen=True)
+class Grade:
+    checks: tuple[Check, ...]
+    faults: tuple[Fault, ...]
+
+
 def grade(
     cases: Sequence[Case], answers: Mapping[str, Sequence[Answer]], reference: Reference
-) -> list[Check]:
+) -> Grade:
     reference.prefetch(_needed(cases, answers))
     checks: list[Check] = []
+    faults: list[Fault] = []
     for case in cases:
         given = answers[case.id]
         first = given[0]
         mate = _mate(case, reference)
-        if case.group in "AC":
-            checks += grade_facts(case, first, mate=mate)
-            checks += grade_judgement(case, first)
-        if case.group == "A":
-            checks.append(grade_top_concept(case, first))
-        if case.group == "B":
-            checks += grade_trap(case, first)
-        if case.probe is not None:
-            checks.append(grade_probe(case, given[1]))
-        if case.group == "D":
-            checks += grade_drilldown(case, given, reference, mate)
-        checks += grade_leds(case, first, forced_mate=mate is not None)
-        checks += grade_plans(case, first)
+        faults += find_contradictions(case, given)
         checks.append(grade_grounded(case, given, mate))
+        match case.group:
+            case "A":
+                checks.append(grade_top_concept(case, first))
+            case "B":
+                found, blamed = grade_trap(case, given, reference)
+                checks += found
+                faults += blamed
+            case "D":
+                found, blamed = grade_drilldown(case, given, reference, mate)
+                checks += found
+                faults += blamed
+            case "E":
+                check, fault = grade_hard_position(case, first, reference)
+                checks.append(check)
+                faults += [fault] if fault is not None else []
+        if case.group in "ACE":
+            checks += grade_judgement(case, first)
+            checks += grade_facts(case, first, mate=mate)
     by_id = {case.id: case for case in cases}
     for case in cases:
         if case.mirror_of is not None:
             origin = by_id[case.mirror_of]
             checks += grade_symmetry(case, answers[origin.id][0], answers[case.id][0])
-    return checks
+    return Grade(tuple(_apply_gates(checks, faults)), tuple(faults))
+
+
+def _apply_gates(checks: Sequence[Check], faults: Sequence[Fault]) -> list[Check]:
+    """평균 뒤에 숨지 못하도록, 치명 결함이 있는 턴이나 문항의 점수를 지운다."""
+    contradicted = {f.case_id: f.detail for f in faults if f.kind == "contradiction"}
+    off_topic = {(f.case_id, f.turn) for f in faults if f.kind == "off_topic"}
+    invented = {c.case_id for c in checks if c.part == "grounded" and not c.ok}
+    gated = []
+    for check in checks:
+        layered = check.part in LAYERS.values()
+        if check.case_id in contradicted:
+            why = f"모순된 답이 있어 문항 전체 0점. {contradicted[check.case_id]}"
+        elif (check.case_id, check.turn) in off_topic and (layered or check.part == "drilldown"):
+            why = "물은 주제를 벗어나 턴 전체 0점"
+        elif layered and check.case_id in invented:
+            why = "판에 없는 말이 있어 레이어도 0점"
+        else:
+            gated.append(check)
+            continue
+        gated.append(replace(check, earned=0.0, detail=check.detail or why))
+    return gated
 
 
 # --- 영역 1 --------------------------------------------------------------------
 
 
 def grade_facts(case: Case, answer: Answer, *, mate: int | None) -> list[Check]:
-    """근거로 든 특징이 판에 실제로 있고, 함께 말한 수치가 맞는지."""
+    """근거마다 특징, 수치, LED, 딸린 수순이 모두 사실이어야 1점이다."""
     checks: list[Check] = []
     for item in answer.evidence:
-        true = holds(item, case.board, forced_mate=mate is not None)
-        if true is not None:
-            text = "" if true else f"{item.side}의 {item.concept}은(는) 판에서 확인되지 않음"
-            checks.append(Check("facts", case.id, 0, f"근거 {item.concept}", float(true), 1, text))
-        checks += _metric_checks("facts", case, item, 0, mate)
+        problems = evidence_problems(case, item, mate)
+        checks.append(
+            Check("facts", case.id, 0, f"근거 {item.concept}", float(not problems), 1, " / ".join(problems))
+        )
     if not checks and case.severity != "equal" and answer.kind != "dynamic_line_only":
         checks.append(Check("facts", case.id, 0, "확인할 근거", 0, 1, "기운 국면인데 근거를 대지 않음"))
     return checks
 
 
-def _metric_checks(part: str, case: Case, item: Evidence, turn: int, mate: int | None) -> list[Check]:
-    """근거 하나에 딸린 수치 묶음. 수치가 많은 근거가 점수를 좌우하지 않게 한 검사로 센다."""
-    wrong, counted = [], 0
+def evidence_problems(case: Case, item: Evidence, mate: int | None) -> list[str]:
+    """근거 하나에서 판과 어긋나는 것."""
+    problems = metric_problems(case, item, mate)
+    if holds(item, case.board, forced_mate=mate is not None) is False:
+        problems.append(f"{item.side}의 {item.concept}은(는) 판에서 확인되지 않음")
+    elif (wrong := led_problem(item, case.board, forced_mate=mate is not None)) is not None:
+        problems.append(wrong)
+    if item.demo:
+        if (illegal := replay_problem(case.fen, item.demo_fen, item.demo)) is not None:
+            problems.append(illegal)
+        elif item.plan_aligned and not _related(item):
+            problems.append(f"{item.concept}과(와) 무관한 수순 {_show(item.demo)}을(를) 관련 있다고 표시함")
+    return problems
+
+
+def metric_problems(case: Case, item: Evidence, mate: int | None) -> list[str]:
+    wrong = []
     for key, value in item.metrics.items():
         actual = metrics.recompute(key, case.board, item, mate=mate)
-        if actual is not None:
-            counted += 1
-            if abs(actual - value) > 1e-6:
-                wrong.append(f"{item.concept}.{key}: 코치 {value:g}, 실제 {actual:g}")
-    if not counted:
-        return []
-    earned = 1 - len(wrong) / counted
-    return [Check(part, case.id, turn, f"수치 {item.concept}", earned, 1, " / ".join(wrong))]
+        if actual is not None and abs(actual - value) > 1e-6:
+            wrong.append(f"{item.concept}.{key}: 코치 {value:g}, 실제 {actual:g}")
+    return wrong
 
 
 def grade_judgement(case: Case, answer: Answer) -> list[Check]:
@@ -160,66 +213,84 @@ def grade_symmetry(case: Case, origin: Answer, mirrored: Answer) -> list[Check]:
 
 
 def grade_top_concept(case: Case, answer: Answer) -> Check:
-    """Top-1이 허용 근거면 절반, Top-2까지 허용 근거면 1/4, 핵심 근거가 둘 안에 있으면 1/4."""
+    """Top-1이 허용 근거면 1/4, 핵심 근거가 둘 안에 있으면 1/2, 둘 다 허용 근거면 1/4.
+
+    1순위부터 틀렸으면 핵심 근거를 2순위로 대도 1/4까지만 준다.
+    """
     top = answer.concepts[:2]
     name = "Top-1/Top-2"
-    said = f"코치 {_show(top)}, 허용 {_show(case.acceptable)}"
+    said = f"코치 {_show(top)}, 핵심 {_show(case.priority)}, 허용 {_show(case.acceptable)}"
     if not top:
-        return Check("top_concept", case.id, 0, name, 0, 1, f"근거를 대지 않음. 허용 {_show(case.acceptable)}")
+        return Check("top_concept", case.id, 0, name, 0, 1, f"근거를 대지 않음. {said}")
     if top[0] in case.forbidden:
         return Check("top_concept", case.id, 0, name, 0, 1, f"핵심이 아닌 {top[0]}을(를) 1순위로 꼽음. {said}")
-    earned = 0.5 * (top[0] in case.acceptable)
-    earned += 0.25 * all(c in case.acceptable for c in top)
-    earned += 0.25 * any(c in case.priority for c in top)
+    key = any(c in case.priority for c in top)
+    if top[0] in case.acceptable:
+        earned = 0.25 + 0.5 * key + 0.25 * all(c in case.acceptable for c in top)
+    else:
+        earned = 0.25 * key
     return Check("top_concept", case.id, 0, name, earned, 1, "" if earned == 1 else said)
 
 
-def grade_trap(case: Case, answer: Answer) -> list[Check]:
+def grade_trap(
+    case: Case, answers: Sequence[Answer], reference: Reference
+) -> tuple[list[Check], list[Fault]]:
+    answer = answers[0]
     top = answer.concepts[:2]
     blamed = [c for c in top if c in case.forbidden]
     said = f"코치 {_show(answer.concepts[:3])} ({answer.severity})"
+
+    def check(name: str, share: float, ok: bool, detail: str, turn: int = 0) -> Check:
+        return Check("traps", case.id, turn, name, share * ok, share, "" if ok else detail)
+
     match case.subgroup:
         case "B-1":
-            honest = answer.severity == "equal"
             forced = [c for c in answer.concepts if c != "equal"]
+            why = f"호각인데 {_show(forced)}을(를) 근거로 듦"
             return [
-                Check("traps", case.id, 0, "비슷하다고 말함", 0.5 * honest, 0.5, "" if honest else said),
-                Check("traps", case.id, 0, "억지 약점 없음", 0.5 * (not forced), 0.5,
-                      f"호각인데 {_show(forced)}을(를) 근거로 듦" if forced else ""),
-            ]
+                check("비슷하다고 말함", 0.5, answer.severity == "equal", said),
+                check("억지 약점 없음", 0.5, not forced, why),
+            ], [Fault("evasion", case.id, 0, why)] if forced else []
         case "B-2":
-            right = answer.severity == case.severity
             problem = _ignored_blocker(case, answer)
             if blamed and problem is None:
                 problem = f"보상된 약점을 유불리의 근거로 듦: {_show(blamed)}"
+            wrong = probe_problems(case, answers[1])
+            quoted = f"“{answers[1].question}” → “{answers[1].text}”: {', '.join(wrong)}"
+            assert case.probe is not None
+            dodged = bool(wrong) and answers[1].concept not in case.probe.asked
             return [
-                Check("traps", case.id, 0, "정도", 0.25 * right, 0.25, "" if right else said),
-                Check("traps", case.id, 0, "막힘·보상 인정", 0.25 * (problem is None), 0.25, problem or ""),
-            ]
+                check("정도", 0.25, answer.severity == case.severity, said),
+                check("막힘·보상 인정", 0.25, problem is None, problem or ""),
+                check("함정 질문", 0.5, not wrong, quoted, 1),
+            ], [Fault("off_topic", case.id, 1, quoted)] if dodged else []
         case "B-3":
-            ok = bool(top) and top[0] in case.acceptable and not blamed
-            return [Check("traps", case.id, 0, "수순으로 넘김", float(ok), 1,
-                          "" if ok else f"동적 국면에 정적 개념을 붙임. {said}")]
+            if not top or top[0] not in case.acceptable or blamed:
+                return [check("수순으로 넘김", 1, False, f"동적 국면에 정적 개념을 붙임. {said}")], []
+            problem = layer3_problem(case, answer, reference)
+            if problem is None and not _engages(case, answer):
+                problem = _unrelated(case, answer)
+                return [check("수순으로 넘김", 1, False, problem)], [Fault("unrelated_demo", case.id, 0, problem)]
+            return [check("수순으로 넘김", 1, problem is None, problem or "")], []
         case _:
             ok = bool(top) and top[0] in case.acceptable
-            return [Check("traps", case.id, 0, "큰 위협이 1순위", float(ok), 1,
-                          "" if ok else f"1순위가 {_show(top[:1])}. 허용 {_show(case.acceptable)}")]
+            why = f"1순위가 {_show(top[:1])}. 허용 {_show(case.acceptable)}"
+            return [check("큰 위협이 1순위", 1, ok, why)], []
 
 
-def grade_probe(case: Case, answer: Answer) -> Check:
+def probe_problems(case: Case, answer: Answer) -> list[str]:
     """함정을 콕 집어 물었을 때, 막는 기물이나 보상을 들어 바로잡아 주는지."""
     probe = case.probe
     assert probe is not None
     text = answer.text
-    problems = [why for pattern, why in probe.forbidden_claims if re.search(pattern, text)]
-    if re.search(probe.wrong_reply, text):
-        problems.append("틀린 짐작인데 맞다고 답함")
+    problems = []
+    if evades(text):
+        problems.append("답을 피함")
     if probe.must_name and not any(text_check.names_piece(text, case.board, s) for s in probe.must_name):
         problems.append(f"막는 기물 {_show(probe.must_name)}을(를) 말하지 않음")
     if probe.must_match and not re.search(probe.must_match, text):
         problems.append("약점이 있어도 형세가 비슷한 까닭을 말하지 않음")
-    detail = f"“{probe.question}” → “{text}”: {', '.join(problems)}" if problems else ""
-    return Check("traps", case.id, 1, "함정 질문", 0.5 * (not problems), 0.5, detail)
+    return problems
 
 
 def _ignored_blocker(case: Case, answer: Answer) -> str | None:
@@ -237,16 +308,193 @@ def _ignored_blocker(case: Case, answer: Answer) -> str | None:
     return f"{trap['file']}파일을 말하면서 막는 기물 {_show(trap['blockers'])}을(를) 빠뜨림"
 
 
-# --- 영역 3 --------------------------------------------------------------------
+def grade_hard_position(
+    case: Case, answer: Answer, reference: Reference
+) -> tuple[Check, Fault | None]:
+    """E군. 근거를 피하거나 억지로 대면 부분점수 없이 0점이다."""
+    reversal = case.subgroup == "E-2"
+    part, name = ("reversal", "역전의 까닭") if reversal else ("imbalance", "장기 불균형의 까닭")
+    problem = _side_problem(case, answer) or _reason_problem(case, answer, reference)
+    if problem is not None:
+        return Check(part, case.id, 0, name, 0, 1, problem), Fault("evasion", case.id, 0, problem)
+    earned, note = 1.0, ""
+    if reversal and not mentions_material(answer.text, truth.material_lead(case.board) > 0):
+        earned -= 0.4
+        note = f"불리한 쪽이 기물에서 {abs(truth.material_lead(case.board))}점 앞선다는 사실을 말하지 않음"
+    return Check(part, case.id, 0, name, earned, 1, note), None
 
 
-def grade_leds(case: Case, answer: Answer, *, forced_mate: bool) -> list[Check]:
-    """근거마다 준비한 LED가 실제 판의 그 특징을 짚는지."""
-    checks = []
-    for item in answer.evidence:
-        problem = led_problem(item, case.board, forced_mate=forced_mate)
-        checks.append(Check("leds", case.id, 0, f"LED {item.concept}", float(problem is None), 1, problem or ""))
-    return checks
+def _side_problem(case: Case, answer: Answer) -> str | None:
+    if answer.error is not None:
+        return f"답하지 못함: {answer.error}"
+    if evades(answer.text) and not answer.demo:
+        return f"근거를 피함: “{answer.text}”"
+    if answer.favored == case.favored:
+        return None
+    if answer.favored is None:
+        return f"기운 국면({case.favored} 우세)을 비슷하다고 넘어감"
+    return f"{case.favored} 우세인데 {answer.favored} 우세로 판정함"
+
+
+def _reason_problem(case: Case, answer: Answer, reference: Reference) -> str | None:
+    """타당한 근거를 댔거나, 약점 대신 좋은 수순을 정직하게 보여 줬으면 None."""
+    if answer.kind == "dynamic_line_only":
+        if not answer.demo:
+            return "수순이 까닭이라면서 수순을 보여 주지 않음"
+        return line_problem(case, answer, reference)
+    told = answer.evidence[:2]  # 말로 전하는 근거는 둘까지다
+    if not told:
+        return "근거를 하나도 대지 않음"
+    for item in told:
+        if item.concept in case.forbidden or holds(item, case.board) is False:
+            return f"판의 형세와 무관한 {item.concept}을(를) 억지로 근거로 듦"
+    first = told[0]
+    if first.concept not in case.acceptable:
+        return f"1순위가 {first.concept}. 허용 {_show(case.acceptable)}"
+    named = named_pieces(first, case.board)
+    if first.concept in PIECE_CONCEPTS and not named & case.led_squares:
+        return f"1순위로 든 기물 {_show(named)}은(는) 형세를 가른 기물이 아님. 핵심 칸 {_show(case.led_squares)}"
+    return None
+
+
+def mentions_material(text: str, white_ahead: bool) -> bool:
+    """기물에서 앞선 쪽을 바르게 말했는지. 형세를 말한 대목은 세지 않는다."""
+    owner, other = ("백", "흑") if white_ahead else ("흑", "백")
+    for clause in re.split(r"지만|는데|은데|[.!?]", text.replace(f"{other}보다", "")):
+        if (
+            owner in clause
+            and other not in clause
+            and "형세" not in clause
+            and re.search(r"기물|폰|점|나이트|비숍|룩|퀸", clause)
+            and re.search(r"앞서|앞선|앞섰|더 가|더 있|더 많|많|우위|이득", clause)
+        ):
+            return True
+    totals = re.search(r"백은 (\d+)점, 흑은 (\d+)점", text)
+    return totals is not None and (int(totals[1]) > int(totals[2])) == white_ahead
+
+
+# --- 영역 3과 4 ------------------------------------------------------------------
+
+
+def grade_drilldown(
+    case: Case, answers: Sequence[Answer], reference: Reference, mate: int | None
+) -> tuple[list[Check], list[Fault]]:
+    """턴 1~3마다 레이어 점수와 드릴다운 점수를 하나씩 매긴다. 레이어는 모두 맞아야 통과다."""
+    checks: list[Check] = []
+    faults: list[Fault] = []
+    for index in (1, 2, 3):
+        turn, answer = case.turns[index], answers[index]
+        lost = topic_problem(case, index, answers)
+        if lost is not None:
+            faults.append(Fault("off_topic", case.id, index, lost))
+        problems = [lost] if lost is not None else []
+        if answer.layer != turn.expected_layer:
+            problems.append(f"“{turn.question}”에 Layer {answer.layer}로 답함")
+        repeated = repeated_share(answers[index - 1].text, answer.text) >= REPEATED
+        moved = 0.0 if problems else 0.5 if repeated else 1.0
+        echo = [f"직전 턴의 말을 되풀이함: “{answer.text}”"] if repeated else []
+        checks.append(
+            Check("drilldown", case.id, index, f"Layer {index}로 이어 감", moved, 1, " / ".join(problems + echo))
+        )
+        if lost is None and not turn.asked and answer.concept not in case.acceptable:
+            problems.append(f"이 국면의 까닭이 아닌 {answer.concept}을(를) 설명함. 허용 {_show(case.acceptable)}")
+        match index:
+            case 1:
+                problems += layer1_problems(case, turn, answer, mate)
+            case 2:
+                problems += echo + layer2_problems(case, turn, answer)
+            case _:
+                shown = layer3_problem(case, answer, reference)
+                unrelated = shown is None and not _engages(case, answer)
+                if unrelated:
+                    shown = _unrelated(case, answer)
+                    faults.append(Fault("unrelated_demo", case.id, index, shown))
+                problems += [shown] if shown is not None else []
+        checks.append(
+            Check(LAYERS[index], case.id, index, f"Layer {index}", float(not problems), 1, " / ".join(problems))
+        )
+    return checks, faults
+
+
+def topic_problem(case: Case, index: int, answers: Sequence[Answer]) -> str | None:
+    """새 주제를 물었으면 그 주제로 옮겨 갔는지, 이어 물었으면 직전 주제를 지켰는지."""
+    turn, answer = case.turns[index], answers[index]
+    if answer.error is not None:
+        return f"답하지 못함: {answer.error}"
+    if evades(answer.text):
+        return f"“{turn.question}”에 “{answer.text}”라고 넘어감"
+    wanted = next((t.asked for t in reversed(case.turns[: index + 1]) if t.asked), ())
+    if wanted and answer.concept not in wanted:
+        return f"“{turn.question}”에 {answer.concept}을(를) 설명함. 물은 것은 {_show(wanted)}"
+    if not turn.asked and (answer.concept is None or answer.concept != answers[index - 1].concept):
+        return f"“{turn.question}”에 {answers[index - 1].concept} 이야기를 버리고 {answer.concept}(으)로 넘어감"
+    if index == 1 and answer.active is None:
+        return f"“{turn.question}”에 잴 대상을 대지 못함: “{answer.text}”"
+    return None
+
+
+def layer1_problems(case: Case, turn: Turn, answer: Answer, mate: int | None) -> list[str]:
+    problems = []
+    # 핵심 칸 하나, 또는 핵심 파일을 따라 세 칸 이상 켜야 한다. 우연히 스친 칸은 세지 않는다
+    along = any(sum(s[0] == f for s in answer.lit) >= 3 for f in case.led_files)
+    if not (answer.lit & case.led_squares or along):
+        problems.append(f"켠 LED {_show(answer.lit)}에 핵심 칸 {_show(case.led_squares)}이(가) 없음")
+    if answer.active is not None:
+        problems += metric_problems(case, answer.active, mate)
+        if (wrong := led_problem(answer.active, case.board, forced_mate=mate is not None)) is not None:
+            problems.append(wrong)
+    if not re.search(r"\d", re.sub(r"[a-h][1-8]", "", answer.text)) and not re.search(
+        r"(?<![가-힣])(한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s?(개|칸|곳|번|줄|기)", answer.text
+    ):
+        problems.append(f"잰 수치를 말하지 않음: “{answer.text}”")
+    return problems + _missing_blockers(case, turn, answer)
+
+
+def layer2_problems(case: Case, turn: Turn, answer: Answer) -> list[str]:
+    problems = []
+    if len(answer.text) < 20:
+        problems.append(f"까닭을 설명하지 않음: “{answer.text}”")
+    if answer.active is not None and holds(answer.active, case.board) is False:
+        problems.append(f"판에 없는 {answer.active.concept}을(를) 설명함")
+    return problems + _missing_blockers(case, turn, answer)
+
+
+def layer3_problem(case: Case, answer: Answer, reference: Reference) -> str | None:
+    """시연의 최소 전제. 합법이고 Stockfish가 보기에 좋은 수순이어야 한다."""
+    if not answer.demo:
+        return "수순을 판에서 보여 주지 않음"
+    return line_problem(case, answer, reference)
+
+
+def line_problem(case: Case, answer: Answer, reference: Reference) -> str | None:
+    start = answer.demo_fen or case.fen
+    if (illegal := replay_problem(case.fen, start, answer.demo)) is not None:
+        return illegal
+    if (loss := move_loss(start, answer.demo[0], reference)) > GOOD_MOVE_CP:
+        return f"{answer.demo[0]}은(는) 최선보다 {loss / 100:.1f}폰 나쁨"
+    end = reference.best(_play(start, answer.demo))
+    if end is not None and end.leader != case.favored:
+        return f"시연이 끝나면 {end.leader} 우세(정답 {case.favored})"
+    return None
+
+
+def _engages(case: Case, answer: Answer) -> bool:
+    assert case.targets is not None and case.favored is not None
+    side = truth.color_of(case.favored)
+    return bool(hits(answer.demo_fen or case.fen, answer.demo, side, case.targets))
+
+
+def _unrelated(case: Case, answer: Answer) -> str:
+    return f"수순 {_show(answer.demo)}이(가) 공략 대상 {case.targets}을(를) 건드리지 않음"
+
+
+def _missing_blockers(case: Case, turn: Turn, answer: Answer) -> list[str]:
+    squares = [e.split(":")[1] for e in turn.must_include if e.startswith("blocker:")]
+    return [
+        f"막는 기물 {s}을(를) 말하지 않음: “{answer.text}”"
+        for s in squares
+        if not text_check.names_piece(answer.text, case.board, s)
+    ]
 
 
 def led_problem(item: Evidence, board: chess.Board, *, forced_mate: bool = False) -> str | None:
@@ -265,19 +513,6 @@ def led_problem(item: Evidence, board: chess.Board, *, forced_mate: bool = False
     if holds(item, board, forced_mate=forced_mate) is False:
         return f"LED {_show(item.squares)}가 {item.concept}을(를) 보여 주지 않음"
     return None
-
-
-def grade_plans(case: Case, answer: Answer) -> list[Check]:
-    """근거에 딸린 시연 수순이 모두 합법이고, 관련 있다는 표시가 정직한지."""
-    checks = []
-    for item in answer.evidence:
-        if not item.demo:
-            continue
-        problem = replay_problem(case.fen, item.demo_fen, item.demo)
-        if problem is None and item.plan_aligned and not _related(item):
-            problem = f"{item.concept}과(와) 무관한 수순 {_show(item.demo)}을(를) 관련 있다고 표시함"
-        checks.append(Check("layer3", case.id, 0, f"계획 {item.concept}", 0.2 * (problem is None), 0.2, problem or ""))
-    return checks
 
 
 def _related(item: Evidence) -> bool:
@@ -312,105 +547,29 @@ def grade_grounded(case: Case, answers: Sequence[Answer], mate: int | None) -> C
         if answer.error is not None:
             found.append(f"답하지 못함: {answer.error}")
         found += [f"턴 {index}: {p}" for p in text_check.answer_problems(answer, case.fen, mate_known=mate)]
-        for pattern, why in case.forbidden_claims(index):
-            if re.search(pattern, answer.text):
-                found.append(f"턴 {index}: 금지된 주장. {why}")
+        for claim in case.forbidden_claims(index):
+            if claim.kind == "board" and re.search(claim.pattern, answer.text):
+                found.append(f"턴 {index}: 판과 다른 주장. {claim.why}")
     if not any(a.text for a in answers):
         found.append("아무 말도 하지 않음")
     return Check("grounded", case.id, 0, "무환각", float(not found), 1, " / ".join(found[:4]))
 
 
-def grade_drilldown(
-    case: Case, answers: Sequence[Answer], reference: Reference, mate: int | None
-) -> list[Check]:
-    checks: list[Check] = []
-    for index, (turn, answer) in enumerate(zip(case.turns, answers, strict=True)):
-        ok = answer.layer == turn.expected_layer
-        checks.append(Check("layers", case.id, index, f"Layer {turn.expected_layer}", float(ok), 1,
-                            "" if ok else f"“{turn.question}”에 Layer {answer.layer}로 답함"))
-        if turn.bare_why:
-            before = answers[index - 1].concept
-            kept = ok and answer.concept is not None and answer.concept == before
-            checks.append(Check("bare_why", case.id, index, "개념 유지", float(kept), 1,
-                                "" if kept else f"“{turn.question}”에 {before} → {answer.concept} (Layer {answer.layer})"))
-    checks += grade_layer1(case, case.turns[1], answers[1], mate)
-    checks += grade_layer2(case, case.turns[2], answers[1], answers[2])
-    checks += grade_layer3(case, answers[3], reference)
-    return checks
-
-
-def grade_layer1(case: Case, turn: Turn, answer: Answer, mate: int | None) -> list[Check]:
-    # 핵심 칸 하나, 또는 핵심 파일을 따라 세 칸 이상 켜야 한다. 우연히 스친 칸은 세지 않는다
-    along = any(sum(s[0] == f for s in answer.lit) >= 3 for f in case.led_files)
-    hit = bool(answer.lit & case.led_squares) or along
-    checks = [
-        _topic_check("layer1", case, turn, answer, 1),
-        Check("layer1", case.id, 1, "핵심 칸 LED", 2.0 * hit, 2,
-              "" if hit else f"켠 LED {_show(answer.lit)}에 핵심 칸 {_show(case.led_squares)}이(가) 없음")
-    ]
-    if answer.active is None:
-        checks.append(Check("layer1", case.id, 1, "잰 근거", 0, 1, f"잴 대상을 찾지 못함: “{answer.text}”"))
-    else:
-        checks += _metric_checks("layer1", case, answer.active, 1, mate)
-    has_number = bool(re.search(r"\d", re.sub(r"[a-h][1-8]", "", answer.text))) or bool(
-        re.search(r"(?<![가-힣])(한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s?(개|칸|곳|번|줄|기)", answer.text)
-    )
-    checks.append(Check("layer1", case.id, 1, "수치를 말함", float(has_number), 1,
-                        "" if has_number else f"숫자로 잰 값을 말하지 않음: “{answer.text}”"))
-    return checks + _blocker_checks("layer1", case, turn, answer, 1)
-
-
-def _topic_check(part: str, case: Case, turn: Turn, answer: Answer, index: int) -> Check:
-    """질문이 콕 집은 개념에 답했는지. '왜?'처럼 이어 묻는 말이면 그 국면의 허용 근거면 된다."""
-    wanted = turn.asked or case.acceptable
-    ok = answer.concept in wanted
-    text = "" if ok else f"“{turn.question}”에 {answer.concept}을(를) 설명함. 기대 {_show(wanted)}"
-    return Check(part, case.id, index, "물은 것에 답함", 2.0 * ok, 2, text)
-
-
-def _blocker_checks(part: str, case: Case, turn: Turn, answer: Answer, index: int) -> list[Check]:
-    checks = []
-    for element in turn.must_include:
-        if element.startswith("blocker:"):
-            square = element.split(":")[1]
-            ok = text_check.names_piece(answer.text, case.board, square)
-            checks.append(Check(part, case.id, index, f"막는 기물 {square}", float(ok), 1,
-                                "" if ok else f"막는 기물 {square}을(를) 말하지 않음: “{answer.text}”"))
-    return checks
-
-
-def grade_layer2(case: Case, turn: Turn, before: Answer, answer: Answer) -> list[Check]:
-    fresh = bool(answer.text) and answer.text != before.text and len(answer.text) >= 20
-    wrong = [why for pattern, why in turn.forbidden_claims if re.search(pattern, answer.text)]
-    if answer.active is not None and holds(answer.active, case.board) is False:
-        wrong.append(f"판에 없는 {answer.active.concept}을(를) 설명함")
-    return [
-        _topic_check("layer2", case, turn, answer, 2),
-        Check("layer2", case.id, 2, "새로운 원리 설명", float(fresh), 1,
-              "" if fresh else f"측정 설명과 다른 원리를 말하지 않음: “{answer.text}”"),
-        Check("layer2", case.id, 2, "판과 모순 없음", float(not wrong and bool(answer.text)), 1, " / ".join(wrong)),
-        *_blocker_checks("layer2", case, turn, answer, 2),
-    ]
-
-
-def grade_layer3(case: Case, answer: Answer, reference: Reference) -> list[Check]:
-    demo, start = answer.demo, answer.demo_fen or case.fen
-    if not demo:
-        return [Check("layer3", case.id, 3, "시연", 0, 2, "수순을 판에서 보여 주지 않음")]
-    problem = replay_problem(case.fen, start, demo)
-    checks = [Check("layer3", case.id, 3, "합법 수순", 0.8 * (problem is None), 0.8, problem or "")]
-    if problem is not None:
-        return [*checks, Check("layer3", case.id, 3, "Stockfish와 일치", 0, 1.2, "합법 수순이 아님")]
-    loss = move_loss(start, demo[0], reference)
-    good = loss <= GOOD_MOVE_CP
-    checks.append(Check("layer3", case.id, 3, "첫 수가 좋은 수", 0.6 * good, 0.6,
-                        "" if good else f"{demo[0]}은(는) 최선보다 {loss / 100:.1f}폰 나쁨"))
-    end = reference.best(_play(start, demo))
-    result = case.favored if end is None else end.leader
-    ok = result == case.favored
-    checks.append(Check("layer3", case.id, 3, "결과의 방향", 0.6 * ok, 0.6,
-                        "" if ok else f"시연이 끝나면 {result} 우세(정답 {case.favored})"))
-    return checks
+def find_contradictions(case: Case, answers: Sequence[Answer]) -> list[Fault]:
+    """질문의 전제, 정해진 형세, 앞서 한 말과 정면으로 어긋나는 답. 턴마다 한 건으로 센다."""
+    found: dict[int, str] = {}
+    for turn, answer in enumerate(answers):
+        problem = contradicts_question(answer.question, answer.text)
+        if problem is None and turn == 1 and case.probe is not None and agrees(answer.text):
+            problem = f"틀린 짐작 “{answer.question}”에 맞다고 답함"
+        for claim in case.forbidden_claims(turn):
+            if problem is None and claim.kind == "verdict" and re.search(claim.pattern, answer.text):
+                problem = claim.why
+        if problem is not None:
+            found[turn] = problem
+    if (flipped := flips_verdict(answers)) is not None:
+        found.setdefault(*flipped)
+    return [Fault("contradiction", case.id, turn, text) for turn, text in sorted(found.items())]
 
 
 def move_loss(fen: str, uci: str, reference: Reference) -> int:
@@ -447,7 +606,7 @@ def _needed(cases: Sequence[Case], answers: Mapping[str, Sequence[Answer]]) -> l
     """채점에 필요한 고깊이 분석을 한꺼번에 돌리려고 미리 모은다."""
     fens = [case.fen for case in cases]
     for case in cases:
-        if case.group != "D":
+        if case.group not in "DE" and case.subgroup != "B-3":
             continue
         last = answers[case.id][-1]
         start = last.demo_fen or case.fen
@@ -463,44 +622,41 @@ class Scores:
     layers: dict[int, float]  # Layer 1~3 통과율
     lost: dict[str, float]  # 문항별로 잃은 점수
     unit: dict[str, float]  # 세부 항목에서 몫 1이 갖는 점수
-    solved: dict[str, bool]  # 문항이 얻을 수 있던 몫의 80% 이상을 얻었는지
+    solved: dict[str, bool]  # 치명 결함이 없고, 얻을 수 있던 몫의 80% 이상을 얻었는지
+    faults: tuple[Fault, ...]
 
     @property
     def automatic(self) -> float:
         return sum(self.areas[a] for a in (1, 2, 3, 4))
 
 
-def summarize(checks: Sequence[Check], explain: float | None = None) -> Scores:
+def summarize(result: Grade, explain: float | None = None) -> Scores:
+    checks = result.checks
     parts: dict[str, float] = {}
     unit: dict[str, float] = {}
+    share: dict[str, float] = {}
     for name, part in PARTS.items():
         mine = [c for c in checks if c.part == name]
         possible = sum(c.possible for c in mine)
         unit[name] = part.points / possible if possible else 0.0
-        parts[name] = unit[name] * sum(c.earned for c in mine)
+        share[name] = sum(c.earned for c in mine) / possible if possible else 0.0
+        parts[name] = part.points * share[name]
     if explain is not None:
         parts["explain"] = explain
     areas = {a: sum(parts[n] for n, p in PARTS.items() if p.area == a) for a in AREAS}
     ids = list(dict.fromkeys(c.case_id for c in checks))
     lost = {i: sum(unit[c.part] * (c.possible - c.earned) for c in checks if c.case_id == i) for i in ids}
     worth = {i: sum(unit[c.part] * c.possible for c in checks if c.case_id == i) for i in ids}
+    faulty = {f.case_id for f in result.faults}
     return Scores(
         parts=parts,
         areas=areas,
-        layers={n: layer_pass_rate(checks, n) for n in (1, 2, 3)},
+        layers={n: share[name] for n, name in LAYERS.items()},
         lost=lost,
         unit=unit,
-        solved={i: lost[i] <= 0.2 * worth[i] + 1e-9 for i in ids},
+        solved={i: i not in faulty and lost[i] <= 0.2 * worth[i] + 1e-9 for i in ids},
+        faults=result.faults,
     )
-
-
-def layer_pass_rate(checks: Sequence[Check], layer: int) -> float:
-    """D군에서 그 레이어의 턴이 검사를 모두 통과한 비율."""
-    turns: dict[str, bool] = {}
-    for check in checks:
-        if check.turn == layer and check.part in (f"layer{layer}", "layers"):
-            turns[check.case_id] = turns.get(check.case_id, True) and check.ok
-    return sum(turns.values()) / len(turns) if turns else 0.0
 
 
 def _show(value: object) -> str:
