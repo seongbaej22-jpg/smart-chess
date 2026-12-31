@@ -544,8 +544,42 @@
    },
    "decision": "failed",
    "why": "모의고사 +140점으로 1위의 +142점을 넘지 못함"
+  },
+  {
+   "key": "1ba2451a8b29",
+   "candidate": {
+    "root": "R7",
+    "params": {
+     "depth": 13,
+     "probe_depth": 10,
+     "min_eval": 110,
+     "max_quiet_ply": 3,
+     "max_forced_ply": 6,
+     "max_check_ply": 14,
+     "quiet_run": 1,
+     "persist_weight": 1.0,
+     "agree_step": 2,
+     "max_votes": 3,
+     "min_trust": 0.7
+    },
+    "code": "07c0565c182c"
+   },
+   "drill": "520ab0139890",
+   "dev_total": 1203.7,
+   "hallucinations": 0,
+   "avg_sf_calls": 1.816,
+   "chance_better": 1.0,
+   "exam": {
+    "total": 132.0,
+    "normalized": 0.4889,
+    "passed": false,
+    "in_budget": true,
+    "questions": "98663ad4af012b04ccad7ed5b60b9327663be7bd42741f5a8239f394e9d78815"
+   },
+   "decision": "failed",
+   "why": "모의고사 +132점으로 1위의 +142점을 넘지 못함"
   }
  ],
- "exams": 5,
- "stale": 1
+ "exams": 6,
+ "stale": 2
 }
