@@ -266,7 +266,7 @@ def test_extending_adds_to_dev_and_leaves_the_seals_alone(
     pool.mkdir()
     for split in SEALED:
         (keys / f"{split}.key").write_text(KEYS[split], encoding="utf-8")
-    fresh = [c for c in dev if c.category is Category.QUIET][5:7]
+    *fresh, third = [c for c in dev if c.category is Category.QUIET][5:8]
     known = small["validation"][1]  # 봉인된 문항과 같은 국면은 dev에 들어가면 안 된다
     found = [found_from(c, f"g{i}") for i, c in enumerate([*fresh, known])]
     (pool / "a.jsonl").write_text("".join(f.model_dump_json() + "\n" for f in found), encoding="utf-8")
@@ -279,6 +279,11 @@ def test_extending_adds_to_dev_and_leaves_the_seals_alone(
     assert [c.id for c in after] == [c.id for c in small["dev"]] + ["x-B01", "x-B02"]
     assert {c.fen for c in after[-2:]} == {c.fen for c in fresh}
     assert {split: dataset.path_of(split).read_bytes() for split in SEALED} == before
+    (pool / "a.jsonl").write_text(found_from(third, "g9").model_dump_json() + "\n", encoding="utf-8")
+    with (pool / "checked.txt").open("a", encoding="utf-8") as out:
+        out.write(build.Checked(fen=third.fen, category=third.category, engine="t", problems=[]).model_dump_json())
+    assert build.main(command) == 0
+    assert [c.id for c in build.unlocked("dev", keys)][-3:] == ["x-B01", "x-B02", "x-B03"]
     with pytest.raises(ValueError, match="manifest"):
         dataset.load("dev")
 
@@ -307,3 +312,12 @@ def test_the_miner_recognises_a_known_question(dev: tuple[Case, ...]) -> None:
         start = chess.Board()
         lines = engine.lines(start.fen(), depth=mine.GLANCE, multipv=4)
         assert all(mine._check(engine, kind, start, lines) is None for kind in Category)
+
+
+def test_rated_games_give_playable_positions(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(mine, "NODES", (200,))
+    seen = mine._rated_game(chess.Board())
+    assert seen
+    for fen in seen:
+        board = chess.Board(fen)
+        assert board.is_valid() and not board.is_check() and board.ply() >= mine.FIRST_PLY

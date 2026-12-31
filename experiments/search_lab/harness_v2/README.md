@@ -18,10 +18,11 @@
 |---|---:|---|
 | 없음 (`A01` 등) | 85 | 1판. 이미 쓴 1판의 holdout도 들어 있음 |
 | `r1-` | 35 | validation, holdout과 함께 찾아 무작위로 나눈 문항 |
-| `r1b-` | 124 | 라운드 도중에 dev에만 더한 문항 |
+| `r1b-` | 124 | 라운드 도중에 dev에만 더한 문항. B와 C를 찾은 대국이 validation과 다름 |
+| `r1c-` | 97 | 라운드 도중에 dev에만 더한 문항. validation과 같은 비율의 대국에서 찾음 |
 
 `normalized_score`는 모두 맞혔을 때의 점수(A·B·C 5점, D 3점)를 1로 본 값입니다. validation과 holdout은 네 유형의 수가
-같아서 늘 기권하는 전략이 0입니다. **dev는 D가 적어서 늘 기권하면 0보다 조금 낮습니다(-0.09).** 그래서 dev의 값과
+같아서 늘 기권하는 전략이 0입니다. **dev는 D가 적어서 늘 기권하면 0보다 조금 낮습니다(-0.12).** 그래서 dev의 값과
 validation의 값을 그대로 견주면 안 되고, 견주려면 유형별 정확도에 같은 비중을 두어 다시 계산합니다.
 
 ## 전략을 만드는 쪽
@@ -42,6 +43,8 @@ holdout은 심판을 맡은 쪽이 라운드 끝에 `SEARCH_LAB_HOLDOUT_KEY`와 
 
 - `metrics.passed`는 정규화 점수 0.5 이상, 틀린 해설 5% 이하, 환각과 예외 0건, `passes_rpi5`를 모두 지켰을 때만
   참입니다. 틀린 해설 하나(-15)는 맞힌 해설 하나(+5)보다 20점 낮으므로, 몇십 점 차이는 문항 한두 개 차이입니다.
+- 60문항의 점수에는 우연이 크게 섞입니다. R6의 문항별 점수로 어림하면 총점의 표준오차가 약 45점(정규화 0.17)입니다.
+  두 전략의 차이가 수십 점이면 어느 쪽이 나은지 말할 수 없습니다.
 - 실행할 때마다 `runs.jsonl`에 시각, 전략, 설정, 총점을 적습니다. 이 파일도 함께 커밋해 주세요. 점수를 볼 때마다
   그 묶음에 조금씩 맞춰지므로 20번이 넘으면 새 라운드가 필요합니다.
 - 열쇠는 저장소, 기록, 메모에 적지 않습니다. 전략을 불러오기 전에 채점기가 환경 변수에서 지웁니다.
@@ -59,7 +62,9 @@ holdout은 심판을 맡은 쪽이 라운드 끝에 `SEARCH_LAB_HOLDOUT_KEY`와 
 ```
 B=experiments.search_lab.harness_v2.build
 # 1. 자체 대국에서 후보를 찾습니다. 유형마다 대략 코어 하나로 1~3분에 하나씩 나옵니다
-python -m experiments.search_lab.harness_v2.mine --kinds deep_trap_abstain --seconds 1800 --workers 3 --pool <P>
+M=experiments.search_lab.harness_v2.mine
+python -m $M --kinds tactical_forcing complex_pressure deep_trap_abstain --seconds 1800 --workers 2 --pool <P>
+python -m $M --games rated --kinds quiet_positional complex_pressure --seconds 1800 --workers 2 --pool <P>
 # 2. 이미 쓴 holdout을 꺼내고, 지난 문항과 새 후보를 다른 버전의 Stockfish로도 확인합니다
 D=experiments/search_lab/harness_v2/datasets/dev.json
 python -m $B open --split holdout --keys <지난 K> --out <P>/used.json
@@ -76,6 +81,21 @@ python -m $B verify --keys <새 K>
 ```
 python -m $B extend --pool <P> --keys <K> --prefix r1b --add 40 40 40 10
 ```
+
+### 문항을 찾은 방식
+
+대국을 두는 방식에 따라 문항의 성질이 조금 다릅니다. `slips`는 최선과 조금 다른 수를 섞어 두는 대국이고, `rated`는
+실력을 1350~2800으로 낮춘 Stockfish끼리 두는 대국입니다. 숫자는 `rated`에서 찾은 문항의 비율입니다.
+
+| 문항 | A | B | C | D |
+|---|---:|---:|---:|---:|
+| validation, holdout, `r1-` | 2% | 79% | 46% | 0% |
+| `r1b-` | 3% | 5% | 10% | 0% |
+| `r1c-` | 0% | 76% | 52% | 0% |
+
+`r1b-`의 B는 기물이 같게 유지되도록 실수의 크기를 줄인 `slips` 대국에서 찾았습니다. 그래서 `r1b-`의 점수는
+validation보다 쉽거나 어려울 수 있고, validation과 견줄 때는 `r1-`와 `r1c-`를 씁니다. 다만 봉인된 B의 일부는 1판의
+문항을 고르고 남은 대국에서 나와, 방식을 맞춘 `r1c-`의 B보다도 조금 더 까다로울 수 있습니다.
 
 - 유형의 조건과 라벨 규칙은 1판과 같습니다(깊이 22, `harness/README.md`의 표).
 - 한 대국에서는 한 문항만 뽑고, 기물 배치가 네 칸 이하로만 다른 국면은 같은 문항으로 보고 버립니다.
