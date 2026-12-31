@@ -1,0 +1,176 @@
+{
+ "국면": 976,
+ "대국": 397,
+ "측정의 한계": 0.9,
+ "처음 보는 대국": {
+  "조건 하나씩": [
+   0.051,
+   0.004,
+   0.08
+  ],
+  "조합까지": [
+   0.048,
+   0.004,
+   0.08
+  ]
+ },
+ "처음 보는 오프닝": {
+  "조건 하나씩": [
+   0.048,
+   0.036,
+   0.062
+  ],
+  "조합까지": [
+   0.048,
+   0.036,
+   0.062
+  ]
+ },
+ "캐슬링 조합": {
+  "킹이 그 줄에 있음": {
+   "판": 26,
+   "실제로 잰 값": [
+    39,
+    14,
+    66
+   ],
+   "커진 판의 비율": 0.65,
+   "배운 표의 값": -5
+  },
+  "킹이 다른 줄에 있음": {
+   "판": 64,
+   "실제로 잰 값": [
+    5,
+    -8,
+    17
+   ],
+   "커진 판의 비율": 0.52,
+   "배운 표의 값": -5
+  }
+ },
+ "표": {
+  "factor": "rook_file",
+  "average_cp": 32,
+  "terms": [
+   {
+    "conditions": [
+     "king_on_file"
+    ],
+    "cp": 64,
+    "rows": 87
+   },
+   {
+    "conditions": [
+     "contested"
+    ],
+    "cp": -41,
+    "rows": 220
+   },
+   {
+    "conditions": [
+     "enemy_queen_on"
+    ],
+    "cp": 36,
+    "rows": 536
+   },
+   {
+    "conditions": [
+     "queens_on"
+    ],
+    "cp": -31,
+    "rows": 536
+   },
+   {
+    "conditions": [
+     "doubled"
+    ],
+    "cp": 23,
+    "rows": 35
+   },
+   {
+    "conditions": [
+     "enemy_rooks_asleep"
+    ],
+    "cp": 15,
+    "rows": 382
+   },
+   {
+    "conditions": [
+     "pinned_prey"
+    ],
+    "cp": -15,
+    "rows": 63
+   },
+   {
+    "conditions": [
+     "to_move"
+    ],
+    "cp": -15,
+    "rows": 316
+   },
+   {
+    "conditions": [
+     "king_can_castle"
+    ],
+    "cp": 13,
+    "rows": 191
+   },
+   {
+    "conditions": [
+     "entry"
+    ],
+    "cp": -12,
+    "rows": 64
+   },
+   {
+    "conditions": [
+     "king_at_home"
+    ],
+    "cp": -8,
+    "rows": 209
+   },
+   {
+    "conditions": [
+     "few_pieces"
+    ],
+    "cp": 8,
+    "rows": 388
+   },
+   {
+    "conditions": [
+     "king_stuck_in_centre"
+    ],
+    "cp": 8,
+    "rows": 148
+   },
+   {
+    "conditions": [
+     "king_near_file"
+    ],
+    "cp": 7,
+    "rows": 156
+   },
+   {
+    "conditions": [
+     "can_be_contested"
+    ],
+    "cp": -5,
+    "rows": 274
+   },
+   {
+    "conditions": [
+     "another_open_file"
+    ],
+    "cp": 1,
+    "rows": 170
+   },
+   {
+    "conditions": [
+     "loose_prey"
+    ],
+    "cp": 1,
+    "rows": 23
+   }
+  ]
+ }
+}
