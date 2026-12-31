@@ -28,15 +28,19 @@ class PaperJudge:
         self.exams: list[str] = []
         self.edition = "v1"
         self.questions = "q1"
+        self.pages = 40
         self.ready = True
 
     def version(self) -> str:
         return self.edition
 
+    def drill(self) -> str:
+        return f"d{self.pages}"
+
     def practice(self, candidate: Candidate) -> Practice:
         p = candidate.params
         return Practice(
-            points={f"X{i:02}": float(p["level"]) for i in range(40)},
+            points={f"X{i:02}": float(p["level"]) for i in range(self.pages)},
             hallucinations=p.get("lies", 0),
             avg_sf_calls=p.get("calls", 1.9),
             in_budget=p.get("calls", 1.9) <= 2.0,
@@ -113,6 +117,16 @@ def test_changed_questions_need_a_new_round() -> None:
         turn(ledger, judge, make(3, exam=40), RULES)
     with pytest.raises(RoundChanged):
         chance_better({"A": 1.0}, {"B": 1.0})
+
+
+def test_more_practice_questions_keep_the_round_going() -> None:
+    """연습만 늘면 1위를 새 문항으로 다시 재고, 모의고사 기록은 이어진다."""
+    ledger, judge = Ledger(), PaperJudge()
+    turn(ledger, judge, make(1, exam=30), RULES)
+    judge.pages = 60
+    assert turn(ledger, judge, make(2, exam=40), RULES)["decision"] == "promoted"
+    assert ledger.best is not None and len(ledger.best["practice"]) == 60
+    assert ledger.exams == 2 and len(judge.exams) == 2
 
 
 def test_an_unfinished_exam_leaves_no_trace() -> None:

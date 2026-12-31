@@ -9,7 +9,8 @@ python -m experiments.search_lab.loop.closed_loop --status
   정해 둔다. 문항은 심판이 잠가 두었고, 여는 열쇠는 환경 변수로만 넘긴다. 점수를 자주 볼수록 그 문항에도 맞춰지기 때문이다.
 - 최종 시험은 이 고리가 부르지 않는다. 멈춘 뒤 심판 쪽에서 한 번만 채점한다.
 
-지금까지의 시도는 장부(reports/closed_loop.json)에 남는다. 문제나 심판이 바뀌면 점수를 견줄 수 없으므로 새 라운드를 연다.
+지금까지의 시도는 장부(reports/closed_loop.json)에 남는다. 심판이나 모의고사가 바뀌면 점수를 견줄 수 없으므로 새 라운드를
+연다. 연습 문항만 늘었으면 1위를 새 문항으로 다시 재고 이어 간다.
 """
 
 from __future__ import annotations
@@ -82,6 +83,9 @@ class Exam:
 class Judge(Protocol):
     def version(self) -> str: ...
 
+    def drill(self) -> str:
+        """연습 문항의 지문."""
+
     def practice(self, candidate: Candidate) -> Practice: ...
 
     def exam(self, candidate: Candidate) -> Exam: ...
@@ -101,6 +105,7 @@ class RoundChanged(RuntimeError):
 @dataclass
 class Ledger:
     version: str = ""
+    drill: str = ""
     best: dict[str, Any] | None = None  # {"candidate", "practice", "exam"}
     turns: list[dict[str, Any]] = field(default_factory=list)
     exams: int = 0
@@ -136,7 +141,9 @@ def turn(ledger: Ledger, judge: Judge, candidate: Candidate, rules: Rules) -> di
     """후보 하나를 채점하고 장부에 적는다. 돌려주는 decision이 다음에 할 일을 말한다."""
     if ledger.version and ledger.version != judge.version():
         raise RoundChanged("문제나 심판이 바뀌었습니다. --new-round로 새 라운드를 여세요")
-    ledger.version = judge.version()
+    if ledger.best is not None and ledger.drill != judge.drill():
+        ledger.best["practice"] = judge.practice(Candidate(**ledger.best["candidate"])).points
+    ledger.version, ledger.drill = judge.version(), judge.drill()
     if done := next((t for t in ledger.turns if t["key"] == candidate.key), None):
         return {**done, "decision": "seen", "why": "이미 채점한 후보"}
     if why := ledger.stopped(rules):
@@ -146,6 +153,7 @@ def turn(ledger: Ledger, judge: Judge, candidate: Candidate, rules: Rules) -> di
     entry: dict[str, Any] = {
         "key": candidate.key,
         "candidate": asdict(candidate),
+        "drill": ledger.drill,
         "dev_total": round(practice.total, 1),
         "hallucinations": practice.hallucinations,
         "avg_sf_calls": round(practice.avg_sf_calls, 3),
@@ -201,8 +209,11 @@ class HarnessJudge:
 
     def version(self) -> str:
         judge = importlib.import_module(f"experiments.search_lab.{V2}.run_eval").judge_digest()
-        practice = importlib.import_module(f"experiments.search_lab.{V2}.dataset").digest(SPLIT)
-        return f"{judge[:12]}/{practice[:12]}/{self._engine.name}"
+        return f"{judge[:12]}/{self._engine.name}"
+
+    def drill(self) -> str:
+        found: str = importlib.import_module(f"experiments.search_lab.{V2}.dataset").digest(SPLIT)
+        return found[:12]
 
     def practice(self, candidate: Candidate) -> Practice:
         full = run(candidate.root, candidate.params, self._engine, V2)
