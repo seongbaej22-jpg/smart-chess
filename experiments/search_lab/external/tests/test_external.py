@@ -122,9 +122,17 @@ def test_futures_follow_a_piece_and_its_plans() -> None:
     now = {chess.square_name(s): chess.square_name(s) for s in board.piece_map()}
     assert futures._push(board, chess.Move.from_uci("e1g1"), now) == "e1"
     assert now == {"e1": "g1", "h1": "f1", "e8": "e8"}
-    future = futures.Future(board, (), frozenset({("h1", "f7")}), now)
+    future = futures.Future(board, (), frozenset({("h1", "f7")}), now, 0)
     assert futures.shows(claim(None, piece="h1", to="f7"), future)
     assert not futures.shows(claim(None, piece="h1", to="f8"), future)
+
+
+def test_material_means_more_than_now_not_already_ahead() -> None:
+    ahead = "4k3/8/8/8/8/8/8/R3K3 w - - 0 1"  # 백이 이미 룩을 앞서 있고, 더 얻을 것은 없다
+    fork = "r3k3/8/8/3N4/8/8/8/R3K3 w - - 0 1"  # Nc7+로 룩을 얻는다
+    with Engine() as engine:
+        assert futures.confirm(engine, ahead, "a1a7", "e1d1", [claim("material")], "s") == [False]
+        assert futures.confirm(engine, fork, "d5c7", "e1f1", [claim("material")], "s") == [True]
 
 
 def test_en_passant_removes_the_right_pawn() -> None:
