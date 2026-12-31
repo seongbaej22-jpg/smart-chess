@@ -314,6 +314,30 @@ def test_the_miner_recognises_a_known_question(dev: tuple[Case, ...]) -> None:
         assert all(mine._check(engine, kind, start, lines) is None for kind in Category)
 
 
+def test_a_sealed_bundle_grows_only_before_its_first_run(
+    small: dict[Split, list[Case]], dev: tuple[Case, ...], tmp_path: Path
+) -> None:
+    keys, pool = tmp_path / "keys", tmp_path / "pool"
+    keys.mkdir()
+    pool.mkdir()
+    for split in SEALED:
+        (keys / f"{split}.key").write_text(KEYS[split], encoding="utf-8")
+    new = [c for c in dev if c.category is Category.QUIET][5]
+    (pool / "a.jsonl").write_text(found_from(new, "g").model_dump_json() + "\n", encoding="utf-8")
+    good = build.Checked(fen=new.fen, category=new.category, engine="t", problems=[])
+    (pool / "checked.txt").write_text(good.model_dump_json() + "\n", encoding="utf-8")
+    command = ["extend", "--split", "holdout", "--pool", str(pool), "--keys", str(keys)]
+    command += ["--prefix", "x", "--add", "0", "1", "0", "0"]
+    assert run("holdout", tmp_path / "h.json", "--allow-holdout") == 0
+    sealed = dataset.path_of("holdout").read_bytes()
+    assert build.main(command) == 2 and dataset.path_of("holdout").read_bytes() == sealed
+    ledger.LEDGER.unlink()
+    assert build.main(command) == 0
+    grown = build.unlocked("holdout", keys)
+    assert list(grown[:-1]) == small["holdout"] and grown[-1].fen == new.fen
+    assert new.fen not in dataset.path_of("holdout").read_text(encoding="utf-8")
+
+
 def test_rated_games_give_playable_positions(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(mine, "NODES", (200,))
     seen = mine._rated_game(chess.Board())
