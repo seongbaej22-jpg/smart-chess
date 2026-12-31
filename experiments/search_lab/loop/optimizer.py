@@ -101,7 +101,7 @@ DESIGN: dict[str, Params] = {
            "agree_step": 1, "max_votes": 3},
     # R6에서 찾은 값을 그대로 물려받는다
     "R7": {"probe_depth": 10, "min_eval": 110, "max_quiet_ply": 3, "max_forced_ply": 6, "max_check_ply": 14,
-           "min_trust": 0.6, "agree_step": 2, "max_votes": 4},
+           "min_trust": 0.7, "agree_step": 2, "max_votes": 3},
 }
 
 
