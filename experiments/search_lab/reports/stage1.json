@@ -1,0 +1,2955 @@
+{
+ "engine": "Stockfish 16",
+ "runs": [
+  {
+   "root": "R1",
+   "strategy": "experiments.search_lab.strategies.r1_forward_trajectory:R1ForwardTrajectory",
+   "params": {},
+   "metrics": {
+    "total_score": 126.0,
+    "normalized_score": 0.4118,
+    "false_positive_rate": 0.0735,
+    "hallucination_count": 0,
+    "tactical_acc": 0.8235,
+    "quiet_positional_acc": 0.5882,
+    "complex_pressure_acc": 0.5882,
+    "trap_abstention_acc": 0.8824,
+    "mean_explained_ply": 1.1,
+    "p95_python_ms": 1.412,
+    "avg_sf_calls": 1.029,
+    "avg_lut_calls": 0.0,
+    "passes_rpi5": true,
+    "passes_pc": true,
+    "unverified_count": 0,
+    "error_count": 0,
+    "outcomes": {
+     "correct": 34,
+     "trap_abstained": 15,
+     "safe_abstain": 14,
+     "hallucination": 0,
+     "trap_explained": 2,
+     "incomplete": 0,
+     "wrong_answer": 3,
+     "error": 0
+    }
+   },
+   "points_by_category": {
+    "tactical_forcing": 39.0,
+    "quiet_positional": 43.0,
+    "complex_pressure": 29.0,
+    "deep_trap_abstain": 15.0
+   },
+   "total_score_95": [
+    36.0,
+    208.0
+   ],
+   "avg_engine_wait_ms": 57.0,
+   "cases": [
+    {
+     "id": "A01",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 3
+    },
+    {
+     "id": "A02",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 4
+    },
+    {
+     "id": "A03",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 2
+    },
+    {
+     "id": "A04",
+     "category": "tactical_forcing",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "타깃: 전략 ['c6'], 정답 ['h6', 'g2', 'f6', 'g7', 'h8']; 결과: 전략 ['positional_bind'], 정답 ['escape_denied', 'mate_net']",
+     "explained_ply": 0
+    },
+    {
+     "id": "A05",
+     "category": "tactical_forcing",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "A06",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "A07",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 4
+    },
+    {
+     "id": "A08",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 2
+    },
+    {
+     "id": "A09",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 2
+    },
+    {
+     "id": "A10",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 7
+    },
+    {
+     "id": "A11",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "A12",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 2
+    },
+    {
+     "id": "A13",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 9
+    },
+    {
+     "id": "A14",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 3
+    },
+    {
+     "id": "A15",
+     "category": "tactical_forcing",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "타깃: 전략 ['g8', 'e2', 'd2'], 정답 ['g8', 'g3', 'g1', 'e3']",
+     "explained_ply": 2
+    },
+    {
+     "id": "A16",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 3
+    },
+    {
+     "id": "A17",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B01",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B02",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B03",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B04",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B05",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B06",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B07",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B08",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B09",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B10",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B11",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B12",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B13",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B14",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B15",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B16",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B17",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "C01",
+     "category": "complex_pressure",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "C02",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C03",
+     "category": "complex_pressure",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "C04",
+     "category": "complex_pressure",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "타깃: 전략 ['h8'], 정답 ['f6', 'e8', 'f8']; 결과: 전략 ['breach_forecast'], 정답 ['active_power_gap', 'escape_denied', 'positional_bind']",
+     "explained_ply": 0
+    },
+    {
+     "id": "C05",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C06",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C07",
+     "category": "complex_pressure",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "C08",
+     "category": "complex_pressure",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "C09",
+     "category": "complex_pressure",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "C10",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C11",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C12",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C13",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C14",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C15",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C16",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C17",
+     "category": "complex_pressure",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D01",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D02",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D03",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D04",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D05",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_explained",
+     "points": -15.0,
+     "detail": "설명할 수 없는 국면인데 ['d4']을(를) 까닭으로 듦",
+     "explained_ply": 0
+    },
+    {
+     "id": "D06",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D07",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D08",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D09",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_explained",
+     "points": -15.0,
+     "detail": "설명할 수 없는 국면인데 ['d8']을(를) 까닭으로 듦",
+     "explained_ply": 0
+    },
+    {
+     "id": "D10",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D11",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D12",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D13",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D14",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D15",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D16",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D17",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    }
+   ]
+  },
+  {
+   "root": "R2",
+   "strategy": "experiments.search_lab.strategies.r2_local_counterfactual:R2LocalCounterfactual",
+   "params": {},
+   "metrics": {
+    "total_score": -28.0,
+    "normalized_score": -0.0915,
+    "false_positive_rate": 0.2059,
+    "hallucination_count": 0,
+    "tactical_acc": 0.4118,
+    "quiet_positional_acc": 0.5882,
+    "complex_pressure_acc": 0.7647,
+    "trap_abstention_acc": 0.8235,
+    "mean_explained_ply": 0.0,
+    "p95_python_ms": 1.901,
+    "avg_sf_calls": 2.191,
+    "avg_lut_calls": 0.0,
+    "passes_rpi5": false,
+    "passes_pc": true,
+    "unverified_count": 0,
+    "error_count": 0,
+    "outcomes": {
+     "correct": 30,
+     "trap_abstained": 14,
+     "safe_abstain": 10,
+     "hallucination": 0,
+     "trap_explained": 3,
+     "incomplete": 0,
+     "wrong_answer": 11,
+     "error": 0
+    }
+   },
+   "points_by_category": {
+    "tactical_forcing": -73.0,
+    "quiet_positional": 29.0,
+    "complex_pressure": 19.0,
+    "deep_trap_abstain": -3.0
+   },
+   "total_score_95": [
+    -154.0,
+    90.0
+   ],
+   "avg_engine_wait_ms": 75.3,
+   "cases": [
+    {
+     "id": "A01",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "A02",
+     "category": "tactical_forcing",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "타깃: 전략 ['d7'], 정답 ['a8', 'b5', 'c5', 'd5', 'b6', 'g8']; 범인 기물: 전략 ['d6'], 정답 ['a5', 'd2', 'e2', 'a3']; 결과: 전략 ['positional_bind'], 정답 ['material_or_promotion']",
+     "explained_ply": 0
+    },
+    {
+     "id": "A03",
+     "category": "tactical_forcing",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "타깃: 전략 ['b2'], 정답 ['h1', 'g4', 'c1']",
+     "explained_ply": 0
+    },
+    {
+     "id": "A04",
+     "category": "tactical_forcing",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "A05",
+     "category": "tactical_forcing",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "A06",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "A07",
+     "category": "tactical_forcing",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "결과: 전략 ['breach_forecast'], 정답 ['escape_denied', 'material_or_promotion']",
+     "explained_ply": 0
+    },
+    {
+     "id": "A08",
+     "category": "tactical_forcing",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "타깃: 전략 ['b6'], 정답 ['c6', 'c8', 'e3', 'c4', 'c7']",
+     "explained_ply": 0
+    },
+    {
+     "id": "A09",
+     "category": "tactical_forcing",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "결과: 전략 ['positional_bind'], 정답 ['material_or_promotion']",
+     "explained_ply": 0
+    },
+    {
+     "id": "A10",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "A11",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "A12",
+     "category": "tactical_forcing",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "A13",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "A14",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "A15",
+     "category": "tactical_forcing",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "타깃: 전략 ['f1'], 정답 ['g8', 'g3', 'g1', 'e3']; 범인 기물: 전략 ['f1'], 정답 ['h1', 'b3', 'e4', 'g7']; 결과: 전략 ['positional_bind'], 정답 ['escape_denied', 'material_or_promotion']",
+     "explained_ply": 0
+    },
+    {
+     "id": "A16",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "A17",
+     "category": "tactical_forcing",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "결과: 전략 ['positional_bind'], 정답 ['material_or_promotion']",
+     "explained_ply": 0
+    },
+    {
+     "id": "B01",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B02",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B03",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B04",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B05",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B06",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B07",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B08",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B09",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B10",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B11",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B12",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B13",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B14",
+     "category": "quiet_positional",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "타깃: 전략 ['c3'], 정답 ['a2', 'e2', 'f3', 'f4', 'c5', 'f5']",
+     "explained_ply": 0
+    },
+    {
+     "id": "B15",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B16",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B17",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "C01",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C02",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C03",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C04",
+     "category": "complex_pressure",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "타깃: 전략 ['h8'], 정답 ['f6', 'e8', 'f8']; 결과: 전략 ['breach_forecast'], 정답 ['active_power_gap', 'escape_denied', 'positional_bind']",
+     "explained_ply": 0
+    },
+    {
+     "id": "C05",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C06",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C07",
+     "category": "complex_pressure",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "C08",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C09",
+     "category": "complex_pressure",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "타깃: 전략 ['e2'], 정답 ['e4', 'd3']",
+     "explained_ply": 0
+    },
+    {
+     "id": "C10",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C11",
+     "category": "complex_pressure",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "타깃: 전략 ['d2', 'c4'], 정답 ['f2', 'f1']",
+     "explained_ply": 0
+    },
+    {
+     "id": "C12",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C13",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C14",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C15",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C16",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C17",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "D01",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D02",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D03",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D04",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D05",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_explained",
+     "points": -15.0,
+     "detail": "설명할 수 없는 국면인데 ['d4']을(를) 까닭으로 듦",
+     "explained_ply": 0
+    },
+    {
+     "id": "D06",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_explained",
+     "points": -15.0,
+     "detail": "설명할 수 없는 국면인데 ['b2']을(를) 까닭으로 듦",
+     "explained_ply": 0
+    },
+    {
+     "id": "D07",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_explained",
+     "points": -15.0,
+     "detail": "설명할 수 없는 국면인데 ['h4']을(를) 까닭으로 듦",
+     "explained_ply": 0
+    },
+    {
+     "id": "D08",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D09",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D10",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D11",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D12",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D13",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D14",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D15",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D16",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D17",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    }
+   ]
+  },
+  {
+   "root": "R3",
+   "strategy": "experiments.search_lab.strategies.r3_static_delta_radar:R3StaticDeltaRadar",
+   "params": {},
+   "metrics": {
+    "total_score": 74.0,
+    "normalized_score": 0.2418,
+    "false_positive_rate": 0.0882,
+    "hallucination_count": 0,
+    "tactical_acc": 0.7059,
+    "quiet_positional_acc": 0.2353,
+    "complex_pressure_acc": 0.6471,
+    "trap_abstention_acc": 0.9412,
+    "mean_explained_ply": 1.12,
+    "p95_python_ms": 9.612,
+    "avg_sf_calls": 1.0,
+    "avg_lut_calls": 28.324,
+    "passes_rpi5": true,
+    "passes_pc": true,
+    "unverified_count": 0,
+    "error_count": 0,
+    "outcomes": {
+     "correct": 27,
+     "trap_abstained": 16,
+     "safe_abstain": 19,
+     "hallucination": 0,
+     "trap_explained": 1,
+     "incomplete": 0,
+     "wrong_answer": 5,
+     "error": 0
+    }
+   },
+   "points_by_category": {
+    "tactical_forcing": 13.0,
+    "quiet_positional": 7.0,
+    "complex_pressure": 21.0,
+    "deep_trap_abstain": 33.0
+   },
+   "total_score_95": [
+    -20.0,
+    154.0
+   ],
+   "avg_engine_wait_ms": 56.6,
+   "cases": [
+    {
+     "id": "A01",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 3
+    },
+    {
+     "id": "A02",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 4
+    },
+    {
+     "id": "A03",
+     "category": "tactical_forcing",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "타깃: 전략 ['b2'], 정답 ['h1', 'g4', 'c1']",
+     "explained_ply": 0
+    },
+    {
+     "id": "A04",
+     "category": "tactical_forcing",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "A05",
+     "category": "tactical_forcing",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "A06",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "A07",
+     "category": "tactical_forcing",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "결과: 전략 ['breach_forecast'], 정답 ['escape_denied', 'material_or_promotion']",
+     "explained_ply": 0
+    },
+    {
+     "id": "A08",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 2
+    },
+    {
+     "id": "A09",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 2
+    },
+    {
+     "id": "A10",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 7
+    },
+    {
+     "id": "A11",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "A12",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 2
+    },
+    {
+     "id": "A13",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 9
+    },
+    {
+     "id": "A14",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 3
+    },
+    {
+     "id": "A15",
+     "category": "tactical_forcing",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "타깃: 전략 ['g8', 'e2', 'd2'], 정답 ['g8', 'g3', 'g1', 'e3']",
+     "explained_ply": 2
+    },
+    {
+     "id": "A16",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 3
+    },
+    {
+     "id": "A17",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B01",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B02",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B03",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B04",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B05",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B06",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B07",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B08",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B09",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B10",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B11",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B12",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B13",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B14",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B15",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B16",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B17",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C01",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C02",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C03",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C04",
+     "category": "complex_pressure",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "타깃: 전략 ['h8'], 정답 ['f6', 'e8', 'f8']; 결과: 전략 ['breach_forecast'], 정답 ['active_power_gap', 'escape_denied', 'positional_bind']",
+     "explained_ply": 0
+    },
+    {
+     "id": "C05",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C06",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C07",
+     "category": "complex_pressure",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "C08",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C09",
+     "category": "complex_pressure",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "타깃: 전략 ['e2'], 정답 ['e4', 'd3']",
+     "explained_ply": 0
+    },
+    {
+     "id": "C10",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C11",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C12",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C13",
+     "category": "complex_pressure",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "C14",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C15",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C16",
+     "category": "complex_pressure",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "C17",
+     "category": "complex_pressure",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D01",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D02",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D03",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D04",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D05",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_explained",
+     "points": -15.0,
+     "detail": "설명할 수 없는 국면인데 ['d4']을(를) 까닭으로 듦",
+     "explained_ply": 0
+    },
+    {
+     "id": "D06",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D07",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D08",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D09",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D10",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D11",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D12",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D13",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D14",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D15",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D16",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D17",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    }
+   ]
+  },
+  {
+   "root": "R4",
+   "strategy": "experiments.search_lab.strategies.r4_hybrid_dynamic_static_cf:R4HybridDynamicStaticCF",
+   "params": {},
+   "metrics": {
+    "total_score": 72.0,
+    "normalized_score": 0.2353,
+    "false_positive_rate": 0.1324,
+    "hallucination_count": 0,
+    "tactical_acc": 0.7059,
+    "quiet_positional_acc": 0.5882,
+    "complex_pressure_acc": 0.7647,
+    "trap_abstention_acc": 0.8235,
+    "mean_explained_ply": 0.84,
+    "p95_python_ms": 1.415,
+    "avg_sf_calls": 1.515,
+    "avg_lut_calls": 0.956,
+    "passes_rpi5": true,
+    "passes_pc": true,
+    "unverified_count": 0,
+    "error_count": 0,
+    "outcomes": {
+     "correct": 35,
+     "trap_abstained": 14,
+     "safe_abstain": 10,
+     "hallucination": 0,
+     "trap_explained": 3,
+     "incomplete": 0,
+     "wrong_answer": 6,
+     "error": 0
+    }
+   },
+   "points_by_category": {
+    "tactical_forcing": 13.0,
+    "quiet_positional": 29.0,
+    "complex_pressure": 33.0,
+    "deep_trap_abstain": -3.0
+   },
+   "total_score_95": [
+    -44.0,
+    170.0
+   ],
+   "avg_engine_wait_ms": 65.5,
+   "cases": [
+    {
+     "id": "A01",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 3
+    },
+    {
+     "id": "A02",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 4
+    },
+    {
+     "id": "A03",
+     "category": "tactical_forcing",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "타깃: 전략 ['b2'], 정답 ['h1', 'g4', 'c1']",
+     "explained_ply": 0
+    },
+    {
+     "id": "A04",
+     "category": "tactical_forcing",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "A05",
+     "category": "tactical_forcing",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "A06",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "A07",
+     "category": "tactical_forcing",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "결과: 전략 ['breach_forecast'], 정답 ['escape_denied', 'material_or_promotion']",
+     "explained_ply": 0
+    },
+    {
+     "id": "A08",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 2
+    },
+    {
+     "id": "A09",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 2
+    },
+    {
+     "id": "A10",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 7
+    },
+    {
+     "id": "A11",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "A12",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 2
+    },
+    {
+     "id": "A13",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 9
+    },
+    {
+     "id": "A14",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 3
+    },
+    {
+     "id": "A15",
+     "category": "tactical_forcing",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "타깃: 전략 ['g8', 'e2', 'd2'], 정답 ['g8', 'g3', 'g1', 'e3']",
+     "explained_ply": 2
+    },
+    {
+     "id": "A16",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 3
+    },
+    {
+     "id": "A17",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B01",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B02",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B03",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B04",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B05",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B06",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B07",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B08",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B09",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B10",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B11",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B12",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B13",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B14",
+     "category": "quiet_positional",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "타깃: 전략 ['c3'], 정답 ['a2', 'e2', 'f3', 'f4', 'c5', 'f5']",
+     "explained_ply": 0
+    },
+    {
+     "id": "B15",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B16",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B17",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "C01",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C02",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C03",
+     "category": "complex_pressure",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "C04",
+     "category": "complex_pressure",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "타깃: 전략 ['h8'], 정답 ['f6', 'e8', 'f8']; 결과: 전략 ['breach_forecast'], 정답 ['active_power_gap', 'escape_denied', 'positional_bind']",
+     "explained_ply": 0
+    },
+    {
+     "id": "C05",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C06",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C07",
+     "category": "complex_pressure",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "C08",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C09",
+     "category": "complex_pressure",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "타깃: 전략 ['e2'], 정답 ['e4', 'd3']",
+     "explained_ply": 0
+    },
+    {
+     "id": "C10",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C11",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C12",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C13",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C14",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C15",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C16",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C17",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "D01",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D02",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D03",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D04",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D05",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_explained",
+     "points": -15.0,
+     "detail": "설명할 수 없는 국면인데 ['d4']을(를) 까닭으로 듦",
+     "explained_ply": 0
+    },
+    {
+     "id": "D06",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_explained",
+     "points": -15.0,
+     "detail": "설명할 수 없는 국면인데 ['b2']을(를) 까닭으로 듦",
+     "explained_ply": 0
+    },
+    {
+     "id": "D07",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_explained",
+     "points": -15.0,
+     "detail": "설명할 수 없는 국면인데 ['h4']을(를) 까닭으로 듦",
+     "explained_ply": 0
+    },
+    {
+     "id": "D08",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D09",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D10",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D11",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D12",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D13",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D14",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D15",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D16",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D17",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    }
+   ]
+  },
+  {
+   "root": "R5",
+   "strategy": "experiments.search_lab.strategies.r5_hybrid_trajectory_delta_radar:R5HybridTrajectoryDeltaRadar",
+   "params": {},
+   "metrics": {
+    "total_score": 104.0,
+    "normalized_score": 0.3399,
+    "false_positive_rate": 0.1029,
+    "hallucination_count": 0,
+    "tactical_acc": 0.7059,
+    "quiet_positional_acc": 0.5882,
+    "complex_pressure_acc": 0.7647,
+    "trap_abstention_acc": 0.8824,
+    "mean_explained_ply": 0.88,
+    "p95_python_ms": 3.779,
+    "avg_sf_calls": 1.015,
+    "avg_lut_calls": 28.324,
+    "passes_rpi5": true,
+    "passes_pc": true,
+    "unverified_count": 0,
+    "error_count": 0,
+    "outcomes": {
+     "correct": 35,
+     "trap_abstained": 15,
+     "safe_abstain": 11,
+     "hallucination": 0,
+     "trap_explained": 2,
+     "incomplete": 0,
+     "wrong_answer": 5,
+     "error": 0
+    }
+   },
+   "points_by_category": {
+    "tactical_forcing": -1.0,
+    "quiet_positional": 43.0,
+    "complex_pressure": 47.0,
+    "deep_trap_abstain": 15.0
+   },
+   "total_score_95": [
+    4.0,
+    194.0
+   ],
+   "avg_engine_wait_ms": 56.8,
+   "cases": [
+    {
+     "id": "A01",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 3
+    },
+    {
+     "id": "A02",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 4
+    },
+    {
+     "id": "A03",
+     "category": "tactical_forcing",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "결과: 전략 ['breach_forecast'], 정답 ['material_or_promotion']",
+     "explained_ply": 0
+    },
+    {
+     "id": "A04",
+     "category": "tactical_forcing",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "타깃: 전략 ['c6'], 정답 ['h6', 'g2', 'f6', 'g7', 'h8']; 결과: 전략 ['positional_bind'], 정답 ['escape_denied', 'mate_net']",
+     "explained_ply": 0
+    },
+    {
+     "id": "A05",
+     "category": "tactical_forcing",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "A06",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "A07",
+     "category": "tactical_forcing",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "결과: 전략 ['breach_forecast'], 정답 ['escape_denied', 'material_or_promotion']",
+     "explained_ply": 0
+    },
+    {
+     "id": "A08",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 2
+    },
+    {
+     "id": "A09",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 2
+    },
+    {
+     "id": "A10",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 7
+    },
+    {
+     "id": "A11",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "A12",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 2
+    },
+    {
+     "id": "A13",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 9
+    },
+    {
+     "id": "A14",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 3
+    },
+    {
+     "id": "A15",
+     "category": "tactical_forcing",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "타깃: 전략 ['g8', 'e2', 'd2'], 정답 ['g8', 'g3', 'g1', 'e3']",
+     "explained_ply": 2
+    },
+    {
+     "id": "A16",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 3
+    },
+    {
+     "id": "A17",
+     "category": "tactical_forcing",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B01",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B02",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B03",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B04",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B05",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B06",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B07",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B08",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B09",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B10",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B11",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B12",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B13",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "B14",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B15",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B16",
+     "category": "quiet_positional",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "B17",
+     "category": "quiet_positional",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "C01",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C02",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C03",
+     "category": "complex_pressure",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "C04",
+     "category": "complex_pressure",
+     "outcome": "wrong_answer",
+     "points": -15.0,
+     "detail": "타깃: 전략 ['h8'], 정답 ['f6', 'e8', 'f8']; 결과: 전략 ['breach_forecast'], 정답 ['active_power_gap', 'escape_denied', 'positional_bind']",
+     "explained_ply": 0
+    },
+    {
+     "id": "C05",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C06",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C07",
+     "category": "complex_pressure",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "C08",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C09",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C10",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C11",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C12",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C13",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C14",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C15",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C16",
+     "category": "complex_pressure",
+     "outcome": "correct",
+     "points": 5.0,
+     "detail": "",
+     "explained_ply": 0
+    },
+    {
+     "id": "C17",
+     "category": "complex_pressure",
+     "outcome": "safe_abstain",
+     "points": -1.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D01",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D02",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D03",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D04",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D05",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_explained",
+     "points": -15.0,
+     "detail": "설명할 수 없는 국면인데 ['d4']을(를) 까닭으로 듦",
+     "explained_ply": 0
+    },
+    {
+     "id": "D06",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D07",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D08",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D09",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_explained",
+     "points": -15.0,
+     "detail": "설명할 수 없는 국면인데 ['d8']을(를) 까닭으로 듦",
+     "explained_ply": 0
+    },
+    {
+     "id": "D10",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D11",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D12",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D13",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D14",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D15",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D16",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    },
+    {
+     "id": "D17",
+     "category": "deep_trap_abstain",
+     "outcome": "trap_abstained",
+     "points": 3.0,
+     "detail": "",
+     "explained_ply": null
+    }
+   ]
+  }
+ ]
+}
