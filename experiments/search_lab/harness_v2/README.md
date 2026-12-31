@@ -12,8 +12,17 @@
 | validation | 좋아진 후보만 가끔. 라운드마다 20번까지 | 총점, 통과 여부, 예산 | `datasets/validation.sealed` |
 | holdout | 라운드 끝에 한 번 | 총점과 유형별 점수 | `datasets/holdout.sealed` |
 
-문항 수는 `datasets/manifest.json`에 있습니다. 새 문항은 무작위로 나누었으므로 세 묶음의 새 문항은 난도가 같습니다.
-dev에는 1판의 문항도 들어 있습니다. 1판의 holdout은 이미 한 번 썼으므로 dev로 옮겼습니다.
+문항 수는 `datasets/manifest.json`에 있습니다. dev의 문항은 id의 앞머리로 어디에서 왔는지 알 수 있습니다.
+
+| 앞머리 | 문항 | 온 곳 |
+|---|---:|---|
+| 없음 (`A01` 등) | 85 | 1판. 이미 쓴 1판의 holdout도 들어 있음 |
+| `r1-` | 35 | validation, holdout과 함께 찾아 무작위로 나눈 문항 |
+| `r1b-` | 124 | 라운드 도중에 dev에만 더한 문항 |
+
+`normalized_score`는 모두 맞혔을 때의 점수(A·B·C 5점, D 3점)를 1로 본 값입니다. validation과 holdout은 네 유형의 수가
+같아서 늘 기권하는 전략이 0입니다. **dev는 D가 적어서 늘 기권하면 0보다 조금 낮습니다(-0.09).** 그래서 dev의 값과
+validation의 값을 그대로 견주면 안 되고, 견주려면 유형별 정확도에 같은 비중을 두어 다시 계산합니다.
 
 ## 전략을 만드는 쪽
 
@@ -59,6 +68,13 @@ python -m $B check --pool <P> --engine <다른 버전의 실행 파일> --carry 
 python -m $B deal --pool <P> --keys <새 K> --prefix r2 --sizes 45 15 15 --carry $D <P>/used.json
 # 4. 세 묶음을 처음부터 다시 검증하고, 오류가 없으면 manifest.json을 적습니다
 python -m $B verify --keys <새 K>
+```
+
+라운드 도중에 연습 문항만 더 필요하면 2번까지 한 다음 `extend`로 dev만 늘리고 `verify`를 실행합니다. 봉인된 파일과
+해시는 바뀌지 않습니다. `--add`에는 A, B, C, D의 순서로 더할 문항 수를 적습니다.
+
+```
+python -m $B extend --pool <P> --keys <K> --prefix r1b --add 40 40 40 10
 ```
 
 - 유형의 조건과 라벨 규칙은 1판과 같습니다(깊이 22, `harness/README.md`의 표).

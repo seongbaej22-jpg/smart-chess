@@ -6,6 +6,7 @@
 3. `build deal --pool P --keys K --sizes 30 15 15 --carry C...` : 통과한 문항만 무작위로 나눈다.
 4. `build verify --keys K` : 세 묶음을 처음부터 다시 검증하고, 오류가 없으면 manifest.json을 적는다.
 
+라운드 도중에 연습 문항만 더 필요하면 `build extend --pool P --keys K --prefix r1b --add 40 40 40 10`으로 dev만 늘린다.
 C는 dev로 넘길 지난 dev와 이미 쓴 holdout이다. 봉인된 묶음은 `build open`으로 꺼낸다.
 열쇠와 후보는 저장소 밖의 폴더에만 둔다.
 """
@@ -17,7 +18,7 @@ import json
 import os
 import sys
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from random import SystemRandom
@@ -148,21 +149,22 @@ def _rationale(found: Found, proof: proofs.Proofs) -> str:
 # --- 나누기 ----------------------------------------------------------------------------
 
 
-def choose(ready: Sequence[Found], carried: Sequence[Case], total: int) -> dict[Category, list[Found]]:
-    """넘겨받은 문항까지 더해 유형마다 total개가 되도록 무작위로 고른다.
+def choose(
+    ready: Sequence[Found], existing: Sequence[Case], need: Mapping[Category, int]
+) -> dict[Category, list[Found]]:
+    """유형마다 need개를 무작위로 고른다. 모자라면 모자란 대로 돌려준다.
 
-    이미 있는 문항이나 서로와 거의 같은 국면은 버린다. 모자라면 모자란 대로 돌려준다.
+    이미 있는 문항(existing)과 같은 대국에서 나왔거나, 이미 있는 문항이나 서로와 거의 같은 국면은 버린다.
     """
-    held = Counter(case.category for case in carried)
-    taken = [_places(case.fen) for case in carried]
-    games = {case.source.removeprefix("selfplay:") for case in carried}
+    taken = [_places(case.fen) for case in existing]
+    games = {case.source.removeprefix("selfplay:") for case in existing}
     chosen: dict[Category, list[Found]] = {kind: [] for kind in Category}
     mates = 0
     for found in RANDOM.sample(ready, len(ready)):
         mine, places = chosen[found.category], _places(found.fen)
         mate = found.category is Category.TACTICAL and found.record.mate_in is not None
-        need = total - held[found.category]
-        if len(mine) >= need or found.game in games or (mate and mates >= need * MATE_SHARE):
+        room = need[found.category]
+        if len(mine) >= room or found.game in games or (mate and mates >= room * MATE_SHARE):
             continue
         if any(_differences(places, other) <= SAME_PLACE for other in taken):
             continue
@@ -301,14 +303,31 @@ def _deal(args: argparse.Namespace) -> int:
     failed = {(c.fen, c.category) for c in read_checked(args.pool) if c.problems}
     every = _carried(args.carry)
     carried = [c for c in every if c.source == MANDATED or (c.fen, c.category) not in failed]
-    chosen = choose(ready(args.pool), carried, sum(args.sizes))
     held = Counter(c.category for c in carried)
-    short = {k.value: gap for k in Category if (gap := sum(args.sizes) - held[k] - len(chosen[k])) > 0}
+    need = {kind: sum(args.sizes) - held[kind] for kind in Category}
+    chosen = choose(ready(args.pool), carried, need)
+    short = {k.value: gap for k in Category if (gap := need[k] - len(chosen[k])) > 0}
     if short:
         print(f"유형마다 {sum(args.sizes)}개가 되려면 더 필요합니다: {short}", file=sys.stderr)
         return 1
     write(deal(chosen, carried, args.sizes, args.prefix), args.keys)
     print(f"지난 문항 {len(every)}개 가운데 {len(carried)}개를 dev로 넘겼습니다.")
+    return 0
+
+
+def _extend(args: argparse.Namespace) -> int:
+    """봉인된 묶음은 그대로 두고 dev에만 더한다. 봉인된 문항과 겹치지 않는지 보려고 열쇠를 쓴다."""
+    existing = [case for split in SPLITS for case in unlocked(split, args.keys)]
+    chosen = choose(ready(args.pool), existing, dict(zip(Category, args.add, strict=True)))
+    new = [
+        make_case(f"{args.prefix}-{LETTERS[kind]}{number:02d}", found)
+        for kind, items in chosen.items()
+        for number, found in enumerate(items, 1)
+    ]
+    text = dataset.encode("dev", [*unlocked("dev", args.keys), *new])
+    dataset.path_of("dev").write_text(text, encoding="utf-8", newline="\n")
+    counts = ", ".join(f"{kind.value} {len(items)}개" for kind, items in chosen.items())
+    print(f"dev에 더함: {counts}. verify를 실행해야 쓸 수 있습니다.")
     return 0
 
 
@@ -349,6 +368,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     two.add_argument("--carry", type=Path, nargs="*", default=[], help="dev로 넘길 지난 문항")
     two.add_argument("--sizes", type=int, nargs=3, metavar=("DEV", "VALIDATION", "HOLDOUT"), required=True)
     two.add_argument("--prefix", default="r1", help="새 문항의 id 앞에 붙일 라운드 이름")
+    six = commands.add_parser("extend", help="dev에만 새 문항을 더함")
+    six.add_argument("--pool", type=outside, required=True)
+    six.add_argument("--keys", type=outside, required=True)
+    six.add_argument("--add", type=int, nargs=4, metavar=("A", "B", "C", "D"), required=True)
+    six.add_argument("--prefix", required=True, help="새 문항의 id 앞에 붙일 이름")
     three = commands.add_parser("verify", help="세 묶음을 다시 검증하고 manifest.json을 적음")
     three.add_argument("--keys", type=outside, required=True)
     three.add_argument("--workers", type=int, default=4)
@@ -361,7 +385,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     five.add_argument("--fen", required=True)
     five.add_argument("--why", required=True)
     args = parser.parse_args(argv)
-    return {"check": _check_all, "reject": _reject, "deal": _deal, "verify": _verify, "open": _open}[args.command](args)
+    handlers = {
+        "check": _check_all,
+        "reject": _reject,
+        "deal": _deal,
+        "extend": _extend,
+        "verify": _verify,
+        "open": _open,
+    }
+    return handlers[args.command](args)
 
 
 if __name__ == "__main__":
