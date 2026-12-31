@@ -7,6 +7,7 @@
 4. `build verify --keys K` : 세 묶음을 처음부터 다시 검증하고, 오류가 없으면 manifest.json을 적는다.
 
 라운드 도중에 연습 문항만 더 필요하면 `build extend --pool P --keys K --prefix r1b --add 40 40 40 10`으로 dev만 늘린다.
+아직 한 번도 실행하지 않은 봉인된 묶음도 `--split holdout`을 붙여 같은 열쇠로 늘릴 수 있다.
 C는 dev로 넘길 지난 dev와 이미 쓴 holdout이다. 봉인된 묶음은 `build open`으로 꺼낸다.
 열쇠와 후보는 저장소 밖의 폴더에만 둔다.
 """
@@ -31,7 +32,7 @@ from experiments.search_lab.harness import validate_dataset as rules
 from experiments.search_lab.harness.dataset import Case, Category, EngineRecord
 from experiments.search_lab.harness.resources import Engine
 from experiments.search_lab.harness.schema import ConsequenceKind, Contract
-from experiments.search_lab.harness_v2 import dataset, vault
+from experiments.search_lab.harness_v2 import dataset, ledger, vault
 from experiments.search_lab.harness_v2.dataset import Split
 from experiments.search_lab.harness_v2.mine import Found, outside_repository, read_pool
 from experiments.search_lab.harness_v2.second_opinion import SECOND_DEPTH, disagreements
@@ -316,19 +317,24 @@ def _deal(args: argparse.Namespace) -> int:
 
 
 def _extend(args: argparse.Namespace) -> int:
-    """봉인된 묶음은 그대로 두고 dev에만 더한다. 봉인된 문항과 겹치지 않는지 보려고 열쇠를 쓴다."""
-    existing = [case for split in SPLITS for case in unlocked(split, args.keys)]
+    """묶음 하나에만 새 문항을 더하고 나머지는 그대로 둔다. 다른 묶음과 겹치지 않는지 보려고 열쇠를 쓴다."""
+    split: Split = args.split
+    if split != "dev" and ledger.runs(split, dataset.digest(split)):
+        print(f"{split}은(는) 이미 실행한 적이 있어 늘릴 수 없습니다. 새 라운드가 필요합니다.", file=sys.stderr)
+        return 2
+    existing = [case for each in SPLITS for case in unlocked(each, args.keys)]
     chosen = choose(ready(args.pool), existing, dict(zip(Category, args.add, strict=True)))
-    dev = unlocked("dev", args.keys)
+    old = unlocked(split, args.keys)
     new = []
     for kind, items in chosen.items():
         name = f"{args.prefix}-{LETTERS[kind]}"
-        used = sum(case.id.startswith(name) for case in dev)  # 같은 이름으로 여러 번 나누어 더할 수 있다
+        used = sum(case.id.startswith(name) for case in old)  # 같은 이름으로 여러 번 나누어 더할 수 있다
         new += [make_case(f"{name}{number:02d}", found) for number, found in enumerate(items, used + 1)]
-    text = dataset.encode("dev", [*dev, *new])
-    dataset.path_of("dev").write_text(text, encoding="utf-8", newline="\n")
+    key = None if split == "dev" else _key_path(split, args.keys).read_text(encoding="utf-8").strip()
+    text = dataset.encode(split, [*old, *new], key)
+    dataset.path_of(split).write_text(text, encoding="utf-8", newline="\n")
     counts = ", ".join(f"{kind.value} {len(items)}개" for kind, items in chosen.items())
-    print(f"dev에 더함: {counts}. verify를 실행해야 쓸 수 있습니다.")
+    print(f"{split}에 더함: {counts}. verify를 실행해야 쓸 수 있습니다.")
     return 0
 
 
@@ -369,7 +375,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     two.add_argument("--carry", type=Path, nargs="*", default=[], help="dev로 넘길 지난 문항")
     two.add_argument("--sizes", type=int, nargs=3, metavar=("DEV", "VALIDATION", "HOLDOUT"), required=True)
     two.add_argument("--prefix", default="r1", help="새 문항의 id 앞에 붙일 라운드 이름")
-    six = commands.add_parser("extend", help="dev에만 새 문항을 더함")
+    six = commands.add_parser("extend", help="묶음 하나에만 새 문항을 더함")
+    six.add_argument("--split", choices=SPLITS, default="dev")
     six.add_argument("--pool", type=outside, required=True)
     six.add_argument("--keys", type=outside, required=True)
     six.add_argument("--add", type=int, nargs=4, metavar=("A", "B", "C", "D"), required=True)
