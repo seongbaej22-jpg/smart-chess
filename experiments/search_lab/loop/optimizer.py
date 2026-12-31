@@ -100,7 +100,7 @@ DESIGN: dict[str, Params] = {
     "R6": {"min_anchor": 0.35, "static_cf_weight": 0.3, "top_k": 8, "max_forced_ply": 6,
            "agree_step": 1, "max_votes": 3},
     # R6에서 찾은 값을 그대로 물려받는다
-    "R7": {"probe_depth": 10, "min_eval": 110, "max_quiet_ply": 3, "max_forced_ply": 6, "max_check_ply": 14,
+    "R7": {"depth": 13, "probe_depth": 10, "min_eval": 110, "max_quiet_ply": 3, "max_forced_ply": 6, "max_check_ply": 14,
            "min_trust": 0.7, "agree_step": 2, "max_votes": 3},
 }
 
