@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from typing import Any
 
 import chess
@@ -44,8 +44,11 @@ class Knobs:
     min_delta: float = 40.0  # 원인으로 인정할 가장 작은 점수 변화
     min_anchor: float = 0.5  # 근거와 수순이 맞물리는 정도의 하한(0~1)
     min_payoff: int = 2  # 수순 끝에서 벌어야 하는 기물 점수
-    persist_weight: float = 1.0  # 상대가 가장 잘 받은 뒤에도 남는 원인을 얼마나 앞세우는가
-    static_cf_weight: float = 1.0  # 신경망 표로 본 범인의 몫을 얼마나 믿는가
+    persist_weight: float = 1.0  # 상대가 가장 잘 받은 뒤에도 남는 원인을 얼마나 앞세우는가(0~1)
+    static_cf_weight: float = 0.5  # 범인을 물려도 정적 점수가 그대로인 원인을 얼마나 깎는가(0~1)
+    confirm_k: int = 0  # 고른 원인을 Stockfish 섭동으로 확인할 횟수. 0이면 표로만 본다
+    agree_step: int = 0  # 이만큼 다른 깊이의 수순에서도 같은 원인이 나와야 말한다. 0이면 묻지 않는다
+    max_votes: int = 2  # 두 깊이의 답이 갈릴 때 몇 번째 깊이까지 더 묻는가
 
     @classmethod
     def of(cls, params: dict[str, Any] | None) -> Knobs:
@@ -191,14 +194,18 @@ def follow(board: chess.Board, pv: Sequence[str], leader: chess.Color, knobs: Kn
         limit = knobs.max_check_ply if checks >= 2 else knobs.max_forced_ply if forced >= 2 else knobs.max_quiet_ply
         if quiet > knobs.quiet_run or step.ply >= limit:
             break
-    settled, gain = 0, 0
+    calm: list[tuple[int, int]] = [(0, 0)]
     for step in steps:
         # 바로 되잡히는 판에서는 손익을 세지 않는다
         if phys.exchange_gain(step.after, step.move.to_square, not step.mover) > 0:
             continue
-        now = phys.lead(step.after, leader) - base
-        if now != gain:
-            settled, gain = step.ply, now
+        calm.append((step.ply, phys.lead(step.after, leader) - base))
+    settled, gain = calm[-1]
+    # 이득이 끝까지 지켜진다면, 그 이득이 처음 확정된 때가 원인의 시점이다. 그 뒤의 손익은 다른 이야기다
+    for ply, now in reversed(calm):
+        if now < knobs.min_payoff:
+            break
+        settled, gain = ply, now
     return Walk(tuple(steps), settled, gain)
 
 
@@ -228,6 +235,16 @@ class Claim:
     ply: int = 0
     line: tuple[str, ...] = ()
     anchor: float = 1.0
+
+
+def shared(one: Claim, other: Claim) -> Claim | None:
+    """두 설명이 함께 대는 타깃, 범인, 결과만 남긴다. 하나라도 겹치지 않으면 None."""
+    targets = tuple(t for t in one.targets if t in other.targets)
+    culprits = tuple(c for c in one.culprits if c in other.culprits)
+    kinds = tuple(k for k in one.kinds if k in other.kinds)
+    if not (targets and culprits and kinds):
+        return None
+    return replace(one, targets=targets, culprits=culprits, kinds=kinds)
 
 
 def build(scene: Scene, claim: Claim) -> AnalysisResult:

@@ -33,11 +33,11 @@ def counterfactual_claim(scene: Scene) -> Claim | None:
     best: tuple[float, Candidate] | None = None
     tried: dict[chess.Square, float] = {}
     for found in candidates(scene.board, scene.leader):
-        suspect = _suspect(scene.board, found)
+        suspect = suspect_of(scene.board, found)
         if suspect not in tried:
             if len(tried) >= scene.knobs.top_k:
                 continue
-            tried[suspect] = _loss(scene, suspect)
+            tried[suspect] = engine_loss(scene, suspect)
         # 같은 기물이 여러 후보의 범인이면 먼저 나온, 더 센 후보를 남긴다
         if best is None or tried[suspect] > best[0]:
             best = (tried[suspect], found)
@@ -56,17 +56,17 @@ def _mate_by_removal(scene: Scene) -> Claim | None:
         chess.scan_forward(own),
         key=lambda s: (-chess.popcount(scene.board.attacks_mask(s) & zone), chess.square_distance(s, king)),
     )
-    guilty = [s for s in near[: scene.knobs.top_k] if _loss(scene, s) >= MATE_CP / 2]
+    guilty = [s for s in near[: scene.knobs.top_k] if engine_loss(scene, s) >= MATE_CP / 2]
     return Claim("mate", (king,), tuple(guilty), ("mate_net",)) if guilty else None
 
 
-def _suspect(board: chess.Board, found: Candidate) -> chess.Square:
+def suspect_of(board: chess.Board, found: Candidate) -> chess.Square:
     """폰이 아닌 범인 가운데 가장 비싸지 않은 기물. 배터리에서는 앞선 기물이 된다."""
     pieces = [s for s in found.culprits if board.piece_type_at(s) not in (chess.PAWN, chess.KING)]
     return min(pieces or found.culprits, key=lambda s: (phys.VALUE[board.piece_type_at(s) or 0], s))
 
 
-def _loss(scene: Scene, square: chess.Square) -> float:
+def engine_loss(scene: Scene, square: chess.Square) -> float:
     """이 기물을 물렸을 때 유리한 쪽이 잃는 점수."""
     view, removed = retreat(scene.board, square)
     if view is None:

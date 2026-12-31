@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from experiments.search_lab.harness.schema import AnalysisResult, Resources
+from experiments.search_lab.resources import nnue_lut
 from experiments.search_lab.strategies.common import Scene, build, follow
 from experiments.search_lab.strategies.r1_forward_trajectory import anchored_claim, payoff_claim
 from experiments.search_lab.strategies.r2_local_counterfactual import counterfactual_claim
@@ -12,6 +13,9 @@ from experiments.search_lab.strategies.r2_local_counterfactual import counterfac
 
 class R4HybridDynamicStaticCF:
     name = "R4_Hybrid_DynamicStatic_CF"
+
+    def __init__(self) -> None:
+        nnue_lut.load()  # 표는 서비스가 켜질 때 한 번만 올린다
 
     def analyze(self, fen: str, resources: Resources, params: dict[str, Any] | None = None) -> AnalysisResult:
         scene = Scene(fen, resources, params)

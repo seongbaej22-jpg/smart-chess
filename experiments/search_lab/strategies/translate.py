@@ -131,13 +131,21 @@ def _overload(board: chess.Board, leader: chess.Color) -> Iterator[Candidate]:
         hunters = 0
         for duty in found.duties:
             hunters |= board.attackers_mask(leader, duty)
+        # 둘 중 하나는 버려야 하므로, 덜 비싼 쪽이 실제로 잃는 값이다
+        worth = sorted((phys.VALUE[board.piece_type_at(d) or 0], d) for d in found.duties)[-2:]
         yield Candidate(
-            "overload", found.duties[:2], phys.squares(hunters), ("breach_forecast",), 3.0 + len(found.duties)
+            "overload",
+            tuple(d for _, d in worth),
+            phys.squares(hunters),
+            ("breach_forecast",),
+            1.0 + 1.5 * worth[0][0],
         )
 
 
 _FIXED = {
     "hole": 2.5,
+    "post": 1.5,
+    "king_hole": 1.0,
     "isolated": 1.5,
     "backward": 1.5,
     "seventh": 1.5,
@@ -162,7 +170,7 @@ def _standing(board: chess.Board, leader: chess.Color) -> Iterator[Candidate]:
             targets = _entries(board, weak.square, leader)
         elif weak.kind == "passed":
             targets = (weak.square + (8 if leader else -8),)
-        elif weak.kind != "hole":
+        elif weak.kind not in ("hole", "post", "king_hole"):
             strength -= 0.25 * chess.popcount(board.attackers_mask(loser, weak.square))
         if targets and users:
             yield Candidate(weak.kind, targets, users, ("positional_bind",), strength)

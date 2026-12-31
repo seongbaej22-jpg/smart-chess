@@ -8,7 +8,7 @@ from typing import Any
 import chess
 
 from experiments.search_lab.harness.schema import AnalysisResult, Resources
-from experiments.search_lab.resources import symbolic_physics as phys
+from experiments.search_lab.resources import nnue_lut, symbolic_physics as phys
 from experiments.search_lab.strategies.common import Claim, Scene, Walk, build, follow
 from experiments.search_lab.strategies.r1_forward_trajectory import mate_claim, material_claim
 from experiments.search_lab.strategies.translate import Candidate, candidates
@@ -16,6 +16,9 @@ from experiments.search_lab.strategies.translate import Candidate, candidates
 
 class R3StaticDeltaRadar:
     name = "R3_StaticDeltaRadar"
+
+    def __init__(self) -> None:
+        nnue_lut.load()  # 표는 서비스가 켜질 때 한 번만 올린다
 
     def analyze(self, fen: str, resources: Resources, params: dict[str, Any] | None = None) -> AnalysisResult:
         scene = Scene(fen, resources, params)
@@ -87,7 +90,7 @@ def radar_claim(scene: Scene, walk: Walk, radar: Radar) -> Claim | None:
     )
     if best is None or best[0] < scene.knobs.min_anchor * 4:
         return None
-    return best[1].claim(min(1.0, best[0] / 8))
+    return best[1].claim(min(1.0, best[0] / 4))
 
 
 def _radar_score(scene: Scene, found: Candidate, radar: Radar) -> float:

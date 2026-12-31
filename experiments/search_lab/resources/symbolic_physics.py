@@ -357,7 +357,7 @@ def dirty_squares(before: chess.Board, after: chess.Board, radius: int = 0) -> i
 class Weakness:
     """몇 수 안에 고칠 수 없는 약점."""
 
-    kind: str  # isolated, backward, doubled, hole, open_file, seventh, bad_bishop, passed
+    kind: str  # isolated, backward, doubled, hole, post, king_hole, open_file, seventh, bad_bishop, passed
     square: chess.Square  # 약점의 칸
     side: chess.Color  # 약점을 가진 쪽
     pressers: tuple[chess.Square, ...]  # 그 약점을 쓰고 있는 상대 기물
@@ -403,8 +403,19 @@ def weaknesses(board: chess.Board, side: chess.Color) -> list[Weakness]:
         if not own_pawns & lanes & ahead_mask(s, by) and forward_rank(s, by) >= 4:
             found.append(Weakness("passed", s, side, (s,)))
     for s in chess.scan_forward((board.knights | board.bishops) & board.occupied_co[by]):
-        if 3 <= forward_rank(s, by) <= 5 and _is_hole(s, side, own_pawns) and board.attackers_mask(by, s) & their_pawns:
+        if not (3 <= forward_rank(s, by) <= 5 and _is_hole(s, side, own_pawns)):
+            continue
+        helpers = board.attackers_mask(by, s)
+        if helpers & their_pawns:
             found.append(Weakness("hole", s, side, (s,)))
+        elif helpers and board.knights & chess.BB_SQUARES[s] and not exchange_gain(board, s, side):
+            found.append(Weakness("post", s, side, (s,)))
+    king = board.king(side)
+    if king is not None:
+        for s in chess.scan_forward(shield_mask(king, side) & ~board.occupied):
+            hunters = board.attackers_mask(by, s) & ~board.kings
+            if _is_hole(s, side, own_pawns) and hunters & (hunters - 1):
+                found.append(Weakness("king_hole", s, side, squares(hunters)))
     for s in chess.scan_forward((board.rooks | board.queens) & board.occupied_co[by]):
         rank = forward_rank(s, by)
         if rank == 6:

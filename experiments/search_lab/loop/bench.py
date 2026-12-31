@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import os
 import random
 import time
 from dataclasses import dataclass
@@ -59,10 +60,16 @@ class RememberingEngine(Engine):
         return [EngineLine(**x) for x in self._known[key]["lines"]]
 
     def save(self) -> None:
-        if self._new:
-            CACHE.mkdir(parents=True, exist_ok=True)
-            self._file.write_text(json.dumps(self._known), encoding="utf-8")
-            self._new = 0
+        """여럿이 함께 돌 때 서로의 답을 지우지 않도록, 파일에 있던 답과 합쳐 한 번에 바꿔 놓는다."""
+        if not self._new:
+            return
+        CACHE.mkdir(parents=True, exist_ok=True)
+        if self._file.exists():
+            self._known = json.loads(self._file.read_text(encoding="utf-8")) | self._known
+        draft = self._file.with_suffix(f".{os.getpid()}.tmp")
+        draft.write_text(json.dumps(self._known), encoding="utf-8")
+        draft.replace(self._file)
+        self._new = 0
 
 
 @dataclass(frozen=True)

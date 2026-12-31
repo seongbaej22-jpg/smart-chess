@@ -12,7 +12,7 @@ import chess
 
 from experiments.search_lab.harness.schema import AnalysisResult, Resources
 from experiments.search_lab.resources import symbolic_physics as phys
-from experiments.search_lab.strategies.common import Claim, Scene, Walk, build, follow
+from experiments.search_lab.strategies.common import Claim, Scene, Step, Walk, build, follow
 from experiments.search_lab.strategies.translate import Candidate, anchor_of, candidates
 
 
@@ -50,22 +50,29 @@ def mate_claim(scene: Scene, walk: Walk) -> Claim | None:
 
 
 def material_claim(scene: Scene, walk: Walk) -> Claim | None:
-    """번 기물이 지금 선 칸과, 그것을 잡는 기물. 승격이면 폰과 승격 칸이다."""
-    taken: dict[chess.Square, None] = {}
-    takers: dict[chess.Square, None] = {}
-    first = 0
-    for step in walk.steps[: walk.settled]:
+    """번 기물이 지금 선 칸과, 그것을 잡는 기물. 승격이면 폰과 승격 칸이다. 맞바꾼 기물은 까닭에서 뺀다."""
+    wins: list[tuple[int, chess.Square, Step]] = []
+    for i, step in enumerate(walk.steps[: walk.settled]):
         if step.mover != scene.leader:
             continue
-        spot = step.move.to_square if step.promotes else step.victim if step.captured >= 2 else None
-        if spot is None:
-            continue
-        taken[spot] = takers[step.origin] = None
-        first = first or step.ply
-    if not taken:
+        reply = walk.steps[i + 1] if i + 1 < len(walk.steps) else None
+        lost = reply.captured if reply and reply.move.to_square == step.move.to_square else 0
+        if step.promotes:
+            wins.append((8 - lost, step.move.to_square, step))
+        elif step.victim is not None and step.captured:
+            wins.append((step.captured - lost, step.victim, step))
+    clean = [w for w in wins if w[0] >= 2]
+    if not clean:  # 폰을 하나씩 모은 이득은 어느 기물 하나의 탓으로 돌릴 수 없다
         return None
-    line = tuple(s.move.uci() for s in walk.steps[: first - 1])
-    return Claim("material", tuple(taken), tuple(takers), ("material_or_promotion",), ply=len(line), line=line)
+    line = tuple(s.move.uci() for s in walk.steps[: clean[0][2].ply - 1])
+    return Claim(
+        "material",
+        tuple(dict.fromkeys(spot for _, spot, _ in clean)),
+        tuple(dict.fromkeys(step.origin for _, _, step in clean)),
+        ("material_or_promotion",),
+        ply=len(line),
+        line=line,
+    )
 
 
 def _holds_when_declined(scene: Scene, walk: Walk) -> bool:

@@ -1,0 +1,1336 @@
+{
+ "root": "R6",
+ "trials": 200,
+ "seed": 0,
+ "profiles": {
+  "budget_rpi5": {
+   "params": {
+    "depth": 12,
+    "probe_depth": 10,
+    "min_eval": 110,
+    "max_quiet_ply": 3,
+    "max_forced_ply": 6,
+    "max_check_ply": 13,
+    "quiet_run": 1,
+    "top_k": 7,
+    "min_delta": 55,
+    "min_anchor": 0.25,
+    "persist_weight": 1.0,
+    "static_cf_weight": 0.2,
+    "confirm_k": 0,
+    "agree_step": 2,
+    "max_votes": 4
+   },
+   "score_three_depths": 257.3,
+   "score_expected": 223.9,
+   "score_cross_validated": 254.3,
+   "cross_validated_sd": 13.1,
+   "best_trial": 257.3,
+   "allowed_trials": 132,
+   "run": {
+    "root": "R6",
+    "strategy": "experiments.search_lab.strategies.r6_evolved:R6Evolved",
+    "params": {
+     "depth": 12,
+     "probe_depth": 10,
+     "min_eval": 110,
+     "max_quiet_ply": 3,
+     "max_forced_ply": 6,
+     "max_check_ply": 13,
+     "quiet_run": 1,
+     "top_k": 7,
+     "min_delta": 55,
+     "min_anchor": 0.25,
+     "persist_weight": 1.0,
+     "static_cf_weight": 0.2,
+     "confirm_k": 0,
+     "agree_step": 2,
+     "max_votes": 4
+    },
+    "metrics": {
+     "total_score": 264.0,
+     "normalized_score": 0.8627,
+     "false_positive_rate": 0.0,
+     "hallucination_count": 0,
+     "tactical_acc": 0.8824,
+     "quiet_positional_acc": 0.7647,
+     "complex_pressure_acc": 0.9412,
+     "trap_abstention_acc": 1.0,
+     "mean_explained_ply": 1.02,
+     "p95_python_ms": 5.27,
+     "avg_sf_calls": 1.897,
+     "avg_lut_calls": 4.618,
+     "passes_rpi5": true,
+     "passes_pc": true,
+     "unverified_count": 0,
+     "error_count": 0,
+     "outcomes": {
+      "correct": 44,
+      "trap_abstained": 17,
+      "safe_abstain": 7,
+      "hallucination": 0,
+      "trap_explained": 0,
+      "incomplete": 0,
+      "wrong_answer": 0,
+      "error": 0
+     }
+    },
+    "points_by_category": {
+     "tactical_forcing": 73.0,
+     "quiet_positional": 61.0,
+     "complex_pressure": 79.0,
+     "deep_trap_abstain": 51.0
+    },
+    "total_score_95": [
+     234.0,
+     288.0
+    ],
+    "avg_engine_wait_ms": 177.6,
+    "cases": [
+     {
+      "id": "A01",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 3
+     },
+     {
+      "id": "A02",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 4
+     },
+     {
+      "id": "A03",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 2
+     },
+     {
+      "id": "A04",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 7
+     },
+     {
+      "id": "A05",
+      "category": "tactical_forcing",
+      "outcome": "safe_abstain",
+      "points": -1.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "A06",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "A07",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 4
+     },
+     {
+      "id": "A08",
+      "category": "tactical_forcing",
+      "outcome": "safe_abstain",
+      "points": -1.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "A09",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 2
+     },
+     {
+      "id": "A10",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "A11",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "A12",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 2
+     },
+     {
+      "id": "A13",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 9
+     },
+     {
+      "id": "A14",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 3
+     },
+     {
+      "id": "A15",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 2
+     },
+     {
+      "id": "A16",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 3
+     },
+     {
+      "id": "A17",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 4
+     },
+     {
+      "id": "B01",
+      "category": "quiet_positional",
+      "outcome": "safe_abstain",
+      "points": -1.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "B02",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B03",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B04",
+      "category": "quiet_positional",
+      "outcome": "safe_abstain",
+      "points": -1.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "B05",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B06",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B07",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B08",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B09",
+      "category": "quiet_positional",
+      "outcome": "safe_abstain",
+      "points": -1.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "B10",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B11",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B12",
+      "category": "quiet_positional",
+      "outcome": "safe_abstain",
+      "points": -1.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "B13",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B14",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B15",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B16",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B17",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C01",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C02",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C03",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C04",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C05",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C06",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C07",
+      "category": "complex_pressure",
+      "outcome": "safe_abstain",
+      "points": -1.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "C08",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C09",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C10",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C11",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C12",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C13",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C14",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C15",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C16",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C17",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "D01",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D02",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D03",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D04",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D05",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D06",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D07",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D08",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D09",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D10",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D11",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D12",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D13",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D14",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D15",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D16",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D17",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     }
+    ]
+   }
+  },
+  "budget_pc": {
+   "params": {
+    "depth": 12,
+    "probe_depth": 10,
+    "min_eval": 110,
+    "max_quiet_ply": 3,
+    "max_forced_ply": 6,
+    "max_check_ply": 14,
+    "quiet_run": 1,
+    "top_k": 7,
+    "min_delta": 50,
+    "min_anchor": 0.25,
+    "persist_weight": 1.0,
+    "static_cf_weight": 0.2,
+    "confirm_k": 0,
+    "agree_step": 2,
+    "max_votes": 4
+   },
+   "score_three_depths": 257.3,
+   "score_expected": 257.9,
+   "score_cross_validated": 241.1,
+   "cross_validated_sd": 9.9,
+   "best_trial": 259.3,
+   "allowed_trials": 200,
+   "run": {
+    "root": "R6",
+    "strategy": "experiments.search_lab.strategies.r6_evolved:R6Evolved",
+    "params": {
+     "depth": 12,
+     "probe_depth": 10,
+     "min_eval": 110,
+     "max_quiet_ply": 3,
+     "max_forced_ply": 6,
+     "max_check_ply": 14,
+     "quiet_run": 1,
+     "top_k": 7,
+     "min_delta": 50,
+     "min_anchor": 0.25,
+     "persist_weight": 1.0,
+     "static_cf_weight": 0.2,
+     "confirm_k": 0,
+     "agree_step": 2,
+     "max_votes": 4
+    },
+    "metrics": {
+     "total_score": 264.0,
+     "normalized_score": 0.8627,
+     "false_positive_rate": 0.0,
+     "hallucination_count": 0,
+     "tactical_acc": 0.8824,
+     "quiet_positional_acc": 0.7647,
+     "complex_pressure_acc": 0.9412,
+     "trap_abstention_acc": 1.0,
+     "mean_explained_ply": 1.02,
+     "p95_python_ms": 5.793,
+     "avg_sf_calls": 1.897,
+     "avg_lut_calls": 4.618,
+     "passes_rpi5": true,
+     "passes_pc": true,
+     "unverified_count": 0,
+     "error_count": 0,
+     "outcomes": {
+      "correct": 44,
+      "trap_abstained": 17,
+      "safe_abstain": 7,
+      "hallucination": 0,
+      "trap_explained": 0,
+      "incomplete": 0,
+      "wrong_answer": 0,
+      "error": 0
+     }
+    },
+    "points_by_category": {
+     "tactical_forcing": 73.0,
+     "quiet_positional": 61.0,
+     "complex_pressure": 79.0,
+     "deep_trap_abstain": 51.0
+    },
+    "total_score_95": [
+     234.0,
+     288.0
+    ],
+    "avg_engine_wait_ms": 177.6,
+    "cases": [
+     {
+      "id": "A01",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 3
+     },
+     {
+      "id": "A02",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 4
+     },
+     {
+      "id": "A03",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 2
+     },
+     {
+      "id": "A04",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 7
+     },
+     {
+      "id": "A05",
+      "category": "tactical_forcing",
+      "outcome": "safe_abstain",
+      "points": -1.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "A06",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "A07",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 4
+     },
+     {
+      "id": "A08",
+      "category": "tactical_forcing",
+      "outcome": "safe_abstain",
+      "points": -1.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "A09",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 2
+     },
+     {
+      "id": "A10",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "A11",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "A12",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 2
+     },
+     {
+      "id": "A13",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 9
+     },
+     {
+      "id": "A14",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 3
+     },
+     {
+      "id": "A15",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 2
+     },
+     {
+      "id": "A16",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 3
+     },
+     {
+      "id": "A17",
+      "category": "tactical_forcing",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 4
+     },
+     {
+      "id": "B01",
+      "category": "quiet_positional",
+      "outcome": "safe_abstain",
+      "points": -1.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "B02",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B03",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B04",
+      "category": "quiet_positional",
+      "outcome": "safe_abstain",
+      "points": -1.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "B05",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B06",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B07",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B08",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B09",
+      "category": "quiet_positional",
+      "outcome": "safe_abstain",
+      "points": -1.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "B10",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B11",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B12",
+      "category": "quiet_positional",
+      "outcome": "safe_abstain",
+      "points": -1.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "B13",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B14",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B15",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B16",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "B17",
+      "category": "quiet_positional",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C01",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C02",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C03",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C04",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C05",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C06",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C07",
+      "category": "complex_pressure",
+      "outcome": "safe_abstain",
+      "points": -1.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "C08",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C09",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C10",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C11",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C12",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C13",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C14",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C15",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C16",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "C17",
+      "category": "complex_pressure",
+      "outcome": "correct",
+      "points": 5.0,
+      "detail": "",
+      "explained_ply": 0
+     },
+     {
+      "id": "D01",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D02",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D03",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D04",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D05",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D06",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D07",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D08",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D09",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D10",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D11",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D12",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D13",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D14",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D15",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D16",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     },
+     {
+      "id": "D17",
+      "category": "deep_trap_abstain",
+      "outcome": "trap_abstained",
+      "points": 3.0,
+      "detail": "",
+      "explained_ply": null
+     }
+    ]
+   }
+  }
+ },
+ "default": {
+  "params": {
+   "depth": 12,
+   "probe_depth": 8,
+   "min_eval": 70.0,
+   "max_quiet_ply": 4,
+   "max_forced_ply": 8,
+   "max_check_ply": 12,
+   "quiet_run": 1,
+   "top_k": 3,
+   "min_delta": 40.0,
+   "min_anchor": 0.5,
+   "persist_weight": 1.0,
+   "static_cf_weight": 0.5,
+   "confirm_k": 0,
+   "agree_step": 0,
+   "max_votes": 2
+  },
+  "score_three_depths": 157.3
+ },
+ "pareto": [
+  {
+   "score": 175.3,
+   "avg_sf_calls": 1.01,
+   "p95_python_ms": 2.8
+  },
+  {
+   "score": 188.0,
+   "avg_sf_calls": 1.03,
+   "p95_python_ms": 3.4
+  },
+  {
+   "score": 200.7,
+   "avg_sf_calls": 1.38,
+   "p95_python_ms": 2.7
+  },
+  {
+   "score": 216.7,
+   "avg_sf_calls": 1.74,
+   "p95_python_ms": 1.8
+  },
+  {
+   "score": 226.7,
+   "avg_sf_calls": 1.76,
+   "p95_python_ms": 2.0
+  },
+  {
+   "score": 248.0,
+   "avg_sf_calls": 1.81,
+   "p95_python_ms": 5.2
+  },
+  {
+   "score": 251.3,
+   "avg_sf_calls": 1.88,
+   "p95_python_ms": 6.5
+  },
+  {
+   "score": 257.3,
+   "avg_sf_calls": 1.9,
+   "p95_python_ms": 5.2
+  },
+  {
+   "score": 259.3,
+   "avg_sf_calls": 1.99,
+   "p95_python_ms": 6.2
+  }
+ ]
+}
