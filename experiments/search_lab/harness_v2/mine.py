@@ -26,7 +26,8 @@ from experiments.search_lab.harness.geometry import points
 from experiments.search_lab.harness.resources import Engine
 from experiments.search_lab.harness.schema import Contract, EngineLine
 
-GLANCE, PROBE, STEADY = 8, 13, 18  # 대국을 두는 깊이, 거르는 깊이, 함정이 정말 기울었는지 보는 깊이
+GLANCE, PROBE, MIDWAY = 8, 13, 17  # 대국을 두는 깊이와, 깊이 22로 재기 전에 거르는 두 깊이
+STEADY = 18  # 함정이 정말 기울었는지 보는 깊이
 NAIVE = 3  # 전술을 놓치는 대국을 만들 때 수를 고르는 깊이
 FIRST_PLY = 14
 MIDDLEGAME_OFFICERS = 9
@@ -67,7 +68,8 @@ def _play(engine: Engine, kind: Category, end: float) -> Found | None:
         if kind is Category.TACTICAL:
             # 얕게만 보고 두면, 몇 수 뒤에 벌을 받는 실수가 저절로 나온다
             lines = engine.lines(board.fen(), depth=NAIVE, multipv=4)
-        slack = RANDOM.choice((10, 30, 60, 90, 130) if even else (20, 60, 120, 250))
+        careful = kind in (Category.TRAP, Category.QUIET)  # 기물은 같고 자리만 나빠지는 대국
+        slack = RANDOM.choice((10, 30, 60, 90, 130) if careful else (20, 60, 120, 250))
         near = [x for x in lines if abs(x.cp - lines[0].cp) <= slack]
         board.push_uci(RANDOM.choice(near).pv[0])
     return None
@@ -91,7 +93,7 @@ def _check(engine: Engine, kind: Category, board: chess.Board, lines: Sequence[E
     if kind is Category.TRAP:
         if not _hidden_edge(engine, board):
             return None
-    elif rules.gate(kind, fen, rules.measure(engine, fen, depth=PROBE)):
+    elif any(rules.gate(kind, fen, rules.measure(engine, fen, depth=d)) for d in (PROBE, MIDWAY)):
         return None
     record = rules.measure(engine, fen)
     return None if rules.gate(kind, fen, record) else record

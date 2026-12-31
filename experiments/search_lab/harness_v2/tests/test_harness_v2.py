@@ -246,17 +246,41 @@ def test_a_made_case_passes_the_first_validator(dev: tuple[Case, ...]) -> None:
 def test_choosing_drops_shared_games_and_lookalikes(dev: tuple[Case, ...]) -> None:
     quiet = [c for c in dev if c.category is Category.QUIET][:4]
     one_game = [found_from(c, "같은 대국") for c in quiet[:3]]
-    chosen = build.choose([*one_game, found_from(quiet[3], "다른 대국")], [], 4)[Category.QUIET]
+    need = dict.fromkeys(Category, 4)
+    chosen = build.choose([*one_game, found_from(quiet[3], "다른 대국")], [], need)[Category.QUIET]
     assert Counter(f.game for f in chosen) == {"같은 대국": 1, "다른 대국": 1}
-    assert build.choose([found_from(quiet[0], "새 대국")], quiet, 9)[Category.QUIET] == []
+    assert build.choose([found_from(quiet[0], "새 대국")], quiet, need)[Category.QUIET] == []
 
 
 def test_carried_cases_count_towards_dev(dev: tuple[Case, ...]) -> None:
     quiet = [c for c in dev if c.category is Category.QUIET]
-    chosen = build.choose([found_from(c, c.id) for c in quiet[2:]], quiet[:2], 5)
-    assert len(chosen[Category.QUIET]) == 3
-    banks = build.deal({Category.QUIET: chosen[Category.QUIET]}, quiet[:2], (3, 1, 1), "t")
+    banks = build.deal({Category.QUIET: [found_from(c, c.id) for c in quiet[2:5]]}, quiet[:2], (3, 1, 1), "t")
     assert [len(banks[s]) for s in build.SPLITS] == [3, 1, 1]
+
+
+def test_extending_adds_to_dev_and_leaves_the_seals_alone(
+    small: dict[Split, list[Case]], dev: tuple[Case, ...], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    keys, pool = tmp_path / "keys", tmp_path / "pool"
+    keys.mkdir()
+    pool.mkdir()
+    for split in SEALED:
+        (keys / f"{split}.key").write_text(KEYS[split], encoding="utf-8")
+    fresh = [c for c in dev if c.category is Category.QUIET][5:7]
+    known = small["validation"][1]  # 봉인된 문항과 같은 국면은 dev에 들어가면 안 된다
+    found = [found_from(c, f"g{i}") for i, c in enumerate([*fresh, known])]
+    (pool / "a.jsonl").write_text("".join(f.model_dump_json() + "\n" for f in found), encoding="utf-8")
+    good = [build.Checked(fen=f.fen, category=f.category, engine="t", problems=[]) for f in found]
+    (pool / "checked.txt").write_text("".join(c.model_dump_json() + "\n" for c in good), encoding="utf-8")
+    before = {split: dataset.path_of(split).read_bytes() for split in SEALED}
+    command = ["extend", "--pool", str(pool), "--keys", str(keys), "--prefix", "x", "--add", "0", "9", "0", "0"]
+    assert build.main(command) == 0
+    after = build.unlocked("dev", keys)
+    assert [c.id for c in after] == [c.id for c in small["dev"]] + ["x-B01", "x-B02"]
+    assert {c.fen for c in after[-2:]} == {c.fen for c in fresh}
+    assert {split: dataset.path_of(split).read_bytes() for split in SEALED} == before
+    with pytest.raises(ValueError, match="manifest"):
+        dataset.load("dev")
 
 
 def test_dealing_splits_without_overlap(dev: tuple[Case, ...]) -> None:
