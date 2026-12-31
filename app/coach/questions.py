@@ -29,6 +29,8 @@ _DEMOS = (
     CoachTool.CONTINUE_LINE,
     CoachTool.EXPLAIN_MISTAKE,
 )
+# 수 하나를 막 말한 뒤에 쓰는 도구. 이때의 '왜?'는 그 수를 묻는 말이다
+_ABOUT_ONE_MOVE = (*_DEMOS, CoachTool.EXPLAIN_MOVE)
 _FILE_CONCEPTS = (
     ConceptId.OPEN_FILE,
     ConceptId.BLOCKED_OPEN_FILE,
@@ -97,6 +99,23 @@ _ABOUT_MOVE = re.compile(
     r"(?:이|그|저|방금|둔|무슨|어떤)\s?수(?![비순])|두면|둬도|가면|잡으면|옮기면|"
     r"(?:둘|갈|잡을|할)\s?수\s?(?:있|없)|안\s?돼|안\s?되"
 )
+# 방금 말한 수가 왜 좋은지, 다른 수보다 나은 점이 무엇인지 묻는 말. 수의 좌표는 말하지 않는다
+_THAT_MOVE = r"(?:그|이|저|방금|둔|추천한|추천하신|추천해\s?준|보여\s?준|알려\s?준)\s?수(?![비순])"
+_WHY_MOVE = re.compile(
+    rf"{_THAT_MOVE}.*(?:왜|이유|까닭|(?:뭐|뭘|어디)가?\s?(?:그렇게\s?|더\s?)?(?:좋|나아|나은|낫))|"
+    rf"(?:왜|이유|까닭).*{_THAT_MOVE}|"
+    r"다른\s?수(?:들)?(?:보다|랑|와|하고).*(?:왜|뭐|뭘|어디|낫|나은|나아|다르|다른|달라|차이)|"
+    r"다른\s?수(?:들)?(?:는|은|도|로|를|론)?\s?.*(?:왜|안\s?돼|안\s?되|차이)"
+)
+# 방금 수를 말한 뒤에만 그 수를 묻는 말로 본다
+_WHY_THAT = re.compile(
+    r"왜.*(?:최선|최고|추천|(?:제일|가장|더)\s?(?:좋|나은|낫|나아))|(?:최선|추천).*(?:왜|이유|까닭)|"
+    r"왜\s?(?:그렇게|이렇게|거기|저기|여기|그리|이리|거길|여길)\S*\s?.*(?:두|둬|둔|둘|가|놓|옮)|"
+    r"(?:뭐|뭘|어디)가?\s?(?:더\s?)?(?:나은|낫|나아|다르|다른|달라)|"
+    r"^(?:그럼|근데|그런데|아니)?\s?(?:그|이)(?:게|건|거)\s?왜\s?(?:더\s?)?(?:좋|나은|낫|나아)"
+)
+_DOUBT = re.compile(r"안\s?돼|안\s?되|안\s?좋|별로|나빠|나쁜|나쁘")
+_WHY_BAD = re.compile(r"나빠|나쁜|나쁘|안\s?좋|별로|실수|잘못|블런더|문제")
 _POINTING = re.compile(rf"^{_LEAD}(?:그|이)(?:게|거|건|것|점)|^(?:그|이)(?:게|거|건|것|점)")
 _BOARD_WORD = re.compile(r"형세|국면|상황|(?<![가-힣])(?:백|흑)(?![가-힣]*수)")
 _MINE = re.compile(r"(?<![가-힣])(?:내|제|나의|저의|우리)\s")
@@ -147,6 +166,33 @@ def read_question(request: RouterInput) -> LayerQuestion | None:
     return replace(asked, file=file) if asked is not None else None
 
 
+def asks_why(text: str) -> bool:
+    """'왜 비숍을 e7로 둬야 해?'처럼 까닭을 묻는 말."""
+    return _WHY.search(text) is not None or "까닭" in text
+
+
+def doubts_move(text: str) -> bool:
+    """'왜 d4는 안 돼?'처럼 그 수가 나쁘다고 짐작하며 묻는 말."""
+    return asks_why(text) and _DOUBT.search(text) is not None
+
+
+def asks_about_shown_move(request: RouterInput) -> bool:
+    """방금 말한(또는 둔) 수가 왜 좋은지 묻는 말인가. 왜 나쁜지는 EXPLAIN_MISTAKE가 답한다."""
+    text = request.utterance_text.strip()
+    if request.recent_hand_move is not None and request.last_tool is None:
+        return False  # 방금 손으로 옮긴 수를 묻는 말이다
+    just_told = request.context_layer is None and request.last_tool in _ABOUT_ONE_MOVE
+    if just_told and _BARE.match(text):
+        return request.last_tool is not CoachTool.EXPLAIN_MOVE or request.move_concept is None
+    if request.mode is SessionMode.PLAY and not (just_told or speech.is_direct_question(text)):
+        return False
+    if _WHY_BAD.search(text) or find_concept(text) is not None:
+        return False
+    if _WHY_MOVE.search(text):
+        return True
+    return just_told and _WHY_THAT.search(text) is not None and not _STANDING.search(text)
+
+
 def fears_trouble(text: str) -> bool | None:
     """반문하는 사람이 위험하다고 짐작하면 True, 괜찮다고 짐작하면 False, 알 수 없으면 None."""
     if _SEEMS_SAFE.search(text) and not _NOT_SAFE.search(text):
@@ -179,6 +225,11 @@ def _bare(request: RouterInput) -> LayerQuestion | None:
             "되물어서 다음 레이어로",
             concept=request.context_concept,
             more=request.context_layer is Layer.CONSEQUENCE,  # 더 내려갈 곳이 없으면 수순을 잇는다
+        )
+    if request.last_tool is CoachTool.EXPLAIN_MOVE and request.move_concept is not None:
+        # 까닭까지 들었는데 또 물었다. 그 까닭이 왜 중요한지, 한 단계 아래의 부가 설명이다
+        return LayerQuestion(
+            Layer.VALUE, "수의 까닭이 왜 중요한지 되물음", concept=request.move_concept
         )
     if request.mode is SessionMode.PLAY or request.recent_hand_move is not None:
         return None

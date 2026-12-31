@@ -20,7 +20,7 @@ from app.coach.llm_client import (
     LlmError,
     bind_hand,
 )
-from app.coach.questions import read_question
+from app.coach.questions import asks_about_shown_move, read_question
 from app.coach.schemas import (
     CoachTool,
     DecisionSource,
@@ -52,6 +52,7 @@ _SYSTEM_PROMPT = """\
 - BARE_MOVE: 좌표만 말함
 - EXPLAIN_POSITION: 지금 누가 유리한지, 형세 전체에 대한 질문
 - EXPLAIN_MISTAKE: 방금 둔 수가 왜 나쁜지 질문
+- EXPLAIN_MOVE: 방금 보여 준 수가 왜 좋은지, 다른 수보다 나은 점이 무엇인지 질문
 - WHAT_IF_MOVE: 어떤 수를 두면 어떻게 되는지 가정하는 질문
 - SUGGEST_BEST: 좋은 수나 힌트 요청
 - CONTINUE_LINE: 보여 주던 수순의 다음을 요청
@@ -77,6 +78,7 @@ class LlmRoute(Schema):
         "BARE_MOVE",
         "EXPLAIN_POSITION",
         "EXPLAIN_MISTAKE",
+        "EXPLAIN_MOVE",
         "WHAT_IF_MOVE",
         "SUGGEST_BEST",
         "CONTINUE_LINE",
@@ -98,6 +100,7 @@ def filter_self_talk(request: RouterInput) -> RouterDecision | None:
         request.mode is SessionMode.PLAY
         and not speech.is_chess_related(text)
         and read_question(request) is None
+        and not asks_about_shown_move(request)
     ):
         reason = "좌표, 기물, 제어어가 없는 혼잣말"
     else:
