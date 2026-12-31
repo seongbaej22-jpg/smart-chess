@@ -1,0 +1,96 @@
+[
+ {
+  "part": "그대로",
+  "change": {},
+  "score": 264.0,
+  "score_three_depths": 257.3,
+  "wrong": 0,
+  "wrong_three_depths": 1,
+  "avg_sf_calls": 1.897,
+  "p95_python_ms": 1.946
+ },
+ {
+  "part": "깊이 합의 끄기",
+  "change": {
+   "agree_step": 0
+  },
+  "score": 244.0,
+  "score_three_depths": 224.7,
+  "wrong": 1,
+  "wrong_three_depths": 6,
+  "avg_sf_calls": 1.029,
+  "p95_python_ms": 4.739
+ },
+ {
+  "part": "합의를 두 깊이까지만",
+  "change": {
+   "max_votes": 2
+  },
+  "score": 246.0,
+  "score_three_depths": 236.0,
+  "wrong": 0,
+  "wrong_three_depths": 0,
+  "avg_sf_calls": 1.765,
+  "p95_python_ms": 1.604
+ },
+ {
+  "part": "지속성 끄기",
+  "change": {
+   "persist_weight": 0.0
+  },
+  "score": 216.0,
+  "score_three_depths": 209.3,
+  "wrong": 3,
+  "wrong_three_depths": 10,
+  "avg_sf_calls": 1.853,
+  "p95_python_ms": 2.324
+ },
+ {
+  "part": "신경망 표 반사실 더하기",
+  "change": {
+   "static_cf_weight": 0.2
+  },
+  "score": 264.0,
+  "score_three_depths": 257.3,
+  "wrong": 0,
+  "wrong_three_depths": 1,
+  "avg_sf_calls": 1.897,
+  "p95_python_ms": 9.554
+ },
+ {
+  "part": "맞물림 하한 끄기",
+  "change": {
+   "min_anchor": 0.0
+  },
+  "score": 256.0,
+  "score_three_depths": 249.3,
+  "wrong": 1,
+  "wrong_three_depths": 4,
+  "avg_sf_calls": 1.868,
+  "p95_python_ms": 3.02
+ },
+ {
+  "part": "형세 하한 끄기",
+  "change": {
+   "min_eval": 0
+  },
+  "score": 240.0,
+  "score_three_depths": 233.3,
+  "wrong": 2,
+  "wrong_three_depths": 7,
+  "avg_sf_calls": 2.397,
+  "p95_python_ms": 3.188
+ },
+ {
+  "part": "Stockfish 섭동 더하기",
+  "change": {
+   "confirm_k": 2
+  },
+  "score": 246.0,
+  "score_three_depths": 239.3,
+  "wrong": 0,
+  "wrong_three_depths": 1,
+  "avg_sf_calls": 2.529,
+  "p95_python_ms": 4.849
+ }
+]
