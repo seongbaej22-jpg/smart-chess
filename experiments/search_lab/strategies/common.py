@@ -46,6 +46,7 @@ class Knobs:
     max_calm_eval: float = 450.0  # 이보다 크게 기운 판에서는 움직이지 않는 약점을 원인으로 대지 않는다
     min_delta: float = 40.0  # 원인으로 인정할 가장 작은 점수 변화
     min_anchor: float = 0.5  # 근거와 수순이 맞물리는 정도의 하한(0~1)
+    min_trust: float = 0.6  # 그 종류의 원인이 맞을 비율이 이보다 낮으면 말하지 않는다
     min_payoff: int = 2  # 수순 끝에서 벌어야 하는 기물 점수
     persist_weight: float = 1.0  # 상대가 가장 잘 받은 뒤에도 남는 원인을 얼마나 앞세우는가(0~1)
     static_cf_weight: float = 0.5  # 범인을 물려도 정적 점수가 그대로인 원인을 얼마나 깎는가(0~1)

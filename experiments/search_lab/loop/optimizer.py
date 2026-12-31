@@ -65,7 +65,7 @@ SPACE: dict[str, dict[str, tuple[float, float, float]]] = {
     },
     "R7": {
         **_WALK,
-        "min_anchor": (0.2, 0.7, 0.05),
+        "min_trust": (0.5, 0.85, 0.05),
         "persist_weight": (0.5, 1.0, 0.1),
         "max_calm_eval": (300, 600, 25),
         "agree_step": (0, 2, 1),
@@ -101,7 +101,7 @@ DESIGN: dict[str, Params] = {
            "agree_step": 1, "max_votes": 3},
     # R6에서 찾은 값을 그대로 물려받는다
     "R7": {"probe_depth": 10, "min_eval": 110, "max_quiet_ply": 3, "max_forced_ply": 6, "max_check_ply": 14,
-           "min_anchor": 0.25, "agree_step": 2, "max_votes": 4},
+           "min_trust": 0.6, "agree_step": 2, "max_votes": 4},
 }
 
 
