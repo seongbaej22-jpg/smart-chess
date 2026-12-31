@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, fields, replace
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import chess
 
@@ -21,8 +21,10 @@ from experiments.search_lab.harness.schema import (
 )
 from experiments.search_lab.resources import classical_hce, symbolic_physics as phys
 from experiments.search_lab.resources.budget import ResourceBudgetTracker
-from experiments.search_lab.resources.nnue_lut import NnueLut
 from experiments.search_lab.resources.sf_nnue import SfNnue
+
+if TYPE_CHECKING:
+    from experiments.search_lab.resources.nnue_lut import NnueLut
 
 MATE_CP = 9_000
 
@@ -97,6 +99,8 @@ class Scene:
     @property
     def lut(self) -> NnueLut:
         if self._lut is None:
+            from experiments.search_lab.resources.nnue_lut import NnueLut  # 표를 쓰는 전략만 numpy가 필요하다
+
             self._lut = NnueLut()
         return self._lut
 

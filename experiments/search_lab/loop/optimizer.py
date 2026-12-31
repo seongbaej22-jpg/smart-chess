@@ -3,9 +3,10 @@
 python -m experiments.search_lab.loop.optimizer --root R6 --trials 200 --out reports/tuned_R6.json
 
 68문항에서 총점만 좇으면 그 문항에 맞춘 값이 나온다. 가장 높은 값을 그대로 고르는 방식을 교차검증하자
-점수가 절반 가까이 떨어졌다. 그래서 세 가지를 한다.
+점수가 절반 가까이 떨어졌다. 그래서 네 가지를 한다.
 - 목표값은 깊이를 하나씩 얕고 깊게 바꾼 세 번의 평균이다. 엔진이 다른 수순을 내놓아도 버티는 값을 찾는다.
 - 가장 높은 점수가 아니라, 수치마다의 영향을 더한 기대 점수가 가장 높은 시도를 고른다(능형 회귀).
+- 고른 값에서 꺼도 점수가 떨어지지 않는 부품은 끈다.
 - 문항을 넷으로 나눠 셋으로 고르고 나머지로 잰 점수를, 나누는 방법을 바꿔 가며 20번 평균해 함께 남긴다.
   무작위로 뽑은 앞쪽 시도만 쓰므로, 전체 점수를 보고 좁혀 간 뒤쪽 시도가 섞이지 않는다.
 """
@@ -75,12 +76,17 @@ class Profile:
     sf_calls: float
 
     def allows(self, metrics: Metrics) -> bool:
-        return metrics.p95_python_ms <= self.python_ms and metrics.avg_sf_calls <= self.sf_calls
+        """호출 수로만 거른다. python 시간은 잴 때마다 달라져, 거르는 데 쓰면 같은 탐색이 다른 답을 낸다."""
+        return metrics.avg_sf_calls <= self.sf_calls
+
+    def in_time(self, metrics: Metrics) -> bool:
+        return metrics.p95_python_ms <= self.python_ms
 
 
 # 문항이 바뀌어도 예산을 넘지 않도록 rpi5의 호출 수는 2.0보다 조금 낮게 잡는다
 PROFILES = (Profile("budget_rpi5", 25.0 / PI_SLOWDOWN, 1.9), Profile("budget_pc", 100.0, 5.0))
 RIDGE = 30.0  # 수치 하나의 영향을 0 쪽으로 당기는 세기
+OPTIONAL = ("static_cf_weight", "confirm_k")  # 켜면 비용이 더 드는 부품
 # 첫 시도는 기본값에 사용자가 정한 1.2폰 경계를 넣은 것이고, R6는 2단계 진단에서 정한 값을 더한다
 DESIGN: dict[str, Params] = {
     "R6": {"min_anchor": 0.35, "static_cf_weight": 0.3, "top_k": 8, "max_forced_ply": 6,
@@ -165,6 +171,17 @@ def expected(root: str, found: Sequence[Trial], totals: FloatArray) -> FloatArra
     return result
 
 
+def trim(bench: Bench, chosen: Trial) -> Trial:
+    """없어도 점수가 떨어지지 않는 부품은 끈다. 점수가 같으면 덜 계산하는 쪽이 낫다."""
+    for name in OPTIONAL:
+        if chosen.params.get(name):
+            params = {**chosen.params, name: 0}
+            middle, points = bench.measure(params)
+            if sum(points) >= sum(chosen.points):
+                chosen = Trial(params, points, middle, chosen.random)
+    return chosen
+
+
 def cross_validate(root: str, found: Sequence[Trial], splits: int = 20) -> tuple[float, float]:
     """문항을 나누는 방법을 바꿔 가며, 고를 때 보지 않은 문항으로 잰 총점의 평균과 표준편차."""
     blind = [t for t in found if t.random]
@@ -190,28 +207,33 @@ def tune(root: str, trials: int, seed: int = 0) -> dict[str, Any]:
         bench = Bench(root, engine)
         start, start_points = bench.measure(_start(root))
         report["default"] = {"params": start.params, "score_three_depths": round(sum(start_points), 1)}
-        front: list[tuple[float, float, float]] = []
+        # 한 예산에서 찾은 값이 다른 예산에도 맞으면 함께 겨룬다
+        pool: dict[str, Trial] = {}
         for profile in PROFILES:
-            found = search(bench, profile, trials, seed)
+            for one in search(bench, profile, trials, seed):
+                pool.setdefault(json.dumps(one.params, sort_keys=True), one)
             engine.save()
-            totals = np.array([sum(t.points) for t in found])
-            level = expected(root, found, totals)
-            chosen = found[int(np.argmax(level))]
+        allowed = {p.name: [t for t in pool.values() if p.allows(t.middle.metrics)] for p in PROFILES}
+        levels = {name: expected(root, f, np.array([sum(t.points) for t in f])) for name, f in allowed.items()}
+        finalists = [trim(bench, allowed[name][int(np.argmax(level))]) for name, level in levels.items()]
+        for profile in PROFILES:
+            found = allowed[profile.name]
+            chosen = max((t for t in finalists if profile.allows(t.middle.metrics)), key=lambda t: sum(t.points))
             blind, spread = cross_validate(root, found)
             report["profiles"][profile.name] = {
                 "params": chosen.params,
                 "score_three_depths": round(sum(chosen.points), 1),
-                "score_expected": round(float(np.max(level)), 1),
                 "score_cross_validated": round(blind, 1),
                 "cross_validated_sd": round(spread, 1),
-                "best_trial": round(float(np.max(totals)), 1),
+                "best_trial": round(max(sum(t.points) for t in found), 1),
                 "allowed_trials": len(found),
+                "random_trials": sum(t.random for t in found),
+                "python_in_time": profile.in_time(chosen.middle.metrics),
                 "run": chosen.middle.dump(),
             }
-            front += [
-                (sum(t.points), t.middle.metrics.avg_sf_calls, t.middle.metrics.p95_python_ms) for t in found
-            ]
-        report["pareto"] = _front(front)
+        report["pareto"] = _front(
+            [(sum(t.points), t.middle.metrics.avg_sf_calls, t.middle.metrics.p95_python_ms) for t in pool.values()]
+        )
     return report
 
 
@@ -230,10 +252,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="수치 최적화 (dev 전용)")
     parser.add_argument("--root", required=True, choices=sorted(SPACE))
     parser.add_argument("--trials", type=int, default=200)
+    parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     optuna.logging.set_verbosity(optuna.logging.WARNING)
-    report = tune(args.root, args.trials)
+    report = tune(args.root, args.trials, args.seed)
     out = args.out if args.out.is_absolute() else LAB / args.out
     out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     for name, found in report["profiles"].items():

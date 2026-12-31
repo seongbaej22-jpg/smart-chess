@@ -4,7 +4,8 @@
 2. 조용한 형세에서는 수순이 타깃을 다투지 않는 것이 보통이다. 그래서 수순에 나오는지를 묻는 대신,
    상대가 가장 잘 받은 뒤의 판에도 그 압박이 남는지를 묻는다(지속성).
 3. 범인은 R2처럼 물려 보고 확인하되, Stockfish 대신 신경망 표로 잰다. 한 번에 1ms가 안 되어 후보마다 할 수 있다.
-   예산이 넉넉하면(confirm_k) 고른 후보만 Stockfish로 한 번 더 확인한다.
+   예산이 넉넉하면(confirm_k) 고른 후보만 Stockfish로 한 번 더 확인한다. 둘 다 꺼도(가중치 0) 돌아가며,
+   그때는 신경망 파일도 numpy도 필요 없다.
 4. 깊이가 조금만 달라도 다른 수순이 나오는 국면이 있다. 말할 것이 생겼을 때만 깊이를 바꿔 한 번 더 묻고,
    두 수순이 함께 가리키는 원인만 남긴다(agree_step).
 """
@@ -16,7 +17,6 @@ from typing import Any
 import chess
 
 from experiments.search_lab.harness.schema import AnalysisResult, Resources
-from experiments.search_lab.resources import nnue_lut, symbolic_physics as phys
 from experiments.search_lab.strategies.common import Claim, Scene, Walk, build, follow, shared
 from experiments.search_lab.strategies.r1_forward_trajectory import payoff_claim
 from experiments.search_lab.strategies.r2_local_counterfactual import engine_loss, retreat, suspect_of
@@ -25,9 +25,6 @@ from experiments.search_lab.strategies.translate import Candidate, candidates
 
 class R6Evolved:
     name = "R6_Evolved"
-
-    def __init__(self) -> None:
-        nnue_lut.load()  # 표는 서비스가 켜질 때 한 번만 올린다
 
     def analyze(self, fen: str, resources: Resources, params: dict[str, Any] | None = None) -> AnalysisResult:
         scene = Scene(fen, resources, params)

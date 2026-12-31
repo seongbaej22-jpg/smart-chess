@@ -1,0 +1,94 @@
+{
+ "engine": "Stockfish 16",
+ "machine": "x86_64",
+ "python": "3.13.18",
+ "positions": 100,
+ "network_open_ms": 1.9,
+ "calls": {
+  "nnue_lut: 정적 점수": {
+   "mean_ms": 0.188,
+   "p95_ms": 0.317,
+   "calls": 500
+  },
+  "nnue_lut: 모든 기물의 몫": {
+   "mean_ms": 0.553,
+   "p95_ms": 0.656,
+   "calls": 500
+  },
+  "nnue_lut: 기물-칸 PSQT": {
+   "mean_ms": 0.011,
+   "p95_ms": 0.015,
+   "calls": 500
+  },
+  "nnue_lut: 킹 날개 비대칭": {
+   "mean_ms": 0.001,
+   "p95_ms": 0.002,
+   "calls": 500
+  },
+  "nnue_lut: 폰 쌍": {
+   "mean_ms": 0.418,
+   "p95_ms": 0.598,
+   "calls": 500
+  },
+  "classical_hce: 항목 9개": {
+   "mean_ms": 0.218,
+   "p95_ms": 0.313,
+   "calls": 500
+  },
+  "symbolic: TargetPressure 64칸": {
+   "mean_ms": 0.651,
+   "p95_ms": 0.886,
+   "calls": 500
+  },
+  "symbolic: KingEscapeMap 양쪽": {
+   "mean_ms": 0.022,
+   "p95_ms": 0.031,
+   "calls": 500
+  },
+  "symbolic: DirtySquares": {
+   "mean_ms": 0.014,
+   "p95_ms": 0.02,
+   "calls": 500
+  },
+  "symbolic: 폰 구조 약점 양쪽": {
+   "mean_ms": 0.062,
+   "p95_ms": 0.098,
+   "calls": 500
+  },
+  "stockfish: 깊이 8": {
+   "mean_ms": 12.563,
+   "p95_ms": 19.906,
+   "calls": 100
+  },
+  "stockfish: 깊이 10": {
+   "mean_ms": 21.509,
+   "p95_ms": 44.309,
+   "calls": 100
+  },
+  "stockfish: 깊이 12": {
+   "mean_ms": 42.118,
+   "p95_ms": 109.595,
+   "calls": 100
+  },
+  "stockfish: 깊이 14": {
+   "mean_ms": 96.575,
+   "p95_ms": 216.728,
+   "calls": 100
+  },
+  "stockfish: 깊이 12, MultiPV 2": {
+   "mean_ms": 87.661,
+   "p95_ms": 222.861,
+   "calls": 100
+  },
+  "stockfish: 한 수 쉬기, 깊이 8": {
+   "mean_ms": 12.848,
+   "p95_ms": 19.747,
+   "calls": 100
+  },
+  "stockfish: UCI eval 표": {
+   "mean_ms": 1.202,
+   "p95_ms": 1.467,
+   "calls": 100
+  }
+ }
+}
