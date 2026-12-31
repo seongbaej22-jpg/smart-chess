@@ -1,0 +1,53 @@
+{
+ "strategy": "experiments.search_lab.strategies.r7_evolved:R7Evolved",
+ "strategy_name": "R7_Evolved",
+ "params": {
+  "depth": 13,
+  "probe_depth": 10,
+  "min_eval": 110,
+  "max_quiet_ply": 3,
+  "max_forced_ply": 6,
+  "max_check_ply": 14,
+  "quiet_run": 1,
+  "persist_weight": 1.0,
+  "agree_step": 2,
+  "max_votes": 3,
+  "min_trust": 0.74
+ },
+ "split": "holdout",
+ "cases": 120,
+ "engine": "Stockfish 16",
+ "dataset_sha256": "d8b57c3d0c0110917b6c563fc55a7dbedd5219aea1a43c73f861e3207f12f319",
+ "judge_sha256": "1c3692d12fabee49c9bc25fba166daba0c940299e65de7f5a7f0482a86246a37",
+ "metrics": {
+  "total_score": 306.0,
+  "normalized_score": 0.5667,
+  "false_positive_rate": 0.05,
+  "hallucination_count": 0,
+  "tactical_acc": 0.9,
+  "quiet_positional_acc": 0.5333,
+  "complex_pressure_acc": 0.7333,
+  "trap_abstention_acc": 1.0,
+  "mean_explained_ply": 0.97,
+  "p95_python_ms": 3.688,
+  "avg_sf_calls": 1.758,
+  "avg_lut_calls": 0.0,
+  "passes_rpi5": true,
+  "passes_pc": true,
+  "unverified_count": 0,
+  "error_count": 0,
+  "outcomes": {
+   "correct": 65,
+   "trap_abstained": 30,
+   "safe_abstain": 19,
+   "hallucination": 0,
+   "trap_explained": 0,
+   "incomplete": 0,
+   "wrong_answer": 6,
+   "error": 0
+  },
+  "passed": true
+ },
+ "results": null,
+ "runs_left": 0
+}
