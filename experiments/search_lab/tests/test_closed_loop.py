@@ -129,6 +129,15 @@ def test_more_practice_questions_keep_the_round_going() -> None:
     assert ledger.exams == 2 and len(judge.exams) == 2
 
 
+def test_the_leader_is_only_remeasured_with_its_own_code() -> None:
+    ledger, judge = Ledger(), PaperJudge()
+    turn(ledger, judge, make(1, exam=30), RULES)
+    judge.pages = 60
+    with pytest.raises(RoundChanged):
+        turn(ledger, judge, make(2, exam=40, code="b"), RULES)
+    assert ledger.exams == 1
+
+
 def test_an_unfinished_exam_leaves_no_trace() -> None:
     ledger, judge = Ledger(), PaperJudge()
     judge.ready = False

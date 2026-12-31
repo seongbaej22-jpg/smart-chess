@@ -26,8 +26,10 @@ import tempfile
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from statistics import fmean
 from typing import Any, Protocol
 
+from experiments.search_lab.harness.scorer import BUDGETS
 from experiments.search_lab.loop.bench import LAB, REPORTS, ROOTS, SPLIT, V2, RememberingEngine, run
 from experiments.search_lab.loop.optimizer import SPACE, Bench, tune
 
@@ -142,7 +144,7 @@ def turn(ledger: Ledger, judge: Judge, candidate: Candidate, rules: Rules) -> di
     if ledger.version and ledger.version != judge.version():
         raise RoundChanged("문제나 심판이 바뀌었습니다. --new-round로 새 라운드를 여세요")
     if ledger.best is not None and ledger.drill != judge.drill():
-        ledger.best["practice"] = judge.practice(Candidate(**ledger.best["candidate"])).points
+        remeasure(ledger, judge, candidate.code)
     ledger.version, ledger.drill = judge.version(), judge.drill()
     if done := next((t for t in ledger.turns if t["key"] == candidate.key), None):
         return {**done, "decision": "seen", "why": "이미 채점한 후보"}
@@ -171,6 +173,17 @@ def turn(ledger: Ledger, judge: Judge, candidate: Candidate, rules: Rules) -> di
             ledger.best = {"candidate": asdict(candidate), "practice": practice.points, "exam": asdict(exam)}
     ledger.turns.append(entry)
     return entry
+
+
+def remeasure(ledger: Ledger, judge: Judge, code: str) -> None:
+    """연습 문항이 늘었을 때 1위를 새 문항으로 다시 잰다. 1위가 채점받던 때의 코드로만 잴 수 있다."""
+    if ledger.best is None:
+        return
+    best = Candidate(**ledger.best["candidate"])
+    if best.code != code:
+        raise RoundChanged("연습 문항이 늘었는데 1위의 코드가 지금과 다릅니다. 1위의 커밋에서 --remeasure로 다시 재세요")
+    ledger.best["practice"] = judge.practice(best).points
+    ledger.drill = judge.drill()
 
 
 def _gate(ledger: Ledger, practice: Practice, entry: dict[str, Any], rules: Rules) -> tuple[str, str]:
@@ -219,11 +232,15 @@ class HarnessJudge:
         full = run(candidate.root, candidate.params, self._engine, V2)
         _, points = Bench(candidate.root, self._engine, V2).measure({"depth": 12, **candidate.params})
         self._engine.save()
+        # 연습에는 함정이 적다. 모의고사처럼 네 유형에 같은 비중을 두어 부른 횟수를 잰다
+        kinds = {s.category for s in full.scores}
+        calls = fmean(fmean(s.usage.sf_calls for s in full.scores if s.category == k) for k in kinds)
+        rpi5 = BUDGETS["rpi5"]
         return Practice(
             points={s.case_id: p for s, p in zip(full.scores, points, strict=True)},
             hallucinations=full.metrics.hallucination_count,
-            avg_sf_calls=full.metrics.avg_sf_calls,
-            in_budget=full.metrics.passes_rpi5,
+            avg_sf_calls=calls,
+            in_budget=calls <= rpi5.avg_sf_calls and full.metrics.p95_python_ms <= rpi5.p95_python_ms,
             misses=[
                 {"id": s.case_id, "outcome": s.outcome.value, "detail": s.detail} for s in full.scores if s.points < 0
             ],
@@ -298,15 +315,22 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--new-round", action="store_true", help="장부를 비우고 새 라운드를 연다")
     parser.add_argument("--status", action="store_true")
+    parser.add_argument("--remeasure", action="store_true", help="1위의 연습 점수를 지금 문항으로 다시 잰다")
     args = parser.parse_args()
     rules = Rules()
     ledger = Ledger() if args.new_round else Ledger.read(LEDGER)
-    if args.status or args.root is None:
+    if args.status or (args.root is None and not args.remeasure):
         print(status(ledger, rules))
         return 0
     if importlib.util.find_spec(f"experiments.search_lab.{V2}") is None:
         print("새 심판(harness_v2)이 아직 없습니다", file=sys.stderr)
         return 3
+    if args.remeasure:
+        with RememberingEngine() as engine:
+            remeasure(ledger, HarnessJudge(engine), code_print())
+        ledger.write(LEDGER)
+        print(status(ledger, rules))
+        return 0
     candidate = Candidate(args.root, _params(args), code_print())
     with RememberingEngine() as engine:
         judge = HarnessJudge(engine)
