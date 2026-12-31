@@ -1,18 +1,20 @@
 """R7: R6가 새 문항에서 틀린 까닭을 고친 구조. Stockfish를 부르는 방법과 깊이 합의는 R6와 같다.
 
-1. 고립된 폰이나 빈칸처럼 움직이지 않는 약점은 조용한 판에서만 원인으로 댄다. 기물 점수가 다르거나 수순이 기물을 벌면,
-   그런 약점은 옆에 있을 뿐 까닭이 아니다. 이때 전술을 설명하지 못하면 기권한다.
-2. 나쁜 비숍은 가운데 폰이 같은 색 칸에 둘 이상 막혀 있을 때만 말하고, 상대 비숍도 그러면 말하지 않는다.
-3. 혼자서 노리는 공짜 기물을 유리한 쪽이 차례가 와도 잡지 않으면, 그 위협은 진짜가 아니다.
-4. 한 타깃을 두 원인이 함께 가리키면 하나로 묶는다. 겹친 화력이 고립된 폰을 누른다면 둘 다 사실이고, 결과도 둘이다.
-5. 센 원인보다 믿을 만한 원인을 먼저 고른다. 종류마다 연습 문항에서 실제로 까닭이었던 비율을 TRUST에 적어 두고,
-   min_trust에 못 미치면 말하지 않는다.
+1. 센 원인보다 믿을 만한 원인을 먼저 고른다. 원인의 종류마다 연습 문항에서 실제로 까닭이었던 횟수를 trust.json에 적어 두고,
+   그 비율이 min_trust에 못 미치면 말하지 않는다. 연습 문항이 늘면 loop/calibrate.py로 다시 센다.
+2. 같은 원인도 조용한 판과 기물이 오가는 판을 나누어 센다. 기물이 오갈 때 고립된 폰은 옆에 있을 뿐 까닭이 아닌 일이 많다.
+3. 상대가 받은 뒤에도 남는 원인만 댄다. 혼자서 노리는 공짜 기물을 유리한 쪽이 차례가 와도 잡지 않으면 진짜 위협이 아니고,
+   막힌 캐슬링은 끝내 캐슬링하지 못하면 남은 것이다.
+4. 압박의 결과는 수순이 말해 준다. 수순 끝에 기물을 벌었으면 기물 이득이고, 아니면 벗어나지 못하는 약점이다.
+5. 한 타깃을 두 원인이 함께 가리키면 하나로 묶는다.
 """
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 import chess
@@ -24,22 +26,11 @@ from experiments.search_lab.strategies.r1_forward_trajectory import payoff_claim
 from experiments.search_lab.strategies.r6_evolved import agreed, persistence
 from experiments.search_lab.strategies.translate import Candidate, candidates
 
-FIRE = ("pile_up", "castling_denied", "overload")  # 지금 판의 화력에서 나온 원인. 나머지는 움직이지 않는 약점이다
 CENTRE = chess.BB_FILE_C | chess.BB_FILE_D | chess.BB_FILE_E | chess.BB_FILE_F
-# 연습 문항에서 그 원인이 정답이었던 비율(조용한 판, 기물이 오가는 판). 문항이 적은 종류는 낮춰 적었다
-TRUST = {
-    "castling_denied": (0.95, 0.95),
-    "open_file": (0.92, 0.0),
-    "hole": (0.90, 0.0),
-    "pile_up": (0.88, 0.81),
-    "bad_bishop": (0.83, 0.0),
-    "passed": (0.80, 0.0),
-    "isolated": (0.75, 0.0),
-    "king_hole": (0.75, 0.0),
-}
-UNKNOWN = 0.4  # 표에 없는 종류
-BOTH_PRESS = 0.13  # 고립된 폰을 둘 이상이 누르면 더 믿는다
-PAWN_LED = 0.2  # 폰이 낀 압박은 폰 하나를 맞바꾸고 끝나는 일이 많다
+TRUST = Path(__file__).with_name("trust.json")
+# 원인의 종류와 판의 성격마다 [맞은 횟수, 나온 횟수]
+COUNTS: dict[str, list[int]] = json.loads(TRUST.read_text(encoding="utf-8")) if TRUST.exists() else {}
+PRIOR_HITS, PRIOR = 1.5, 3  # 한 번도 못 본 종류는 반반으로 보고, 본 만큼 실제 비율에 다가간다
 
 
 class R7Evolved:
@@ -61,18 +52,11 @@ def claim_at(scene: Scene, depth: int) -> Claim | None:
 def lasting_claim(scene: Scene, walk: Walk) -> Claim | None:
     """상대가 받은 뒤에도 남는 원인 가운데 가장 믿을 만한 것."""
     knobs = scene.knobs
-    calm = is_calm(scene)
-    ranked: list[tuple[float, float, Candidate]] = []
-    for one in causes(scene.board, scene.leader, calm):
-        if one.concept == "bad_bishop":
-            stays = bishop_stays(one, scene, walk)
-        elif one.concept == "castling_denied":
-            stays = 0.0 if castles(scene) else 1.0
-        else:
-            stays = 0.0 if bluffed(one, scene, walk) else persistence(one, scene, walk)
-        sure = trust(scene.board, one, calm) * (1 - knobs.persist_weight * (1 - stays))
-        if sure >= knobs.min_trust:
-            ranked.append((sure, one.strength, one))
+    ranked = [
+        (sure, one.strength, one)
+        for one, kind, stays in standing_causes(scene, walk)
+        if (sure := trust(kind) * (1 - knobs.persist_weight * (1 - stays))) >= knobs.min_trust
+    ]
     if not ranked:
         return None
     ranked.sort(key=lambda r: (-r[0], -r[1]))
@@ -80,14 +64,53 @@ def lasting_claim(scene: Scene, walk: Walk) -> Claim | None:
     return merged(best, [c for _, _, c in ranked]).claim(sure)
 
 
-def trust(board: chess.Board, found: Candidate, calm: bool) -> float:
-    """이 종류의 원인이 실제로 까닭이었던 비율."""
-    sure = TRUST.get(found.concept, (UNKNOWN, 0.0))[0 if calm else 1]
+def standing_causes(scene: Scene, walk: Walk) -> Iterator[tuple[Candidate, str, float]]:
+    """지금 판의 모든 원인 후보와, trust.json에서 찾을 이름, 상대가 받은 뒤에도 남는 정도."""
+    calm = is_calm(scene)
+    for one in causes(scene.board, scene.leader):
+        if one.concept == "bad_bishop":
+            stays = bishop_stays(one, scene, walk)
+        elif one.concept == "castling_denied":
+            stays = 0.0 if castles(scene) else 1.0
+        else:
+            stays = 0.0 if bluffed(one, scene, walk) else persistence(one, scene, walk)
+        if one.concept == "pile_up":
+            one = replace(one, kinds=pile_kinds(scene, calm))
+        yield one, f"{variant(scene.board, one)}/{'조용' if calm else '교환'}", stays
+
+
+def variant(board: chess.Board, found: Candidate) -> str:
+    """같은 원인이라도 믿을 만한 정도가 뚜렷이 다른 것은 나누어 센다."""
+    if found.concept == "pile_up":
+        if not board.occupied & chess.BB_SQUARES[found.targets[0]]:
+            return "pile_up:빈칸"
+        if any(board.pawns & chess.BB_SQUARES[c] for c in found.culprits):
+            return "pile_up:폰이 낌"
     if found.concept == "isolated" and len(found.culprits) >= 2:
-        sure += BOTH_PRESS
-    if found.concept == "pile_up" and any(board.pawns & chess.BB_SQUARES[c] for c in found.culprits):
-        sure -= PAWN_LED
-    return sure
+        return "isolated:둘 이상이 누름"
+    return found.concept
+
+
+def trust(kind: str) -> float:
+    """이 종류의 원인이 실제로 까닭이었던 비율. 본 적이 적으면 반반에 가깝게 낮춰 본다."""
+    hits, seen = COUNTS.get(kind, (0, 0))
+    return (hits + PRIOR_HITS) / (seen + PRIOR)
+
+
+def pile_kinds(scene: Scene, calm: bool) -> tuple[ConsequenceKind, ...]:
+    """겹친 화력은 뚫릴 자리를 만든다. 수순 끝에 기물을 벌면 그 값이고, 아니면 벗어나지 못하는 약점이다."""
+    if not calm and line_gain(scene) >= 1:
+        return ("breach_forecast", "material_or_promotion")
+    return ("breach_forecast", "positional_bind")
+
+
+def line_gain(scene: Scene) -> int:
+    """수순 끝에서 유리한 쪽이 번 기물 점수. 바로 되잡히는 판에서는 세지 않는다."""
+    gain = 0
+    for move, after in phys.line_boards(scene.board, scene.lines[0].pv):
+        if phys.exchange_gain(after, move.to_square, after.turn) <= 0:
+            gain = phys.lead(after, scene.leader) - phys.lead(scene.board, scene.leader)
+    return gain
 
 
 def is_calm(scene: Scene) -> bool:
@@ -119,25 +142,14 @@ def castles(scene: Scene) -> bool:
     return False
 
 
-def causes(board: chess.Board, leader: chess.Color, calm: bool) -> Iterator[Candidate]:
+def causes(board: chess.Board, leader: chess.Color) -> Iterator[Candidate]:
     for one in candidates(board, leader):
-        if one.concept == "pile_up":
-            yield replace(one, kinds=pile_kinds(board, one, leader))
-        elif one.concept in FIRE or (calm and one.concept not in ("bad_bishop", "open_file")):
+        if one.concept not in ("bad_bishop", "open_file"):  # 이 둘은 아래에서 더 엄격하게 본다
             yield one
-    if not calm:
-        return
     yield from open_files(board, leader)
     if not any(hemmed(board, leader)):
         for square in hemmed(board, not leader):
             yield Candidate("bad_bishop", (square,), (square,), ("positional_bind",), 3.0)
-
-
-def pile_kinds(board: chess.Board, found: Candidate, leader: chess.Color) -> tuple[ConsequenceKind, ...]:
-    """겹친 화력은 뚫릴 자리를 만든다. 지금 맞바꿔도 남는 장사라면 기물을 잃는다는 말도 사실이다."""
-    if phys.exchange_gain(board, found.targets[0], leader) >= 1:
-        return ("breach_forecast", "material_or_promotion")
-    return ("breach_forecast",)
 
 
 def open_files(board: chess.Board, leader: chess.Color) -> Iterator[Candidate]:

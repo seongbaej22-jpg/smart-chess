@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import chess
+import pytest
 
 from experiments.search_lab.harness.schema import EngineLine
 from experiments.search_lab.strategies import r7_evolved as r7
@@ -70,11 +71,15 @@ def test_a_free_piece_nobody_takes_is_a_bluff() -> None:
         assert r7.bluffed(hit, now, follow(now.board, pv, chess.WHITE, now.knobs)) is bluff
 
 
-def test_unreliable_causes_stay_below_the_bar() -> None:
-    board = chess.Board(HOLE)
-    knobs = scene(HOLE, 120, ["c3d5"]).knobs
-    for concept in ("doubled", "post", "seventh"):
-        one = Candidate(concept, (chess.D6,), (chess.C3,), ("positional_bind",), 9.0)
-        assert r7.trust(board, one, calm=True) < knobs.min_trust
-    hole = Candidate("hole", (chess.D5,), (chess.D5,), ("positional_bind",), 1.0)
-    assert r7.trust(board, hole, calm=True) > knobs.min_trust > r7.trust(board, hole, calm=False)
+def test_rarely_seen_causes_are_trusted_less(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(r7, "COUNTS", {"always": [20, 20], "once": [1, 1], "never": [0, 9]})
+    assert r7.trust("always") > r7.trust("once") > r7.trust("unseen") == 0.5 > r7.trust("never")
+
+
+def test_the_line_names_the_consequence_of_pressure() -> None:
+    """수순 끝에 기물을 벌면 기물 이득이고, 조용하면 벗어나지 못하는 약점이다."""
+    won = scene("4k3/5ppp/8/3n4/8/8/5PPP/3RK3 w - - 0 1", 300, ["d1d5", "g7g6"])
+    assert r7.line_gain(won) == 3
+    assert r7.pile_kinds(won, calm=False) == ("breach_forecast", "material_or_promotion")
+    quiet = scene(HOLE, 120, ["c3d5", "e8d7"])
+    assert r7.pile_kinds(quiet, calm=True) == ("breach_forecast", "positional_bind")

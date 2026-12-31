@@ -272,7 +272,7 @@ class HarnessJudge:
 def code_print() -> str:
     """전략과 자원 코드의 지문."""
     found = hashlib.sha256()
-    for path in sorted([*(LAB / "strategies").glob("*.py"), *(LAB / "resources").glob("*.py")]):
+    for path in sorted([*(LAB / "strategies").glob("*.py"), *(LAB / "strategies").glob("*.json"), *(LAB / "resources").glob("*.py")]):
         found.update(path.name.encode() + path.read_bytes().replace(b"\r\n", b"\n"))
     return found.hexdigest()[:12]
 
