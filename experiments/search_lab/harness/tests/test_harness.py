@@ -34,6 +34,10 @@ from experiments.search_lab.harness.verifier import ViolationKind, verify
 MANDATED = "4r1k1/ppq2ppp/2pb1n2/3p4/3Pr1b1/2PQBN2/PP2BPPP/R3K2R w KQ - 1 15"
 SPLITS: tuple[Split, ...] = get_args(Split)
 FREE = Usage(0.0, 0, 0)
+# holdout은 전략을 만드는 동안 저장소 밖에 둘 수 있다. 그동안 holdout이 필요한 시험만 건너뛴다
+SEALED = not dataset.path_of("holdout").exists()
+needs_holdout = pytest.mark.skipif(SEALED, reason="holdout.json을 저장소 밖에 보관 중")
+STORED = [split for split in SPLITS if split == "dev" or not SEALED]
 
 
 class AlwaysAbstain:
@@ -293,14 +297,18 @@ def test_underreported_usage_is_replaced_by_what_the_judge_measured(pressure: Ca
 # --- 문제은행 --------------------------------------------------------------------------
 
 
+@needs_holdout
 def test_splits_are_balanced_disjoint_and_seventy_thirty() -> None:
     banks = {split: dataset.load(split) for split in SPLITS}
     assert validate_dataset.split_errors(dict(banks)) == []
     assert sum(map(len, banks.values())) >= 80
-    assert MANDATED in {c.fen for c in banks["dev"] if c.category is Category.PRESSURE}
 
 
-@pytest.mark.parametrize("split", SPLITS)
+def test_the_mandated_position_is_in_dev(dev: tuple[Case, ...]) -> None:
+    assert MANDATED in {c.fen for c in dev if c.category is Category.PRESSURE}
+
+
+@pytest.mark.parametrize("split", ["dev", pytest.param("holdout", marks=needs_holdout)])
 def test_every_label_follows_from_the_board_and_the_stored_line(split: Split) -> None:
     """Stockfish 없이, 저장한 수순과 판만으로 라벨을 다시 만들어 견준다."""
     problems = {c.id: found for c in dataset.load(split) if (found := validate_dataset.case_errors(c, None))}
@@ -308,7 +316,7 @@ def test_every_label_follows_from_the_board_and_the_stored_line(split: Split) ->
 
 
 def test_traps_have_no_labels_and_the_rest_do() -> None:
-    for case in (c for split in SPLITS for c in dataset.load(split)):
+    for case in (c for split in STORED for c in dataset.load(split)):
         labels = (case.valid_target_squares, case.valid_culprit_pieces, case.expected_consequence_types)
         if case.category is Category.TRAP:
             assert labels == ([], [], [])
@@ -375,6 +383,15 @@ def test_the_cli_writes_every_metric(tmp_path: Path) -> None:
     }  # fmt: skip
     assert Counter(r["category"] for r in report["results"]).keys() == {c.value for c in Category}
 
+
+@needs_holdout
+def test_an_allowed_holdout_run_keeps_the_case_results_out(tmp_path: Path) -> None:
+    try:
+        engine_path()
+    except FileNotFoundError:
+        pytest.skip("Stockfish가 없는 환경")
+    out = tmp_path / "result.json"
+    spec = f"{__name__}:AlwaysAbstain"
     assert run_eval.main(
         ["--strategy", spec, "--split", "holdout", "--allow-holdout", "--out", str(out)]
     ) == 0
