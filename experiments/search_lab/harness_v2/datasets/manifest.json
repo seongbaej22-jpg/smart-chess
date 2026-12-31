@@ -1,15 +1,15 @@
 {
  "sha256": {
-  "dev": "77149a0380948b1b1362bf004ccd141026a74d82ee2c011072dc6810bc830918",
+  "dev": "520ab01398909139ac0978e0a09ddf9fbd02f1031cc9fbee495da66168d0e75f",
   "validation": "98663ad4af012b04ccad7ed5b60b9327663be7bd42741f5a8239f394e9d78815",
   "holdout": "63338babc14af778b31b6fac6ea5008980a4ba26aea96780dd9704b3f55eab1b"
  },
  "counts": {
   "dev": {
-   "tactical_forcing": 69,
-   "quiet_positional": 70,
-   "complex_pressure": 70,
-   "deep_trap_abstain": 35
+   "tactical_forcing": 98,
+   "quiet_positional": 103,
+   "complex_pressure": 103,
+   "deep_trap_abstain": 37
   },
   "validation": {
    "tactical_forcing": 15,

@@ -319,12 +319,13 @@ def _extend(args: argparse.Namespace) -> int:
     """봉인된 묶음은 그대로 두고 dev에만 더한다. 봉인된 문항과 겹치지 않는지 보려고 열쇠를 쓴다."""
     existing = [case for split in SPLITS for case in unlocked(split, args.keys)]
     chosen = choose(ready(args.pool), existing, dict(zip(Category, args.add, strict=True)))
-    new = [
-        make_case(f"{args.prefix}-{LETTERS[kind]}{number:02d}", found)
-        for kind, items in chosen.items()
-        for number, found in enumerate(items, 1)
-    ]
-    text = dataset.encode("dev", [*unlocked("dev", args.keys), *new])
+    dev = unlocked("dev", args.keys)
+    new = []
+    for kind, items in chosen.items():
+        name = f"{args.prefix}-{LETTERS[kind]}"
+        used = sum(case.id.startswith(name) for case in dev)  # 같은 이름으로 여러 번 나누어 더할 수 있다
+        new += [make_case(f"{name}{number:02d}", found) for number, found in enumerate(items, used + 1)]
+    text = dataset.encode("dev", [*dev, *new])
     dataset.path_of("dev").write_text(text, encoding="utf-8", newline="\n")
     counts = ", ".join(f"{kind.value} {len(items)}개" for kind, items in chosen.items())
     print(f"dev에 더함: {counts}. verify를 실행해야 쓸 수 있습니다.")
