@@ -70,7 +70,9 @@ def standing_causes(scene: Scene, walk: Walk) -> Iterator[tuple[Candidate, str, 
     for one in causes(scene.board, scene.leader):
         if one.concept == "bad_bishop":
             stays = bishop_stays(one, scene, walk)
-        elif one.concept == "castling_denied":
+        elif one.concept == "passed":
+            stays = passer_stays(one, scene)
+        elif one.concept in ("castling_denied", "king_in_centre"):
             stays = 0.0 if castles(scene) else 1.0
         else:
             stays = 0.0 if bluffed(one, scene, walk) else persistence(one, scene, walk)
@@ -88,6 +90,9 @@ def variant(board: chess.Board, found: Candidate) -> str:
             return "pile_up:폰이 낌"
     if found.concept == "isolated" and len(found.culprits) >= 2:
         return "isolated:둘 이상이 누름"
+    if found.concept == "supported_hole":
+        rank = chess.square_rank(found.targets[0])
+        return f"supported_hole:{'가운데' if rank in (3, 4) else '깊은'} 줄"
     return found.concept
 
 
@@ -132,6 +137,19 @@ def bluffed(found: Candidate, scene: Scene, walk: Walk) -> bool:
     return bool(moves) and all(step.move.to_square not in found.targets for step in moves)
 
 
+def passer_stays(found: Candidate, scene: Scene) -> float:
+    """통과한 폰이 수순 끝까지 살아 있는가. 앞으로 나아가면 칸은 바뀌어도 같은 폰이다."""
+    spot = found.culprits[0]
+    for move, after in phys.line_boards(scene.board, scene.lines[0].pv):
+        if move.from_square == spot:
+            if move.promotion:
+                return 1.0
+            spot = move.to_square
+        elif not after.pawns & after.occupied_co[scene.leader] & chess.BB_SQUARES[spot]:
+            return 0.0
+    return 1.0
+
+
 def castles(scene: Scene) -> bool:
     """불리한 쪽이 수순에서 끝내 캐슬링하는가. 킹이 걸어 나가 권리를 잃었다면 캐슬링이 막힌 값을 치른 것이다."""
     before = scene.board
@@ -147,6 +165,8 @@ def causes(board: chess.Board, leader: chess.Color) -> Iterator[Candidate]:
         if one.concept not in ("bad_bishop", "open_file"):  # 이 둘은 아래에서 더 엄격하게 본다
             yield one
     yield from open_files(board, leader)
+    yield from supported_holes(board, leader)
+    yield from king_in_centre(board, leader)
     if not any(hemmed(board, leader)):
         for square in hemmed(board, not leader):
             yield Candidate("bad_bishop", (square,), (square,), ("positional_bind",), 3.0)
@@ -164,6 +184,31 @@ def open_files(board: chess.Board, leader: chess.Color) -> Iterator[Candidate]:
         if deep:
             deep.sort(key=lambda s: -phys.forward_rank(s, leader))
             yield Candidate("open_file", tuple(deep[:2]), (square,), ("positional_bind",), 2.0)
+
+
+def supported_holes(board: chess.Board, leader: chess.Color) -> Iterator[Candidate]:
+    """상대 폰이 다시는 지킬 수 없는 중앙의 빈칸을, 폰이 받치고 기물이 노린다."""
+    theirs = board.pawns & board.occupied_co[not leader]
+    for square in chess.scan_forward(CENTRE & ~board.occupied):
+        if phys.forward_rank(square, leader) not in (4, 5) or not phys.is_hole(square, not leader, theirs):
+            continue
+        hunters = board.attackers_mask(leader, square)
+        if hunters & board.pawns and hunters & ~board.pawns & ~board.kings:
+            yield Candidate("supported_hole", (square,), phys.squares(hunters), ("positional_bind",), 2.0)
+
+
+def king_in_centre(board: chess.Board, leader: chess.Color) -> Iterator[Candidate]:
+    """아직 캐슬링하지 못한 킹이 도망갈 칸을 유리한 쪽이 이미 막고 있다."""
+    loser = not leader
+    king = board.king(loser)
+    if king is None or not board.castling_rights & (chess.BB_RANK_1 if loser else chess.BB_RANK_8):
+        return
+    bare = board.occupied ^ chess.BB_SQUARES[king]
+    hunters = 0
+    for square in chess.scan_forward(chess.BB_KING_ATTACKS[king] & ~board.occupied_co[loser]):
+        hunters |= board.attackers_mask(leader, square, bare)
+    if hunters:
+        yield Candidate("king_in_centre", (king,), phys.squares(hunters), ("escape_denied",), 2.0)
 
 
 def hemmed(board: chess.Board, side: chess.Color) -> Iterator[chess.Square]:

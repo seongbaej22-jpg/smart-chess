@@ -83,3 +83,26 @@ def test_the_line_names_the_consequence_of_pressure() -> None:
     assert r7.pile_kinds(won, calm=False) == ("breach_forecast", "material_or_promotion")
     quiet = scene(HOLE, 120, ["c3d5", "e8d7"])
     assert r7.pile_kinds(quiet, calm=True) == ("breach_forecast", "positional_bind")
+
+
+def test_a_supported_hole_is_seen_from_both_colours() -> None:
+    board = chess.Board(HOLE)
+    assert chess.D5 in {t for c in r7.supported_holes(board, chess.WHITE) for t in c.targets}
+    assert chess.D4 in {t for c in r7.supported_holes(board.mirror(), chess.BLACK) for t in c.targets}
+    board.set_piece_at(chess.C6, chess.Piece(chess.PAWN, chess.BLACK))  # 이제 폰이 지킨다
+    assert chess.D5 not in {t for c in r7.supported_holes(board, chess.WHITE) for t in c.targets}
+
+
+def test_a_king_that_castled_is_not_stuck_in_the_centre() -> None:
+    board = chess.Board("r3k2r/ppp2ppp/8/8/8/3Q4/PP3PPP/R5K1 b kq - 0 1")
+    (stuck,) = r7.king_in_centre(board, chess.WHITE)
+    assert (stuck.targets, stuck.culprits) == ((chess.E8,), (chess.D3,))
+    board.push_uci("e8g8")
+    assert not list(r7.king_in_centre(board, chess.WHITE))
+
+
+def test_a_passed_pawn_is_followed_as_it_advances() -> None:
+    fen = "4k3/8/P7/8/8/8/6r1/4K3 w - - 0 1"
+    pawn = Candidate("passed", (chess.A7,), (chess.A6,), ("positional_bind",), 1.0)
+    assert r7.passer_stays(pawn, scene(fen, 200, ["a6a7", "g2a2"])) == 1.0
+    assert r7.passer_stays(pawn, scene(fen, 200, ["e1f1", "g2a2", "f1g1", "a2a6"])) == 0.0
