@@ -36,7 +36,6 @@ TRUST = {
     "passed": (0.80, 0.0),
     "isolated": (0.75, 0.0),
     "king_hole": (0.75, 0.0),
-    "supported_hole": (0.75, 0.0),
 }
 UNKNOWN = 0.4  # 표에 없는 종류
 BOTH_PRESS = 0.13  # 고립된 폰을 둘 이상이 누르면 더 믿는다
@@ -129,7 +128,6 @@ def causes(board: chess.Board, leader: chess.Color, calm: bool) -> Iterator[Cand
     if not calm:
         return
     yield from open_files(board, leader)
-    yield from supported_holes(board, leader)
     if not any(hemmed(board, leader)):
         for square in hemmed(board, not leader):
             yield Candidate("bad_bishop", (square,), (square,), ("positional_bind",), 3.0)
@@ -154,17 +152,6 @@ def open_files(board: chess.Board, leader: chess.Color) -> Iterator[Candidate]:
         if deep:
             deep.sort(key=lambda s: -phys.forward_rank(s, leader))
             yield Candidate("open_file", tuple(deep[:2]), (square,), ("positional_bind",), 2.0)
-
-
-def supported_holes(board: chess.Board, leader: chess.Color) -> Iterator[Candidate]:
-    """상대 폰이 다시는 지킬 수 없는 중앙의 빈칸을, 폰이 받치고 기물이 노린다."""
-    theirs = board.pawns & board.occupied_co[not leader]
-    for square in chess.scan_forward(CENTRE & ~board.occupied):
-        if phys.forward_rank(square, leader) not in (4, 5) or not phys.is_hole(square, not leader, theirs):
-            continue
-        hunters = board.attackers_mask(leader, square)
-        if hunters & board.pawns and hunters & ~board.pawns & ~board.kings:
-            yield Candidate("supported_hole", (square,), phys.squares(hunters), ("positional_bind",), 2.0)
 
 
 def hemmed(board: chess.Board, side: chess.Color) -> Iterator[chess.Square]:

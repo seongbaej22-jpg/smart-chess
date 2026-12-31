@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
-
 import chess
-import pytest
 
 from experiments.search_lab.harness.schema import EngineLine
 from experiments.search_lab.strategies import r7_evolved as r7
@@ -15,7 +12,6 @@ from experiments.search_lab.strategies.translate import Candidate
 OPEN_FILE = "2k5/pp3ppp/8/8/8/8/PP3PPP/3R2K1 w - - 0 1"  # 백 룩이 d줄을 혼자 차지했다
 SHARED_FILE = "2kr4/pp3ppp/8/8/8/8/PP3PPP/3R2K1 w - - 0 1"  # 두 룩이 맞서 있다
 HOLE = "1n2k3/pp3p2/3p2p1/8/2P1P3/2N5/1P3PP1/4K3 w - - 0 1"  # 흑 폰이 d5를 다시는 지킬 수 없다
-GUARDED = "1n2k3/pp2pp2/2p5/8/2P1P3/2N5/1P3PP1/4K3 w - - 0 1"  # c6 폰이 d5를 지킨다
 LOCKED_BISHOP = "4k3/3b1p2/4p3/2ppP3/3P4/2P2N2/5PPP/4K3 w - - 0 1"  # e6, d5, f7에 갇힌 백칸 비숍
 CASTLING = "r3k2r/ppp2ppp/8/8/8/1Q6/PP3PPP/R5K1 b kq - 0 1"
 
@@ -38,19 +34,11 @@ def scene(fen: str, cp: int, pv: list[str]) -> Scene:
     return found
 
 
-Finder = Callable[[chess.Board, chess.Color], Iterator[Candidate]]
-
-
-@pytest.mark.parametrize(
-    ("find", "yes", "no", "target"),
-    [(r7.open_files, OPEN_FILE, SHARED_FILE, "d8"), (r7.supported_holes, HOLE, GUARDED, "d5")],
-)
-def test_standing_causes_are_seen_from_both_colours(find: Finder, yes: str, no: str, target: str) -> None:
-    square = chess.parse_square(target)
-    board = chess.Board(yes)
-    assert square in {t for c in find(board, chess.WHITE) for t in c.targets}
-    assert chess.square_mirror(square) in {t for c in find(board.mirror(), chess.BLACK) for t in c.targets}
-    assert not list(find(chess.Board(no), chess.WHITE))
+def test_an_open_file_belongs_to_the_side_that_is_alone_on_it() -> None:
+    board = chess.Board(OPEN_FILE)
+    assert chess.D8 in {t for c in r7.open_files(board, chess.WHITE) for t in c.targets}
+    assert chess.D1 in {t for c in r7.open_files(board.mirror(), chess.BLACK) for t in c.targets}
+    assert not list(r7.open_files(chess.Board(SHARED_FILE), chess.WHITE))
 
 
 def test_a_locked_in_bishop_is_seen_and_a_free_one_is_not() -> None:
