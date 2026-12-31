@@ -6,10 +6,12 @@
 
 from __future__ import annotations
 
+import importlib
 import json
 import os
 import random
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -24,6 +26,7 @@ LAB = Path(__file__).parent.parent
 REPORTS = LAB / "reports"
 CACHE = Path(__file__).parent / "cache"
 SPLIT: dataset.Split = "dev"  # 이 고리는 holdout을 열지 않는다
+V1, V2 = "harness", "harness_v2"  # 심판의 판. 토너먼트 리포트의 점수는 모두 V1의 68문항으로 잰 것이다
 
 _PLACE = "experiments.search_lab.strategies."
 ROOTS = {
@@ -118,8 +121,13 @@ class Run:
         }
 
 
-def run(root: str, params: dict[str, Any], engine: RememberingEngine) -> Run:
+def questions(edition: str) -> Sequence[dataset.Case]:
+    found: Sequence[dataset.Case] = importlib.import_module(f"experiments.search_lab.{edition}.dataset").load(SPLIT)
+    return found
+
+
+def run(root: str, params: dict[str, Any], engine: RememberingEngine, edition: str = V1) -> Run:
     engine.asked_ms.clear()
-    cases = dataset.load(SPLIT)
+    cases = questions(edition)
     scores = evaluate(load_strategy(ROOTS[root]), cases, params, engine)
     return Run(root, params, scores, summarize(scores), sum(engine.asked_ms) / len(cases))

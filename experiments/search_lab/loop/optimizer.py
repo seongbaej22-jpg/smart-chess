@@ -26,7 +26,7 @@ import numpy.typing as npt
 import optuna
 
 from experiments.search_lab.harness.scorer import Metrics
-from experiments.search_lab.loop.bench import LAB, RememberingEngine, Run, run
+from experiments.search_lab.loop.bench import LAB, V1, V2, RememberingEngine, Run, run
 
 Params = dict[str, Any]
 FloatArray = npt.NDArray[np.float64]
@@ -97,8 +97,8 @@ DESIGN: dict[str, Params] = {
 class Bench:
     """값 한 벌을 깊이 셋으로 재고, 이미 잰 값은 다시 재지 않는다."""
 
-    def __init__(self, root: str, engine: RememberingEngine) -> None:
-        self.root, self._engine = root, engine
+    def __init__(self, root: str, engine: RememberingEngine, edition: str = V1) -> None:
+        self.root, self._engine, self._edition = root, engine, edition
         self._known: dict[str, tuple[Run, list[float]]] = {}
 
     def measure(self, params: Params) -> tuple[Run, list[float]]:
@@ -106,7 +106,8 @@ class Bench:
         key = json.dumps(params, sort_keys=True)
         if key not in self._known:
             depth = params["depth"]
-            runs = [run(self.root, {**params, "depth": d}, self._engine) for d in (depth, depth - 1, depth + 1)]
+            around = (depth, depth - 1, depth + 1)
+            runs = [run(self.root, {**params, "depth": d}, self._engine, self._edition) for d in around]
             points = [fmean(s.points for s in same) for same in zip(*(r.scores for r in runs), strict=True)]
             self._known[key] = (runs[0], points)
         return self._known[key]
@@ -201,10 +202,10 @@ def cross_validate(root: str, found: Sequence[Trial], splits: int = 20) -> tuple
     return float(np.mean(totals)), float(np.std(totals))
 
 
-def tune(root: str, trials: int, seed: int = 0) -> dict[str, Any]:
-    report: dict[str, Any] = {"root": root, "trials": trials, "seed": seed, "profiles": {}}
+def tune(root: str, trials: int, seed: int = 0, edition: str = V1) -> dict[str, Any]:
+    report: dict[str, Any] = {"root": root, "trials": trials, "seed": seed, "judge": edition, "profiles": {}}
     with RememberingEngine() as engine:
-        bench = Bench(root, engine)
+        bench = Bench(root, engine, edition)
         start, start_points = bench.measure(_start(root))
         report["default"] = {"params": start.params, "score_three_depths": round(sum(start_points), 1)}
         # 한 예산에서 찾은 값이 다른 예산에도 맞으면 함께 겨룬다
@@ -253,10 +254,11 @@ def main() -> int:
     parser.add_argument("--root", required=True, choices=sorted(SPACE))
     parser.add_argument("--trials", type=int, default=200)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--judge", choices=(V1, V2), default=V1)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     optuna.logging.set_verbosity(optuna.logging.WARNING)
-    report = tune(args.root, args.trials, args.seed)
+    report = tune(args.root, args.trials, args.seed, args.judge)
     out = args.out if args.out.is_absolute() else LAB / args.out
     out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     for name, found in report["profiles"].items():
