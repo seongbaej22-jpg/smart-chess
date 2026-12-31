@@ -1,0 +1,77 @@
+# 분석 전략 평가 엔진 2판 (심판)
+
+1판(`harness/`)은 사용자가 고정한 그대로 둡니다. 2판은 **채점 규칙과 계약(`harness/schema.py`)을 1판에서 그대로 가져다
+쓰고**, 문제은행을 세 묶음으로 늘려 전략을 고치는 루프에서 여러 번 채점할 수 있게 한 것입니다. 전략과 루프는 여기
+없습니다.
+
+## 세 묶음
+
+| 묶음 | 쓰는 때 | 돌려주는 것 | 파일 |
+|---|---|---|---|
+| dev | 매번 | 문항별 결과와 틀린 까닭 | `datasets/dev.json` |
+| validation | 좋아진 후보만 가끔. 라운드마다 20번까지 | 총점, 통과 여부, 예산 | `datasets/validation.sealed` |
+| holdout | 라운드 끝에 한 번 | 총점과 유형별 점수 | `datasets/holdout.sealed` |
+
+문항 수는 `datasets/manifest.json`에 있습니다. 새 문항은 무작위로 나누었으므로 세 묶음의 새 문항은 난도가 같습니다.
+dev에는 1판의 문항도 들어 있습니다. 1판의 holdout은 이미 한 번 썼으므로 dev로 옮겼습니다.
+
+## 전략을 만드는 쪽
+
+```
+python -m experiments.search_lab.harness_v2.run_eval \
+    --strategy my.module:MyStrategy --split dev --params-json '{}' --out result.json
+```
+
+validation은 열쇠를 환경 변수로 넣어야 열립니다.
+
+```
+SEARCH_LAB_VALIDATION_KEY=<열쇠> python -m experiments.search_lab.harness_v2.run_eval \
+    --strategy my.module:MyStrategy --split validation --out validation.json
+```
+
+holdout은 심판을 맡은 쪽이 라운드 끝에 `SEARCH_LAB_HOLDOUT_KEY`와 `--split holdout --allow-holdout`으로 한 번 실행합니다.
+
+- `metrics.passed`는 정규화 점수 0.5 이상, 틀린 해설 5% 이하, 환각과 예외 0건, `passes_rpi5`를 모두 지켰을 때만
+  참입니다. 틀린 해설 하나(-15)는 맞힌 해설 하나(+5)보다 20점 낮으므로, 몇십 점 차이는 문항 한두 개 차이입니다.
+- 실행할 때마다 `runs.jsonl`에 시각, 전략, 설정, 총점을 적습니다. 이 파일도 함께 커밋해 주세요. 점수를 볼 때마다
+  그 묶음에 조금씩 맞춰지므로 20번이 넘으면 새 라운드가 필요합니다.
+- 열쇠는 저장소, 기록, 메모에 적지 않습니다. 전략을 불러오기 전에 채점기가 환경 변수에서 지웁니다.
+- 전략은 채점받는 동안 국면을 볼 수밖에 없습니다. validation에서는 국면별 기록이나 캐시를 디스크에 남기지 않습니다.
+- 읽지 않는 파일은 1판과 같습니다: `harness/proofs.py`, `harness/validate_dataset.py`, 그리고 2판의 `mine.py`,
+  `build.py`, `second_opinion.py`.
+- `dataset_sha256`, `judge_sha256`, `engine`이 다른 점수끼리는 견주지 않습니다.
+
+봉인은 저장소를 읽다가 문항을 보게 되는 일을 막는 장치입니다. 열쇠를 가진 쪽이 일부러 여는 것까지 막지는 못합니다.
+
+## 새 라운드의 문항 만들기
+
+후보(`--pool`)와 열쇠(`--keys`)는 저장소 밖의 폴더에만 둘 수 있습니다. 저장소 안의 폴더를 주면 거부합니다.
+
+```
+B=experiments.search_lab.harness_v2.build
+# 1. 자체 대국에서 후보를 찾습니다. 유형마다 대략 코어 하나로 1~3분에 하나씩 나옵니다
+python -m experiments.search_lab.harness_v2.mine --kinds deep_trap_abstain --seconds 1800 --workers 3 --pool <P>
+# 2. 이미 쓴 holdout을 꺼내고, 지난 문항과 새 후보를 다른 버전의 Stockfish로도 확인합니다
+D=experiments/search_lab/harness_v2/datasets/dev.json
+python -m $B open --split holdout --keys <지난 K> --out <P>/used.json
+python -m $B check --pool <P> --engine <다른 버전의 실행 파일> --carry $D <P>/used.json
+# 3. 정답이 같은 것만 세 묶음으로 나누고 봉인합니다. 유형마다 dev, validation, holdout의 문항 수를 적습니다
+python -m $B deal --pool <P> --keys <새 K> --prefix r2 --sizes 45 15 15 --carry $D <P>/used.json
+# 4. 세 묶음을 처음부터 다시 검증하고, 오류가 없으면 manifest.json을 적습니다
+python -m $B verify --keys <새 K>
+```
+
+- 유형의 조건과 라벨 규칙은 1판과 같습니다(깊이 22, `harness/README.md`의 표).
+- 한 대국에서는 한 문항만 뽑고, 기물 배치가 네 칸 이하로만 다른 국면은 같은 문항으로 보고 버립니다.
+- 다른 버전의 수순으로 정답을 새로 만들어 저장된 정답지로 채점했을 때 맞아야 통과입니다. 함정은 다른 버전으로 보아도
+  0.5폰 이상 기울고, 짧은 이득이나 증명되는 결과가 없어야 합니다.
+- 눈으로 보고 맞지 않는 후보는 3번 전에 `build reject --pool <P> --fen "..." --why "..."`로 뺍니다.
+- 난수의 씨앗은 어디에도 남기지 않습니다. 씨앗이 있으면 봉인한 문항을 다시 만들 수 있기 때문입니다.
+- 라벨은 규칙과 엔진이 만든 것입니다. 체스를 잘 아는 사람의 검토는 아직 받지 않았습니다.
+
+## 심판 자체의 시험
+
+```
+pytest experiments/search_lab/harness_v2
+mypy --strict -p experiments.search_lab.harness_v2
+```
