@@ -26,11 +26,10 @@ import tempfile
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from statistics import fmean
 from typing import Any, Protocol
 
 from experiments.search_lab.harness.scorer import BUDGETS
-from experiments.search_lab.loop.bench import LAB, REPORTS, ROOTS, SPLIT, V2, RememberingEngine, run
+from experiments.search_lab.loop.bench import LAB, REPORTS, ROOTS, SPLIT, V2, RememberingEngine, even_calls, run
 from experiments.search_lab.loop.optimizer import SPACE, Bench, tune
 
 LEDGER = REPORTS / "closed_loop.json"
@@ -232,9 +231,7 @@ class HarnessJudge:
         full = run(candidate.root, candidate.params, self._engine, V2)
         _, points = Bench(candidate.root, self._engine, V2).measure({"depth": 12, **candidate.params})
         self._engine.save()
-        # 연습에는 함정이 적다. 모의고사처럼 네 유형에 같은 비중을 두어 부른 횟수를 잰다
-        kinds = {s.category for s in full.scores}
-        calls = fmean(fmean(s.usage.sf_calls for s in full.scores if s.category == k) for k in kinds)
+        calls = even_calls(full.scores)
         rpi5 = BUDGETS["rpi5"]
         return Practice(
             points={s.case_id: p for s, p in zip(full.scores, points, strict=True)},

@@ -16,7 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from statistics import fmean
 from typing import Any
@@ -26,7 +26,7 @@ import numpy.typing as npt
 import optuna
 
 from experiments.search_lab.harness.scorer import Metrics
-from experiments.search_lab.loop.bench import LAB, V1, V2, RememberingEngine, Run, run
+from experiments.search_lab.loop.bench import LAB, V1, V2, RememberingEngine, Run, even_calls, run
 
 Params = dict[str, Any]
 FloatArray = npt.NDArray[np.float64]
@@ -120,7 +120,8 @@ class Bench:
             around = (depth, depth - 1, depth + 1)
             runs = [run(self.root, {**params, "depth": d}, self._engine, self._edition) for d in around]
             points = [fmean(s.points for s in same) for same in zip(*(r.scores for r in runs), strict=True)]
-            self._known[key] = (runs[0], points)
+            middle = replace(runs[0].metrics, avg_sf_calls=even_calls(runs[0].scores))
+            self._known[key] = (replace(runs[0], metrics=middle), points)
         return self._known[key]
 
 

@@ -14,6 +14,7 @@ import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from statistics import fmean
 from typing import Any
 
 from experiments.search_lab.harness import dataset
@@ -125,6 +126,12 @@ class Run:
 def questions(edition: str) -> Sequence[dataset.Case]:
     found: Sequence[dataset.Case] = importlib.import_module(f"experiments.search_lab.{edition}.dataset").load(SPLIT)
     return found
+
+
+def even_calls(scores: Sequence[CaseScore]) -> float:
+    """네 유형에 같은 비중을 두어 잰 Stockfish 호출 수. 새 연습 문항에는 함정이 적어, 그냥 평균 내면 모의고사보다 높게 나온다."""
+    kinds = sorted({s.category for s in scores})
+    return fmean(fmean(s.usage.sf_calls for s in scores if s.category == k) for k in kinds)
 
 
 def run(root: str, params: dict[str, Any], engine: RememberingEngine, edition: str = V1) -> Run:
