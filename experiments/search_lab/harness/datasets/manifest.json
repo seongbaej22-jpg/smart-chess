@@ -1,0 +1,20 @@
+{
+ "sha256": {
+  "dev": "a2011c0af4f319050d4f172d47966bc6aa756998692a0254fb7c3a824c213d05",
+  "holdout": "013deebf09e82bef50f7ae018de400cd68e73901021110ffcc403b0af00e28b4"
+ },
+ "counts": {
+  "dev": {
+   "tactical_forcing": 17,
+   "quiet_positional": 17,
+   "complex_pressure": 17,
+   "deep_trap_abstain": 17
+  },
+  "holdout": {
+   "tactical_forcing": 7,
+   "quiet_positional": 7,
+   "complex_pressure": 7,
+   "deep_trap_abstain": 7
+  }
+ }
+}
