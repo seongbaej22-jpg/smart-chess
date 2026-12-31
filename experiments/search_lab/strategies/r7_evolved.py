@@ -3,8 +3,8 @@
 1. 센 원인보다 믿을 만한 원인을 먼저 고른다. 원인의 종류마다 연습 문항에서 실제로 까닭이었던 횟수를 trust.json에 적어 두고,
    그 비율이 min_trust에 못 미치면 말하지 않는다. 연습 문항이 늘면 loop/calibrate.py로 다시 센다.
 2. 같은 원인도 조용한 판과 기물이 오가는 판을 나누어 센다. 기물이 오갈 때 고립된 폰은 옆에 있을 뿐 까닭이 아닌 일이 많다.
-3. 상대가 받은 뒤에도 남는 원인만 댄다. 혼자서 노리는 공짜 기물을 유리한 쪽이 차례가 와도 잡지 않으면 진짜 위협이 아니고,
-   막힌 캐슬링은 끝내 캐슬링하지 못하면 남은 것이다.
+3. 진짜가 아닌 원인은 버린다. 혼자서 노리는 공짜 기물을 유리한 쪽이 차례가 와도 잡지 않거나, 막힌 줄 알았던 캐슬링을 끝내
+   하거나, 통과한 폰이 수순에서 잡히면 까닭이 아니다. 눌리던 기물이 비켜서는 것은 압박에 값을 치른 것이므로 버리지 않는다.
 4. 압박의 결과는 수순이 말해 준다. 수순 끝에 기물을 벌었으면 기물 이득이고, 아니면 벗어나지 못하는 약점이다.
 5. 한 타깃을 두 원인이 함께 가리키면 하나로 묶는다.
 """
@@ -23,7 +23,7 @@ from experiments.search_lab.harness.schema import AnalysisResult, ConsequenceKin
 from experiments.search_lab.resources import symbolic_physics as phys
 from experiments.search_lab.strategies.common import Claim, Scene, Walk, build, follow
 from experiments.search_lab.strategies.r1_forward_trajectory import payoff_claim
-from experiments.search_lab.strategies.r6_evolved import agreed, persistence
+from experiments.search_lab.strategies.r6_evolved import agreed
 from experiments.search_lab.strategies.translate import Candidate, candidates
 
 CENTRE = chess.BB_FILE_C | chess.BB_FILE_D | chess.BB_FILE_E | chess.BB_FILE_F
@@ -75,7 +75,7 @@ def standing_causes(scene: Scene, walk: Walk) -> Iterator[tuple[Candidate, str, 
         elif one.concept in ("castling_denied", "king_in_centre"):
             stays = 0.0 if castles(scene) else 1.0
         else:
-            stays = 0.0 if bluffed(one, scene, walk) else persistence(one, scene, walk)
+            stays = 0.0 if bluffed(one, scene, walk) else 1.0
         if one.concept == "pile_up":
             one = replace(one, kinds=pile_kinds(scene, calm))
         yield one, f"{variant(scene.board, one)}/{'조용' if calm else '교환'}", stays
