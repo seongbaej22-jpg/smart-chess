@@ -1,0 +1,16 @@
+{
+ "sha256": {
+  "practice": "829a1a675d329b64fe9a7e5b9064549c8a0b4974b5f976209c0a09f80e5ab602",
+  "sealed": "277e2c0c65684d5a0c70cb68051d014e00f40b0016fde3faf24d0b60c757fb92"
+ },
+ "counts": {
+  "practice": {
+   "sts": 150,
+   "lichess": 136
+  },
+  "sealed": {
+   "sts": 150,
+   "lichess": 136
+  }
+ }
+}

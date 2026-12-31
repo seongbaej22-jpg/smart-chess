@@ -1,0 +1,1992 @@
+{
+ "questions": [
+  {
+   "id": "p-advanced_pawn-01",
+   "source": "lichess",
+   "theme": "advanced_pawn",
+   "origin": "HWB2B",
+   "fen": "8/5k2/7B/7P/pp2p1P1/P1P1P3/4K3/8 b - - 0 38",
+   "move": "b4a3"
+  },
+  {
+   "id": "p-advanced_pawn-02",
+   "source": "lichess",
+   "theme": "advanced_pawn",
+   "origin": "L7WFf",
+   "fen": "7N/1p6/1k6/1p3P2/2p5/P1n2K2/5P2/3q3R w - - 0 49",
+   "move": "h1d1"
+  },
+  {
+   "id": "p-advanced_pawn-03",
+   "source": "lichess",
+   "theme": "advanced_pawn",
+   "origin": "KHMTl",
+   "fen": "8/3b4/1Pk5/p1p5/6p1/P1PB1pP1/5K2/8 w - - 1 44",
+   "move": "d3b5"
+  },
+  {
+   "id": "p-advanced_pawn-04",
+   "source": "lichess",
+   "theme": "advanced_pawn",
+   "origin": "m0ULg",
+   "fen": "8/2k1R2p/2p5/1p6/1Pb3pN/p2p2P1/P1P2n1P/1K6 b - - 1 32",
+   "move": "c7d8"
+  },
+  {
+   "id": "p-advanced_pawn-05",
+   "source": "lichess",
+   "theme": "advanced_pawn",
+   "origin": "km2RZ",
+   "fen": "r1bq1rk1/1pp3pp/p1nb4/4P3/4p3/P1P2N1P/1P2BPP1/R1BQ1RK1 b - - 0 13",
+   "move": "e4f3"
+  },
+  {
+   "id": "p-advanced_pawn-06",
+   "source": "lichess",
+   "theme": "advanced_pawn",
+   "origin": "FhUix",
+   "fen": "8/R2P3p/4kpp1/2P1p3/7P/5PK1/p2r2P1/8 w - - 1 41",
+   "move": "c5c6"
+  },
+  {
+   "id": "p-advanced_pawn-07",
+   "source": "lichess",
+   "theme": "advanced_pawn",
+   "origin": "N2pR5",
+   "fen": "8/6p1/P1K1nkp1/1P6/3b4/8/6Bp/8 w - - 1 43",
+   "move": "b5b6"
+  },
+  {
+   "id": "p-advanced_pawn-08",
+   "source": "lichess",
+   "theme": "advanced_pawn",
+   "origin": "LU3Ly",
+   "fen": "1kr5/1p2Q3/p2P4/P3p3/3qPp2/3p4/5PPP/5RK1 b - - 2 29",
+   "move": "d3d2"
+  },
+  {
+   "id": "p-attraction-01",
+   "source": "lichess",
+   "theme": "attraction",
+   "origin": "SABSG",
+   "fen": "3k1r2/6p1/1R1p1q1p/P7/4b3/8/4NbPP/3Q1R1K b - - 0 21",
+   "move": "e4g2"
+  },
+  {
+   "id": "p-attraction-02",
+   "source": "lichess",
+   "theme": "attraction",
+   "origin": "wfO6r",
+   "fen": "3r2k1/2p3p1/2q2p2/8/8/4P1P1/PQ3R1P/6K1 b - - 3 34",
+   "move": "d8d1"
+  },
+  {
+   "id": "p-attraction-03",
+   "source": "lichess",
+   "theme": "attraction",
+   "origin": "oOQmq",
+   "fen": "6rk/5p1p/5PpQ/1q1p4/p4R2/7P/P5P1/1r3R1K w - - 2 37",
+   "move": "h6h7"
+  },
+  {
+   "id": "p-attraction-04",
+   "source": "lichess",
+   "theme": "attraction",
+   "origin": "cogMD",
+   "fen": "8/5pbk/2Q3pp/2B1P3/5P2/1B2r3/P2r1qPP/6RK b - - 10 36",
+   "move": "f2g1"
+  },
+  {
+   "id": "p-attraction-05",
+   "source": "lichess",
+   "theme": "attraction",
+   "origin": "3cQhm",
+   "fen": "5r1k/p3R2p/6p1/3q4/5bQ1/5P2/7P/2r3RK w - - 1 35",
+   "move": "e7h7"
+  },
+  {
+   "id": "p-attraction-06",
+   "source": "lichess",
+   "theme": "attraction",
+   "origin": "o35N1",
+   "fen": "r5rk/pR5p/6p1/3n1N2/6R1/8/P4PKP/8 w - - 0 47",
+   "move": "b7h7"
+  },
+  {
+   "id": "p-attraction-07",
+   "source": "lichess",
+   "theme": "attraction",
+   "origin": "eosWy",
+   "fen": "8/p7/3p2p1/Q1p2q2/5p2/4r3/P4kPK/1R6 w - - 8 42",
+   "move": "a5d2"
+  },
+  {
+   "id": "p-attraction-08",
+   "source": "lichess",
+   "theme": "attraction",
+   "origin": "BjMbI",
+   "fen": "2Q5/pp3k1p/2p2p2/P7/2Nr1n2/8/1P3P1P/4rBK1 b - - 2 28",
+   "move": "e1f1"
+  },
+  {
+   "id": "p-back_rank-01",
+   "source": "lichess",
+   "theme": "back_rank",
+   "origin": "rmbtq",
+   "fen": "1k1r3r/pp6/3pp1p1/1q1p3p/1P3Q2/P2nP1BP/2R2PP1/2R3K1 w - - 3 24",
+   "move": "f4d6"
+  },
+  {
+   "id": "p-back_rank-02",
+   "source": "lichess",
+   "theme": "back_rank",
+   "origin": "spo6w",
+   "fen": "6k1/5pp1/p4Bbp/8/P7/2q1P3/1Q1r1PPP/R4K1R b - - 0 25",
+   "move": "c3d3"
+  },
+  {
+   "id": "p-back_rank-03",
+   "source": "lichess",
+   "theme": "back_rank",
+   "origin": "2krny",
+   "fen": "1k3rr1/ppp2Q2/1q1b4/3P4/7P/1P3RPK/P7/4R3 w - - 3 30",
+   "move": "f7f8"
+  },
+  {
+   "id": "p-back_rank-04",
+   "source": "lichess",
+   "theme": "back_rank",
+   "origin": "xba6J",
+   "fen": "2r3k1/pQ3ppp/2p1b3/3p4/8/1B5P/PPPq2r1/1K2R1R1 w - - 1 24",
+   "move": "b7c8"
+  },
+  {
+   "id": "p-back_rank-05",
+   "source": "lichess",
+   "theme": "back_rank",
+   "origin": "6q2ny",
+   "fen": "2kr4/1pp2Q2/p3pN2/1b2q3/8/5P2/PPP3PP/1R4K1 b - - 2 23",
+   "move": "e5d4"
+  },
+  {
+   "id": "p-back_rank-06",
+   "source": "lichess",
+   "theme": "back_rank",
+   "origin": "4I1Z3",
+   "fen": "2r4k/p2Q2p1/1p3bP1/2r4p/7P/3N4/PPq2P2/K2RR3 b - - 4 29",
+   "move": "f6b2"
+  },
+  {
+   "id": "p-back_rank-07",
+   "source": "lichess",
+   "theme": "back_rank",
+   "origin": "kETDc",
+   "fen": "1r4k1/1b1Q2pp/p7/2p5/4p1B1/P7/7q/2K2R2 w - - 4 34",
+   "move": "d7f7"
+  },
+  {
+   "id": "p-back_rank-08",
+   "source": "lichess",
+   "theme": "back_rank",
+   "origin": "BhzsP",
+   "fen": "Qnk1rr2/p1pp3p/1p1b3P/5p2/3N2n1/8/PPP2PP1/2K2B1R b - - 5 24",
+   "move": "d6f4"
+  },
+  {
+   "id": "p-clearance-01",
+   "source": "lichess",
+   "theme": "clearance",
+   "origin": "9WTTL",
+   "fen": "5rk1/Bp4bp/3pN3/p2Pp3/4Pp1n/3N1Pnq/PP2BK2/2RQ1R2 b - - 3 27",
+   "move": "g3e4"
+  },
+  {
+   "id": "p-clearance-02",
+   "source": "lichess",
+   "theme": "clearance",
+   "origin": "NMPGZ",
+   "fen": "8/1p5p/3q2pk/3Pnp2/1P1Qn3/5P1P/P5P1/2R3K1 b - - 0 30",
+   "move": "e5f3"
+  },
+  {
+   "id": "p-clearance-03",
+   "source": "lichess",
+   "theme": "clearance",
+   "origin": "MlAic",
+   "fen": "r3rk2/ppp2pp1/5b2/3p2p1/7P/2PK4/PP1N1P2/4R2R w - - 0 23",
+   "move": "h4g5"
+  },
+  {
+   "id": "p-clearance-04",
+   "source": "lichess",
+   "theme": "clearance",
+   "origin": "PiFiW",
+   "fen": "3n4/kpq5/pr6/P1n1p1p1/2Pp2Pp/Q2P1P1P/3BN1K1/8 w - - 0 44",
+   "move": "a5b6"
+  },
+  {
+   "id": "p-clearance-05",
+   "source": "lichess",
+   "theme": "clearance",
+   "origin": "HqDDP",
+   "fen": "8/1p2r1nk/p5pp/3Pq3/6P1/PB1Q3P/1P1R4/6K1 b - - 12 44",
+   "move": "e5e1"
+  },
+  {
+   "id": "p-clearance-06",
+   "source": "lichess",
+   "theme": "clearance",
+   "origin": "fyLsu",
+   "fen": "8/1PR5/2K3k1/5p2/1r5p/8/8/8 w - - 0 56",
+   "move": "c6c5"
+  },
+  {
+   "id": "p-clearance-07",
+   "source": "lichess",
+   "theme": "clearance",
+   "origin": "xJahf",
+   "fen": "3r4/1p4p1/1p1N3p/pP1b2kP/P4nP1/B5K1/3P1r2/R7 w - - 0 39",
+   "move": "d6e4"
+  },
+  {
+   "id": "p-clearance-08",
+   "source": "lichess",
+   "theme": "clearance",
+   "origin": "EbrZo",
+   "fen": "r1bq1rk1/ppp2ppp/3p1n2/3Np1B1/4P3/b2P1N1P/PnP2PP1/R1Q2RK1 w - - 2 11",
+   "move": "g5f6"
+  },
+  {
+   "id": "p-deflection-01",
+   "source": "lichess",
+   "theme": "deflection",
+   "origin": "gTJq0",
+   "fen": "1k1r2r1/ppn5/8/2R4Q/5q2/1P4N1/P1P2PK1/5R2 b - - 0 31",
+   "move": "g8g3"
+  },
+  {
+   "id": "p-deflection-02",
+   "source": "lichess",
+   "theme": "deflection",
+   "origin": "VZ2dz",
+   "fen": "3rk2r/pp3ppp/2p5/8/8/P1P5/2K2nPP/3R3R w k - 0 23",
+   "move": "h1e1"
+  },
+  {
+   "id": "p-deflection-03",
+   "source": "lichess",
+   "theme": "deflection",
+   "origin": "iRMAi",
+   "fen": "5rk1/p5bp/4p3/4P3/3P2Q1/1q4B1/6P1/3R2K1 b - - 6 36",
+   "move": "h7h5"
+  },
+  {
+   "id": "p-deflection-04",
+   "source": "lichess",
+   "theme": "deflection",
+   "origin": "s8ZsZ",
+   "fen": "8/7p/8/1R1prR2/3k4/K5P1/P6r/8 w - - 2 35",
+   "move": "b5b4"
+  },
+  {
+   "id": "p-deflection-05",
+   "source": "lichess",
+   "theme": "deflection",
+   "origin": "2kVo3",
+   "fen": "5rk1/R4Np1/4p3/8/1r1n4/2nB4/6PP/5RK1 w - - 0 27",
+   "move": "f7h6"
+  },
+  {
+   "id": "p-deflection-06",
+   "source": "lichess",
+   "theme": "deflection",
+   "origin": "5QWik",
+   "fen": "5r2/6kp/1p2P3/3p3P/1ppp1R2/1P2n2B/P7/2K5 w - - 9 42",
+   "move": "h5h6"
+  },
+  {
+   "id": "p-deflection-07",
+   "source": "lichess",
+   "theme": "deflection",
+   "origin": "8VuIQ",
+   "fen": "3rr3/1b1q1kpQ/pp2pp1p/2p1n2P/P4BP1/2P1P2R/5P2/RB2K3 w Q - 4 24",
+   "move": "b1g6"
+  },
+  {
+   "id": "p-deflection-08",
+   "source": "lichess",
+   "theme": "deflection",
+   "origin": "MVxVo",
+   "fen": "2r3k1/2qQ1pp1/p2p3p/1p6/8/8/5PPP/4RK2 w - - 3 26",
+   "move": "e1e8"
+  },
+  {
+   "id": "p-discovered-01",
+   "source": "lichess",
+   "theme": "discovered",
+   "origin": "Q10sM",
+   "fen": "r1b2rk1/ppp2pp1/3p1q1p/n1b1p3/2B1P3/2NP1N2/PPPQ1PPP/2KR3R w - - 4 10",
+   "move": "c3d5"
+  },
+  {
+   "id": "p-discovered-02",
+   "source": "lichess",
+   "theme": "discovered",
+   "origin": "DdhlX",
+   "fen": "r4rk1/pp4pp/8/3p4/5qn1/2PQ1N2/PP2RPP1/4R2K b - - 3 20",
+   "move": "f4h6"
+  },
+  {
+   "id": "p-discovered-03",
+   "source": "lichess",
+   "theme": "discovered",
+   "origin": "5x84b",
+   "fen": "4kb1r/4nppp/1qb1p3/2ppN3/1n2PP2/1QNP4/1P1BB1PP/4K2R b Kk - 3 18",
+   "move": "b4d3"
+  },
+  {
+   "id": "p-discovered-04",
+   "source": "lichess",
+   "theme": "discovered",
+   "origin": "rEmrs",
+   "fen": "r6r/pp2k1b1/1qnp1npp/2p1p3/4PP2/2N4Q/PPPP2PP/R1B2RK1 w - - 2 14",
+   "move": "f4e5"
+  },
+  {
+   "id": "p-discovered-05",
+   "source": "lichess",
+   "theme": "discovered",
+   "origin": "dcyBa",
+   "fen": "2r1r1k1/p4p2/1p4q1/3Q4/8/5P2/PPP4P/2KR2R1 b - - 2 24",
+   "move": "c8c2"
+  },
+  {
+   "id": "p-discovered-06",
+   "source": "lichess",
+   "theme": "discovered",
+   "origin": "tV7i0",
+   "fen": "8/8/1k4q1/1p4n1/8/2Q5/PP5P/5RK1 b - - 16 55",
+   "move": "g5e4"
+  },
+  {
+   "id": "p-discovered-07",
+   "source": "lichess",
+   "theme": "discovered",
+   "origin": "5ry3b",
+   "fen": "rn1qk2r/pp1bbppp/3p1n2/3Np1B1/4P3/5NP1/PPP2PBP/R2QR1K1 b kq - 0 11",
+   "move": "f6d5"
+  },
+  {
+   "id": "p-discovered-08",
+   "source": "lichess",
+   "theme": "discovered",
+   "origin": "61rI3",
+   "fen": "1r3rk1/2q5/4p2p/3p3p/1P1B4/P5nP/6PK/R1Q1R3 b - - 0 28",
+   "move": "g3f1"
+  },
+  {
+   "id": "p-fork-01",
+   "source": "lichess",
+   "theme": "fork",
+   "origin": "BFEZR",
+   "fen": "r5k1/3b2p1/p3p1p1/1p1pP1r1/2pP3q/1P4RP/P4PPN/3Q1RK1 w - - 7 23",
+   "move": "h2f3"
+  },
+  {
+   "id": "p-fork-02",
+   "source": "lichess",
+   "theme": "fork",
+   "origin": "Tk5hw",
+   "fen": "r1b1kb1r/ppp2ppp/2n1qn2/8/8/2N1B3/PPQ2PPP/2KR1BNR w kq - 3 10",
+   "move": "c3b5"
+  },
+  {
+   "id": "p-fork-03",
+   "source": "lichess",
+   "theme": "fork",
+   "origin": "bRNDI",
+   "fen": "r7/P4k2/4p1p1/2B1PpPp/1R2pn1P/2P5/1K6/8 b - - 1 44",
+   "move": "f4d3"
+  },
+  {
+   "id": "p-fork-04",
+   "source": "lichess",
+   "theme": "fork",
+   "origin": "H6M85",
+   "fen": "4rrk1/pp3p1p/8/3p1R1q/3Nn1p1/2PQ2P1/PP4PP/R6K b - - 1 22",
+   "move": "h5f5"
+  },
+  {
+   "id": "p-fork-05",
+   "source": "lichess",
+   "theme": "fork",
+   "origin": "RlVJB",
+   "fen": "2rq3r/5Qbk/3p4/2PPp3/4PpN1/2N2n1K/PP4R1/2R1B3 b - - 2 31",
+   "move": "f3g5"
+  },
+  {
+   "id": "p-fork-06",
+   "source": "lichess",
+   "theme": "fork",
+   "origin": "sANhD",
+   "fen": "2B3k1/pp2R2p/2p2np1/8/8/5KP1/r6P/8 w - - 0 31",
+   "move": "c8e6"
+  },
+  {
+   "id": "p-fork-07",
+   "source": "lichess",
+   "theme": "fork",
+   "origin": "wHh1V",
+   "fen": "rn1qk1nr/pp2ppbp/2Pp2p1/1B6/4P1b1/5N2/PPP2PPP/RNBQK2R b KQkq - 0 6",
+   "move": "d8a5"
+  },
+  {
+   "id": "p-fork-08",
+   "source": "lichess",
+   "theme": "fork",
+   "origin": "XYTHf",
+   "fen": "2r1r3/ppqnb1k1/4p1pN/3p2B1/3P1P2/8/PP5Q/1K1R1B1n w - - 4 28",
+   "move": "h6f5"
+  },
+  {
+   "id": "p-hanging-01",
+   "source": "lichess",
+   "theme": "hanging",
+   "origin": "PHecj",
+   "fen": "rnbq1rk1/p4ppp/2pb4/4P1N1/2B2n2/8/PPP2PPP/RNBQ1RK1 b - - 0 10",
+   "move": "d8g5"
+  },
+  {
+   "id": "p-hanging-02",
+   "source": "lichess",
+   "theme": "hanging",
+   "origin": "z5Sgg",
+   "fen": "2r3k1/1p1q1ppp/1Q1P4/4pR2/p3r3/P1P4P/1P4P1/2KR4 b - - 0 24",
+   "move": "d7f5"
+  },
+  {
+   "id": "p-hanging-03",
+   "source": "lichess",
+   "theme": "hanging",
+   "origin": "RLHFP",
+   "fen": "r1b2rk1/7p/3qp1NP/pp3p2/3Pp3/4Q3/PPP2PP1/2KR3R b - - 0 20",
+   "move": "h7g6"
+  },
+  {
+   "id": "p-hanging-04",
+   "source": "lichess",
+   "theme": "hanging",
+   "origin": "kqVqj",
+   "fen": "2r1r1k1/p2n1pp1/3b4/R1nN4/3p1BP1/P6P/2P1bPB1/4R1K1 w - - 2 23",
+   "move": "f4d6"
+  },
+  {
+   "id": "p-hanging-05",
+   "source": "lichess",
+   "theme": "hanging",
+   "origin": "gOnY8",
+   "fen": "2r2rk1/pb1q1pBp/1p1bp3/2p2P2/3pP3/1P1P2N1/P2P2PP/R2Q1R1K b - - 0 18",
+   "move": "g8g7"
+  },
+  {
+   "id": "p-hanging-06",
+   "source": "lichess",
+   "theme": "hanging",
+   "origin": "a6CLC",
+   "fen": "1r6/7p/3k2p1/PBp5/8/8/8/R6K b - - 2 39",
+   "move": "b8b5"
+  },
+  {
+   "id": "p-hanging-07",
+   "source": "lichess",
+   "theme": "hanging",
+   "origin": "UMvNG",
+   "fen": "r1b1r1k1/pp4q1/3P4/2pn1p1p/2P1p1p1/4P1P1/P2Q1PBP/2RR2K1 w - - 0 24",
+   "move": "d2d5"
+  },
+  {
+   "id": "p-hanging-08",
+   "source": "lichess",
+   "theme": "hanging",
+   "origin": "4U47c",
+   "fen": "r1bq1r1k/p4ppB/1p2p3/2npP1bQ/5B2/2P1R3/PP3PPP/RN4K1 b - - 2 15",
+   "move": "g5f4"
+  },
+  {
+   "id": "p-interference-01",
+   "source": "lichess",
+   "theme": "interference",
+   "origin": "n46sm",
+   "fen": "2rq2r1/1pk1n3/p4p1p/3pbB1Q/8/2P4P/PP1N1PP1/R3R1K1 b - - 6 20",
+   "move": "g8g5"
+  },
+  {
+   "id": "p-interference-02",
+   "source": "lichess",
+   "theme": "interference",
+   "origin": "TX7Xj",
+   "fen": "5rk1/1p2R1p1/p1b5/5qPp/2PQ4/7P/PP3P2/4R1K1 b - - 2 36",
+   "move": "f5g5"
+  },
+  {
+   "id": "p-interference-03",
+   "source": "lichess",
+   "theme": "interference",
+   "origin": "2nA3A",
+   "fen": "5k2/1b3p2/p4P2/4PK2/2B3Q1/4q2P/P7/8 b - - 6 46",
+   "move": "b7c8"
+  },
+  {
+   "id": "p-interference-04",
+   "source": "lichess",
+   "theme": "interference",
+   "origin": "YN2da",
+   "fen": "3Q1bk1/pp3p2/8/1r4pR/2b5/P1P2N2/3K4/r2R4 b - - 7 36",
+   "move": "b5b2"
+  },
+  {
+   "id": "p-interference-05",
+   "source": "lichess",
+   "theme": "interference",
+   "origin": "ZsiBK",
+   "fen": "4k2r/8/p2pb1p1/2p1p3/P1P1P3/3P1PPp/2RQ2qR/1N2K3 b k - 0 34",
+   "move": "g2g1"
+  },
+  {
+   "id": "p-interference-06",
+   "source": "lichess",
+   "theme": "interference",
+   "origin": "zJrd9",
+   "fen": "Qn1qkb1r/p3pppp/1p6/1b6/3P4/4P3/PP3PPP/R1B1K1NR b KQk - 0 10",
+   "move": "b5c6"
+  },
+  {
+   "id": "p-interference-07",
+   "source": "lichess",
+   "theme": "interference",
+   "origin": "hMOr9",
+   "fen": "5r2/7p/3p4/3Pk1p1/2P1p3/5r1P/P1B1R1K1/8 w - - 0 35",
+   "move": "e2e4"
+  },
+  {
+   "id": "p-interference-08",
+   "source": "lichess",
+   "theme": "interference",
+   "origin": "dLXYB",
+   "fen": "r2qbr1k/p1p1b2n/2pp4/5p1Q/2P4P/2NBP1R1/PP3PP1/R3K3 w Q - 5 18",
+   "move": "h5h6"
+  },
+  {
+   "id": "p-intermezzo-01",
+   "source": "lichess",
+   "theme": "intermezzo",
+   "origin": "5nlUc",
+   "fen": "rn2kb1r/pp2pppp/3p4/2nP4/1Q6/2N2q2/PP3PPP/R1B1K2R w KQkq - 0 14",
+   "move": "b4b5"
+  },
+  {
+   "id": "p-intermezzo-02",
+   "source": "lichess",
+   "theme": "intermezzo",
+   "origin": "cpY5y",
+   "fen": "2rR1nk1/6pp/1p3p2/p1p1p3/P3P3/1qB2N2/1PP1KPPP/8 w - - 0 26",
+   "move": "d8f8"
+  },
+  {
+   "id": "p-intermezzo-03",
+   "source": "lichess",
+   "theme": "intermezzo",
+   "origin": "TX6Uc",
+   "fen": "3r2k1/6bp/p5p1/NB3p2/1P2p3/4q3/P4PPP/5RK1 w - - 0 34",
+   "move": "b5c4"
+  },
+  {
+   "id": "p-intermezzo-04",
+   "source": "lichess",
+   "theme": "intermezzo",
+   "origin": "SjgY3",
+   "fen": "r4rk1/p5b1/1pq2pQ1/2p1p1Bp/7P/P1P1Pb2/1P3PP1/2KR3R w - - 0 18",
+   "move": "g5h6"
+  },
+  {
+   "id": "p-intermezzo-05",
+   "source": "lichess",
+   "theme": "intermezzo",
+   "origin": "brZHg",
+   "fen": "r1bqk2r/pp1pbppp/2n1p3/1B4B1/Q3n3/5N2/PPP2PPP/RN2K2R w KQkq - 0 8",
+   "move": "g5e7"
+  },
+  {
+   "id": "p-intermezzo-06",
+   "source": "lichess",
+   "theme": "intermezzo",
+   "origin": "6xCNo",
+   "fen": "Q3rb2/5k1p/p4pp1/1p3p2/2pP1P2/P1P1r1P1/1P1B3P/4RK2 b - - 0 27",
+   "move": "e3e1"
+  },
+  {
+   "id": "p-intermezzo-07",
+   "source": "lichess",
+   "theme": "intermezzo",
+   "origin": "rEzfh",
+   "fen": "2kr1b1r/ppp2ppp/2n5/4P3/4B3/4Bb2/PPP2PPP/R2QK2R b KQ - 0 11",
+   "move": "d8d1"
+  },
+  {
+   "id": "p-intermezzo-08",
+   "source": "lichess",
+   "theme": "intermezzo",
+   "origin": "CSylw",
+   "fen": "r4rk1/2q2Rpp/4p3/8/5Q2/p4P2/5PKP/8 w - - 0 35",
+   "move": "f7f8"
+  },
+  {
+   "id": "p-king_hunt-01",
+   "source": "lichess",
+   "theme": "king_hunt",
+   "origin": "YFUYt",
+   "fen": "r1br3k/pp3pp1/4pb1B/8/2R5/1q1B1P2/4KP1P/5QR1 w - - 3 25",
+   "move": "h6g7"
+  },
+  {
+   "id": "p-king_hunt-02",
+   "source": "lichess",
+   "theme": "king_hunt",
+   "origin": "zoigT",
+   "fen": "r4rk1/3b1ppp/p2p1b2/3N4/2QqP2P/8/PPP3P1/2K2R1R w - - 2 21",
+   "move": "d5f6"
+  },
+  {
+   "id": "p-king_hunt-03",
+   "source": "lichess",
+   "theme": "king_hunt",
+   "origin": "64Ab3",
+   "fen": "3rr2k/pp6/1qp2p2/5P1p/2Q1Bp1P/1PP1bPp1/P5P1/3R1R1K w - - 3 34",
+   "move": "c4f7"
+  },
+  {
+   "id": "p-king_hunt-04",
+   "source": "lichess",
+   "theme": "king_hunt",
+   "origin": "4hcxn",
+   "fen": "r1bq1rk1/1pp3p1/2n3n1/p1b1p3/P1NpP3/2PP2PN/1P5P/R1BQRB1K b - - 0 16",
+   "move": "f8f1"
+  },
+  {
+   "id": "p-king_hunt-05",
+   "source": "lichess",
+   "theme": "king_hunt",
+   "origin": "3aEZG",
+   "fen": "2kr2r1/1p1n1p2/p1p5/4pN1p/1Q2P1q1/2P1b1P1/PP3P2/R2R2K1 w - - 0 25",
+   "move": "f5d6"
+  },
+  {
+   "id": "p-king_hunt-06",
+   "source": "lichess",
+   "theme": "king_hunt",
+   "origin": "TXpyx",
+   "fen": "2kr3r/Qpp3bp/3p1n2/1q1B4/5B2/P1P5/1P1K3R/R7 w - - 1 25",
+   "move": "d5e6"
+  },
+  {
+   "id": "p-king_hunt-07",
+   "source": "lichess",
+   "theme": "king_hunt",
+   "origin": "qvDRN",
+   "fen": "r1b3k1/ppp2q1p/3pN3/3P1P2/PPP1r1PQ/8/1b6/R4RK1 w - - 0 27",
+   "move": "h4d8"
+  },
+  {
+   "id": "p-king_hunt-08",
+   "source": "lichess",
+   "theme": "king_hunt",
+   "origin": "0ILUa",
+   "fen": "r1bq1rk1/1p3ppp/p1n5/3p1N1Q/8/3Bb3/PPP2PPP/R3R1K1 w - - 0 14",
+   "move": "f5e7"
+  },
+  {
+   "id": "p-pin-01",
+   "source": "lichess",
+   "theme": "pin",
+   "origin": "exvnx",
+   "fen": "2rr2k1/5pbp/6p1/p7/Pq2p3/1P2P1P1/Q3NP1P/2RR2K1 b - - 1 27",
+   "move": "c8c1"
+  },
+  {
+   "id": "p-pin-02",
+   "source": "lichess",
+   "theme": "pin",
+   "origin": "2y4UZ",
+   "fen": "r4rk1/pp6/2p1Pp1b/3p1Qq1/3P3R/7P/PP4P1/2R3K1 w - - 1 24",
+   "move": "h4g4"
+  },
+  {
+   "id": "p-pin-03",
+   "source": "lichess",
+   "theme": "pin",
+   "origin": "yyoVV",
+   "fen": "b4rk1/5pp1/2p3q1/2Q5/1Pn5/8/P4PPP/1R2R1K1 b - - 2 24",
+   "move": "c4d2"
+  },
+  {
+   "id": "p-pin-04",
+   "source": "lichess",
+   "theme": "pin",
+   "origin": "qWmNr",
+   "fen": "3r3Q/2k1rBQ1/pp1p4/8/2P1b3/6P1/PP3P1K/8 b - - 0 32",
+   "move": "d8h8"
+  },
+  {
+   "id": "p-pin-05",
+   "source": "lichess",
+   "theme": "pin",
+   "origin": "9VoO7",
+   "fen": "4B1k1/Q4p2/1p2pq1p/n4n2/6p1/8/r4PPP/3RN1K1 w - - 0 26",
+   "move": "e8f7"
+  },
+  {
+   "id": "p-pin-06",
+   "source": "lichess",
+   "theme": "pin",
+   "origin": "VgT6j",
+   "fen": "6rk/7p/p4p2/5N2/3Qn1p1/1P2P3/PBr2qPP/3R3K w - - 4 29",
+   "move": "d4f6"
+  },
+  {
+   "id": "p-pin-07",
+   "source": "lichess",
+   "theme": "pin",
+   "origin": "jV0ne",
+   "fen": "r6r/pbk1pp2/1p1p2n1/3P1Q1R/2q1N3/8/PP2N3/4RK2 w - - 6 32",
+   "move": "e1c1"
+  },
+  {
+   "id": "p-pin-08",
+   "source": "lichess",
+   "theme": "pin",
+   "origin": "NfXD0",
+   "fen": "5k2/p4ppp/pbq1p3/4P3/8/1Q6/P2N1PPP/2r2RK1 w - - 2 22",
+   "move": "b3a3"
+  },
+  {
+   "id": "p-remove_defender-01",
+   "source": "lichess",
+   "theme": "remove_defender",
+   "origin": "PdUnC",
+   "fen": "3r2k1/1R3p2/p2q2p1/4Q1Bp/4nP2/7P/P5PK/8 b - - 2 32",
+   "move": "d6e5"
+  },
+  {
+   "id": "p-remove_defender-02",
+   "source": "lichess",
+   "theme": "remove_defender",
+   "origin": "nlU3f",
+   "fen": "r2q1rk1/p4pbp/2p1p1p1/1b6/N7/P1B1P3/1P3PPP/R2QR1K1 b - - 3 17",
+   "move": "d8d1"
+  },
+  {
+   "id": "p-remove_defender-03",
+   "source": "lichess",
+   "theme": "remove_defender",
+   "origin": "GdPB7",
+   "fen": "3r2k1/2p2pbp/1p6/5n2/8/1N3QB1/PP2q1B1/R5K1 b - - 5 27",
+   "move": "e2f3"
+  },
+  {
+   "id": "p-remove_defender-04",
+   "source": "lichess",
+   "theme": "remove_defender",
+   "origin": "cS6F8",
+   "fen": "6k1/5p2/2B2P2/p1N2K2/1p1r4/2P5/2P5/8 b - - 0 63",
+   "move": "d4c4"
+  },
+  {
+   "id": "p-remove_defender-05",
+   "source": "lichess",
+   "theme": "remove_defender",
+   "origin": "S7GJT",
+   "fen": "r4rk1/p1pbqppp/1b3n2/8/3P4/2P2Q2/PP2NPPP/RNB2RK1 b - - 6 13",
+   "move": "d7g4"
+  },
+  {
+   "id": "p-remove_defender-06",
+   "source": "lichess",
+   "theme": "remove_defender",
+   "origin": "pr7ul",
+   "fen": "r4rk1/pp1q1ppp/2p5/2bp1b2/3Bn3/1P1B4/P1PPNPPP/R2Q1RK1 w - - 1 13",
+   "move": "d3e4"
+  },
+  {
+   "id": "p-remove_defender-07",
+   "source": "lichess",
+   "theme": "remove_defender",
+   "origin": "A4hR0",
+   "fen": "3r3r/ppp1kppp/1b2bn2/4p1B1/2B1P3/2P5/PP1N1PPP/3RR1K1 b - - 7 13",
+   "move": "d8d2"
+  },
+  {
+   "id": "p-remove_defender-08",
+   "source": "lichess",
+   "theme": "remove_defender",
+   "origin": "0aDyQ",
+   "fen": "6k1/p2bb1pp/4pn2/1B1pB3/N3p3/1P2P2P/P4PP1/6K1 w - - 2 26",
+   "move": "e5f6"
+  },
+  {
+   "id": "p-skewer-01",
+   "source": "lichess",
+   "theme": "skewer",
+   "origin": "Enm33",
+   "fen": "4rq2/4Nkpp/1p1p2r1/2pP3Q/p1P1R3/7P/5P2/6K1 w - - 6 38",
+   "move": "e7g6"
+  },
+  {
+   "id": "p-skewer-02",
+   "source": "lichess",
+   "theme": "skewer",
+   "origin": "bOJTG",
+   "fen": "8/1k6/5R2/1p1p4/1P1P4/2P5/2K2p2/5r2 b - - 1 60",
+   "move": "f1a1"
+  },
+  {
+   "id": "p-skewer-03",
+   "source": "lichess",
+   "theme": "skewer",
+   "origin": "5xF58",
+   "fen": "r2q1rk1/1pp1bppp/1nb1pn2/p7/3PP3/1Q4P1/PP1NNPBP/R1BR2K1 b - - 1 16",
+   "move": "c6a4"
+  },
+  {
+   "id": "p-skewer-04",
+   "source": "lichess",
+   "theme": "skewer",
+   "origin": "HdREG",
+   "fen": "8/1p2r3/1p3k2/2p2p2/P4BpP/1PPR2P1/4rPK1/8 w - - 1 44",
+   "move": "f4g5"
+  },
+  {
+   "id": "p-skewer-05",
+   "source": "lichess",
+   "theme": "skewer",
+   "origin": "Q6nWW",
+   "fen": "r3k2r/p2n1p2/1pp4p/3pq1p1/8/PQ2PPP1/1P1B2KP/R4R2 w kq - 1 21",
+   "move": "d2c3"
+  },
+  {
+   "id": "p-skewer-06",
+   "source": "lichess",
+   "theme": "skewer",
+   "origin": "HvFjA",
+   "fen": "8/6Rp/p3pk1P/2B5/3P1ppK/5b2/5P2/4r3 w - - 2 40",
+   "move": "c5e7"
+  },
+  {
+   "id": "p-skewer-07",
+   "source": "lichess",
+   "theme": "skewer",
+   "origin": "yE6TC",
+   "fen": "r4rk1/p1pb1ppp/2p1p3/8/3qB3/5QP1/P1P2RPP/1R4K1 w - - 1 18",
+   "move": "b1d1"
+  },
+  {
+   "id": "p-skewer-08",
+   "source": "lichess",
+   "theme": "skewer",
+   "origin": "j0PD2",
+   "fen": "6k1/5pp1/6n1/p1pPp2q/PrN1P1b1/1P4P1/1R3K2/2R1Q3 b - - 8 37",
+   "move": "b4c4"
+  },
+  {
+   "id": "p-sts01-01",
+   "source": "sts",
+   "theme": "sts01",
+   "origin": "STS(v1.0) Undermine.061"
+  },
+  {
+   "id": "p-sts01-02",
+   "source": "sts",
+   "theme": "sts01",
+   "origin": "STS(v1.0) Undermine.052"
+  },
+  {
+   "id": "p-sts01-03",
+   "source": "sts",
+   "theme": "sts01",
+   "origin": "STS(v1.0) Undermine.047"
+  },
+  {
+   "id": "p-sts01-04",
+   "source": "sts",
+   "theme": "sts01",
+   "origin": "STS(v1.0) Undermine.015"
+  },
+  {
+   "id": "p-sts01-05",
+   "source": "sts",
+   "theme": "sts01",
+   "origin": "STS(v1.0) Undermine.039"
+  },
+  {
+   "id": "p-sts01-06",
+   "source": "sts",
+   "theme": "sts01",
+   "origin": "STS(v1.0) Undermine.069"
+  },
+  {
+   "id": "p-sts01-07",
+   "source": "sts",
+   "theme": "sts01",
+   "origin": "STS(v1.0) Undermine.041"
+  },
+  {
+   "id": "p-sts01-08",
+   "source": "sts",
+   "theme": "sts01",
+   "origin": "STS(v1.0) Undermine.035"
+  },
+  {
+   "id": "p-sts01-09",
+   "source": "sts",
+   "theme": "sts01",
+   "origin": "STS(v1.0) Undermine.020"
+  },
+  {
+   "id": "p-sts01-10",
+   "source": "sts",
+   "theme": "sts01",
+   "origin": "STS(v1.0) Undermine.056"
+  },
+  {
+   "id": "p-sts02-01",
+   "source": "sts",
+   "theme": "sts02",
+   "origin": "STS(v2.2) Open Files and Diagonals.076"
+  },
+  {
+   "id": "p-sts02-02",
+   "source": "sts",
+   "theme": "sts02",
+   "origin": "STS(v2.2) Open Files and Diagonals.080"
+  },
+  {
+   "id": "p-sts02-03",
+   "source": "sts",
+   "theme": "sts02",
+   "origin": "STS(v2.2) Open Files and Diagonals.086"
+  },
+  {
+   "id": "p-sts02-04",
+   "source": "sts",
+   "theme": "sts02",
+   "origin": "STS(v2.2) Open Files and Diagonals.005"
+  },
+  {
+   "id": "p-sts02-05",
+   "source": "sts",
+   "theme": "sts02",
+   "origin": "STS(v2.2) Open Files and Diagonals.057"
+  },
+  {
+   "id": "p-sts02-06",
+   "source": "sts",
+   "theme": "sts02",
+   "origin": "STS(v2.2) Open Files and Diagonals.019"
+  },
+  {
+   "id": "p-sts02-07",
+   "source": "sts",
+   "theme": "sts02",
+   "origin": "STS(v2.2) Open Files and Diagonals.093"
+  },
+  {
+   "id": "p-sts02-08",
+   "source": "sts",
+   "theme": "sts02",
+   "origin": "STS(v2.2) Open Files and Diagonals.007"
+  },
+  {
+   "id": "p-sts02-09",
+   "source": "sts",
+   "theme": "sts02",
+   "origin": "STS(v2.2) Open Files and Diagonals.010"
+  },
+  {
+   "id": "p-sts02-10",
+   "source": "sts",
+   "theme": "sts02",
+   "origin": "STS(v2.2) Open Files and Diagonals.084"
+  },
+  {
+   "id": "p-sts03-01",
+   "source": "sts",
+   "theme": "sts03",
+   "origin": "STS(v3.0) Knight Outposts/Repositioning/Centralization.065"
+  },
+  {
+   "id": "p-sts03-02",
+   "source": "sts",
+   "theme": "sts03",
+   "origin": "STS(v3.0) Knight Outposts/Repositioning/Centralization.005"
+  },
+  {
+   "id": "p-sts03-03",
+   "source": "sts",
+   "theme": "sts03",
+   "origin": "STS(v3.0) Knight Outposts/Repositioning/Centralization.099"
+  },
+  {
+   "id": "p-sts03-04",
+   "source": "sts",
+   "theme": "sts03",
+   "origin": "STS(v3.0) Knight Outposts/Centralization/Repositioning.023"
+  },
+  {
+   "id": "p-sts03-05",
+   "source": "sts",
+   "theme": "sts03",
+   "origin": "STS(v3.0) Knight Outposts/Repositioning/Centralization.076"
+  },
+  {
+   "id": "p-sts03-06",
+   "source": "sts",
+   "theme": "sts03",
+   "origin": "STS(v3.0) Knight Outposts/Repositioning/Centralization.037"
+  },
+  {
+   "id": "p-sts03-07",
+   "source": "sts",
+   "theme": "sts03",
+   "origin": "STS(v3.0) Knight Outposts/Repositioning/Centralization.036"
+  },
+  {
+   "id": "p-sts03-08",
+   "source": "sts",
+   "theme": "sts03",
+   "origin": "STS(v3.0) Knight Outposts/Repositioning/Centralization.019"
+  },
+  {
+   "id": "p-sts03-09",
+   "source": "sts",
+   "theme": "sts03",
+   "origin": "STS(v3.0) Knight Outposts/Repositioning/Centralization.040"
+  },
+  {
+   "id": "p-sts03-10",
+   "source": "sts",
+   "theme": "sts03",
+   "origin": "STS(v3.0) Knight Outposts/Repositioning/Centralization.039"
+  },
+  {
+   "id": "p-sts04-01",
+   "source": "sts",
+   "theme": "sts04",
+   "origin": "STS(v4.0) Square Vacancy.039"
+  },
+  {
+   "id": "p-sts04-02",
+   "source": "sts",
+   "theme": "sts04",
+   "origin": "STS(v4.0) Square Vacancy.014"
+  },
+  {
+   "id": "p-sts04-03",
+   "source": "sts",
+   "theme": "sts04",
+   "origin": "STS(v4.0) Square Vacancy.076"
+  },
+  {
+   "id": "p-sts04-04",
+   "source": "sts",
+   "theme": "sts04",
+   "origin": "STS(v4.0) Square Vacancy.048"
+  },
+  {
+   "id": "p-sts04-05",
+   "source": "sts",
+   "theme": "sts04",
+   "origin": "STS(v4.0) Square Vacancy.065"
+  },
+  {
+   "id": "p-sts04-06",
+   "source": "sts",
+   "theme": "sts04",
+   "origin": "STS(v4.0) Square Vacancy.084"
+  },
+  {
+   "id": "p-sts04-07",
+   "source": "sts",
+   "theme": "sts04",
+   "origin": "STS(v4.0) Square Vacancy.028"
+  },
+  {
+   "id": "p-sts04-08",
+   "source": "sts",
+   "theme": "sts04",
+   "origin": "STS(v4.0) Square Vacancy.012"
+  },
+  {
+   "id": "p-sts04-09",
+   "source": "sts",
+   "theme": "sts04",
+   "origin": "STS(v4.0) Square Vacancy.031"
+  },
+  {
+   "id": "p-sts04-10",
+   "source": "sts",
+   "theme": "sts04",
+   "origin": "STS(v4.0) Square Vacancy.017"
+  },
+  {
+   "id": "p-sts05-01",
+   "source": "sts",
+   "theme": "sts05",
+   "origin": "STS(v5.0) Bishop vs Knight.089"
+  },
+  {
+   "id": "p-sts05-02",
+   "source": "sts",
+   "theme": "sts05",
+   "origin": "STS(v5.0) Bishop vs Knight.050"
+  },
+  {
+   "id": "p-sts05-03",
+   "source": "sts",
+   "theme": "sts05",
+   "origin": "STS(v5.0) Bishop vs Knight.032"
+  },
+  {
+   "id": "p-sts05-04",
+   "source": "sts",
+   "theme": "sts05",
+   "origin": "STS(v5.0) Bishop vs Knight.042"
+  },
+  {
+   "id": "p-sts05-05",
+   "source": "sts",
+   "theme": "sts05",
+   "origin": "STS(v5.0) Bishop vs Knight.058"
+  },
+  {
+   "id": "p-sts05-06",
+   "source": "sts",
+   "theme": "sts05",
+   "origin": "STS(v5.0) Bishop vs Knight.034"
+  },
+  {
+   "id": "p-sts05-07",
+   "source": "sts",
+   "theme": "sts05",
+   "origin": "STS(v5.0) Bishop vs Knight.060"
+  },
+  {
+   "id": "p-sts05-08",
+   "source": "sts",
+   "theme": "sts05",
+   "origin": "STS(v5.0) Bishop vs Knight.083"
+  },
+  {
+   "id": "p-sts05-09",
+   "source": "sts",
+   "theme": "sts05",
+   "origin": "STS(v5.0) Bishop vs Knight.010"
+  },
+  {
+   "id": "p-sts05-10",
+   "source": "sts",
+   "theme": "sts05",
+   "origin": "STS(v5.0) Bishop vs Knight.038"
+  },
+  {
+   "id": "p-sts06-01",
+   "source": "sts",
+   "theme": "sts06",
+   "origin": "STS(v6.0) Recapturing.025"
+  },
+  {
+   "id": "p-sts06-02",
+   "source": "sts",
+   "theme": "sts06",
+   "origin": "STS(v6.0) Recapturing.003"
+  },
+  {
+   "id": "p-sts06-03",
+   "source": "sts",
+   "theme": "sts06",
+   "origin": "STS(v6.0) Recapturing.001"
+  },
+  {
+   "id": "p-sts06-04",
+   "source": "sts",
+   "theme": "sts06",
+   "origin": "STS(v6.0) Recapturing.063"
+  },
+  {
+   "id": "p-sts06-05",
+   "source": "sts",
+   "theme": "sts06",
+   "origin": "STS(v6.0) Recapturing.027"
+  },
+  {
+   "id": "p-sts06-06",
+   "source": "sts",
+   "theme": "sts06",
+   "origin": "STS(v6.0) Recapturing.075"
+  },
+  {
+   "id": "p-sts06-07",
+   "source": "sts",
+   "theme": "sts06",
+   "origin": "STS(v6.0) Recapturing.022"
+  },
+  {
+   "id": "p-sts06-08",
+   "source": "sts",
+   "theme": "sts06",
+   "origin": "STS(v6.0) Recapturing.021"
+  },
+  {
+   "id": "p-sts06-09",
+   "source": "sts",
+   "theme": "sts06",
+   "origin": "STS(v6.0) Recapturing.097"
+  },
+  {
+   "id": "p-sts06-10",
+   "source": "sts",
+   "theme": "sts06",
+   "origin": "STS(v6.0) Recapturing.099"
+  },
+  {
+   "id": "p-sts07-01",
+   "source": "sts",
+   "theme": "sts07",
+   "origin": "STS(v7.0) Offer of Simplification.030"
+  },
+  {
+   "id": "p-sts07-02",
+   "source": "sts",
+   "theme": "sts07",
+   "origin": "STS(v7.0) Offer of Simplification.007"
+  },
+  {
+   "id": "p-sts07-03",
+   "source": "sts",
+   "theme": "sts07",
+   "origin": "STS(v7.0) Offer of Simplification.011"
+  },
+  {
+   "id": "p-sts07-04",
+   "source": "sts",
+   "theme": "sts07",
+   "origin": "STS(v7.0) Offer of Simplification.084"
+  },
+  {
+   "id": "p-sts07-05",
+   "source": "sts",
+   "theme": "sts07",
+   "origin": "STS(v7.0) Offer of Simplification.048"
+  },
+  {
+   "id": "p-sts07-06",
+   "source": "sts",
+   "theme": "sts07",
+   "origin": "STS(v7.0) Offer of Simplification.100"
+  },
+  {
+   "id": "p-sts07-07",
+   "source": "sts",
+   "theme": "sts07",
+   "origin": "STS(v7.0) Offer of Simplification.063"
+  },
+  {
+   "id": "p-sts07-08",
+   "source": "sts",
+   "theme": "sts07",
+   "origin": "STS(v7.0) Offer of Simplification.015"
+  },
+  {
+   "id": "p-sts07-09",
+   "source": "sts",
+   "theme": "sts07",
+   "origin": "STS(v7.0) Offer of Simplification.082"
+  },
+  {
+   "id": "p-sts07-10",
+   "source": "sts",
+   "theme": "sts07",
+   "origin": "STS(v7.0) Offer of Simplification.050"
+  },
+  {
+   "id": "p-sts08-01",
+   "source": "sts",
+   "theme": "sts08",
+   "origin": "STS(v8.0) AKPC.090"
+  },
+  {
+   "id": "p-sts08-02",
+   "source": "sts",
+   "theme": "sts08",
+   "origin": "STS(v8.0) AKPC.039"
+  },
+  {
+   "id": "p-sts08-03",
+   "source": "sts",
+   "theme": "sts08",
+   "origin": "STS(v8.0) AKPC.051"
+  },
+  {
+   "id": "p-sts08-04",
+   "source": "sts",
+   "theme": "sts08",
+   "origin": "STS(v8.0) AKPC.040"
+  },
+  {
+   "id": "p-sts08-05",
+   "source": "sts",
+   "theme": "sts08",
+   "origin": "STS(v8.0) AKPC.020"
+  },
+  {
+   "id": "p-sts08-06",
+   "source": "sts",
+   "theme": "sts08",
+   "origin": "STS(v8.0) AKPC.041"
+  },
+  {
+   "id": "p-sts08-07",
+   "source": "sts",
+   "theme": "sts08",
+   "origin": "STS(v8.0) AKPC.017"
+  },
+  {
+   "id": "p-sts08-08",
+   "source": "sts",
+   "theme": "sts08",
+   "origin": "STS(v8.0) AKPC.065"
+  },
+  {
+   "id": "p-sts08-09",
+   "source": "sts",
+   "theme": "sts08",
+   "origin": "STS(v8.0) AKPC.063"
+  },
+  {
+   "id": "p-sts08-10",
+   "source": "sts",
+   "theme": "sts08",
+   "origin": "STS(v8.0) AKPC.013"
+  },
+  {
+   "id": "p-sts09-01",
+   "source": "sts",
+   "theme": "sts09",
+   "origin": "STS(v9.0) Advancement of a/b/c pawns.058"
+  },
+  {
+   "id": "p-sts09-02",
+   "source": "sts",
+   "theme": "sts09",
+   "origin": "STS(v9.0) Advancement of a/b/c pawns.046"
+  },
+  {
+   "id": "p-sts09-03",
+   "source": "sts",
+   "theme": "sts09",
+   "origin": "STS(v9.0) Advancement of a/b/c pawns.035"
+  },
+  {
+   "id": "p-sts09-04",
+   "source": "sts",
+   "theme": "sts09",
+   "origin": "STS(v9.0) Advancement of a/b/c pawns.065"
+  },
+  {
+   "id": "p-sts09-05",
+   "source": "sts",
+   "theme": "sts09",
+   "origin": "STS(v9.0) Advancement of a/b/c pawns.031"
+  },
+  {
+   "id": "p-sts09-06",
+   "source": "sts",
+   "theme": "sts09",
+   "origin": "STS(v9.0) Advancement of a/b/c pawns.069"
+  },
+  {
+   "id": "p-sts09-07",
+   "source": "sts",
+   "theme": "sts09",
+   "origin": "STS(v9.0) Advancement of a/b/c pawns.023"
+  },
+  {
+   "id": "p-sts09-08",
+   "source": "sts",
+   "theme": "sts09",
+   "origin": "STS(v9.0) Advancement of a/b/c pawns.049"
+  },
+  {
+   "id": "p-sts09-09",
+   "source": "sts",
+   "theme": "sts09",
+   "origin": "STS(v9.0) Advancement of a/b/c pawns.026"
+  },
+  {
+   "id": "p-sts09-10",
+   "source": "sts",
+   "theme": "sts09",
+   "origin": "STS(v9.0) Advancement of a/b/c pawns.039"
+  },
+  {
+   "id": "p-sts10-01",
+   "source": "sts",
+   "theme": "sts10",
+   "origin": "STS(v10.0) Simplification.003"
+  },
+  {
+   "id": "p-sts10-02",
+   "source": "sts",
+   "theme": "sts10",
+   "origin": "STS(v10.0) Simplification.011"
+  },
+  {
+   "id": "p-sts10-03",
+   "source": "sts",
+   "theme": "sts10",
+   "origin": "STS(v10.0) Simplification.029"
+  },
+  {
+   "id": "p-sts10-04",
+   "source": "sts",
+   "theme": "sts10",
+   "origin": "STS(v10.0) Simplification.067"
+  },
+  {
+   "id": "p-sts10-05",
+   "source": "sts",
+   "theme": "sts10",
+   "origin": "STS(v10.0) Simplification.046"
+  },
+  {
+   "id": "p-sts10-06",
+   "source": "sts",
+   "theme": "sts10",
+   "origin": "STS(v10.0) Simplification.074"
+  },
+  {
+   "id": "p-sts10-07",
+   "source": "sts",
+   "theme": "sts10",
+   "origin": "STS(v10.0) Simplification.030"
+  },
+  {
+   "id": "p-sts10-08",
+   "source": "sts",
+   "theme": "sts10",
+   "origin": "STS(v10.0) Simplification.058"
+  },
+  {
+   "id": "p-sts10-09",
+   "source": "sts",
+   "theme": "sts10",
+   "origin": "STS(v10.0) Simplification.019"
+  },
+  {
+   "id": "p-sts10-10",
+   "source": "sts",
+   "theme": "sts10",
+   "origin": "STS(v10.0) Simplification.086"
+  },
+  {
+   "id": "p-sts11-01",
+   "source": "sts",
+   "theme": "sts11",
+   "origin": "STS(v11.0) King Activity.047"
+  },
+  {
+   "id": "p-sts11-02",
+   "source": "sts",
+   "theme": "sts11",
+   "origin": "STS(v11.0) King Activity.085"
+  },
+  {
+   "id": "p-sts11-03",
+   "source": "sts",
+   "theme": "sts11",
+   "origin": "STS(v11.0) King Activity.087"
+  },
+  {
+   "id": "p-sts11-04",
+   "source": "sts",
+   "theme": "sts11",
+   "origin": "STS(v11.0) King Activity.098"
+  },
+  {
+   "id": "p-sts11-05",
+   "source": "sts",
+   "theme": "sts11",
+   "origin": "STS(v11.0) King Activity.008"
+  },
+  {
+   "id": "p-sts11-06",
+   "source": "sts",
+   "theme": "sts11",
+   "origin": "STS(v11.0) King Activity.061"
+  },
+  {
+   "id": "p-sts11-07",
+   "source": "sts",
+   "theme": "sts11",
+   "origin": "STS(v11.0) King Activity.083"
+  },
+  {
+   "id": "p-sts11-08",
+   "source": "sts",
+   "theme": "sts11",
+   "origin": "STS(v11.0) King Activity.063"
+  },
+  {
+   "id": "p-sts11-09",
+   "source": "sts",
+   "theme": "sts11",
+   "origin": "STS(v11.0) King Activity.048"
+  },
+  {
+   "id": "p-sts11-10",
+   "source": "sts",
+   "theme": "sts11",
+   "origin": "STS(v11.0) King Activity.046"
+  },
+  {
+   "id": "p-sts12-01",
+   "source": "sts",
+   "theme": "sts12",
+   "origin": "STS(v12.0) Center Control.034"
+  },
+  {
+   "id": "p-sts12-02",
+   "source": "sts",
+   "theme": "sts12",
+   "origin": "STS(v12.0) Center Control.096"
+  },
+  {
+   "id": "p-sts12-03",
+   "source": "sts",
+   "theme": "sts12",
+   "origin": "STS(v12.0) Center Control.015"
+  },
+  {
+   "id": "p-sts12-04",
+   "source": "sts",
+   "theme": "sts12",
+   "origin": "STS(v12.0) Center Control.038"
+  },
+  {
+   "id": "p-sts12-05",
+   "source": "sts",
+   "theme": "sts12",
+   "origin": "STS(v12.0) Center Control.073"
+  },
+  {
+   "id": "p-sts12-06",
+   "source": "sts",
+   "theme": "sts12",
+   "origin": "STS(v12.0) Center Control.055"
+  },
+  {
+   "id": "p-sts12-07",
+   "source": "sts",
+   "theme": "sts12",
+   "origin": "STS(v12.0) Center Control.075"
+  },
+  {
+   "id": "p-sts12-08",
+   "source": "sts",
+   "theme": "sts12",
+   "origin": "STS(v12.0) Center Control.010"
+  },
+  {
+   "id": "p-sts12-09",
+   "source": "sts",
+   "theme": "sts12",
+   "origin": "STS(v12.0) Center Control.090"
+  },
+  {
+   "id": "p-sts12-10",
+   "source": "sts",
+   "theme": "sts12",
+   "origin": "STS(v12.0) Center Control.048"
+  },
+  {
+   "id": "p-sts13-01",
+   "source": "sts",
+   "theme": "sts13",
+   "origin": "STS(v13.0) Pawn Play in the Center.043"
+  },
+  {
+   "id": "p-sts13-02",
+   "source": "sts",
+   "theme": "sts13",
+   "origin": "STS(v13.0) Pawn Play in the Center.097"
+  },
+  {
+   "id": "p-sts13-03",
+   "source": "sts",
+   "theme": "sts13",
+   "origin": "STS(v13.0) Pawn Play in the Center.022"
+  },
+  {
+   "id": "p-sts13-04",
+   "source": "sts",
+   "theme": "sts13",
+   "origin": "STS(v13.0) Pawn Play in the Center.045"
+  },
+  {
+   "id": "p-sts13-05",
+   "source": "sts",
+   "theme": "sts13",
+   "origin": "STS(v13.0) Pawn Play in the Center.028"
+  },
+  {
+   "id": "p-sts13-06",
+   "source": "sts",
+   "theme": "sts13",
+   "origin": "STS(v13.0) Pawn Play in the Center.052"
+  },
+  {
+   "id": "p-sts13-07",
+   "source": "sts",
+   "theme": "sts13",
+   "origin": "STS(v13.0) Pawn Play in the Center.092"
+  },
+  {
+   "id": "p-sts13-08",
+   "source": "sts",
+   "theme": "sts13",
+   "origin": "STS(v13.0) Pawn Play in the Center.009"
+  },
+  {
+   "id": "p-sts13-09",
+   "source": "sts",
+   "theme": "sts13",
+   "origin": "STS(v13.0) Pawn Play in the Center.059"
+  },
+  {
+   "id": "p-sts13-10",
+   "source": "sts",
+   "theme": "sts13",
+   "origin": "STS(v13.0) Pawn Play in the Center.044"
+  },
+  {
+   "id": "p-sts14-01",
+   "source": "sts",
+   "theme": "sts14",
+   "origin": "STS(v14.0) 7th Rank.026"
+  },
+  {
+   "id": "p-sts14-02",
+   "source": "sts",
+   "theme": "sts14",
+   "origin": "STS(v14.0) 7th Rank.059"
+  },
+  {
+   "id": "p-sts14-03",
+   "source": "sts",
+   "theme": "sts14",
+   "origin": "STS(v14.0) 7th Rank.037"
+  },
+  {
+   "id": "p-sts14-04",
+   "source": "sts",
+   "theme": "sts14",
+   "origin": "STS(v14.0) 7th Rank.024"
+  },
+  {
+   "id": "p-sts14-05",
+   "source": "sts",
+   "theme": "sts14",
+   "origin": "STS(v14.0) 7th Rank.020"
+  },
+  {
+   "id": "p-sts14-06",
+   "source": "sts",
+   "theme": "sts14",
+   "origin": "STS(v14.0) 7th Rank.052"
+  },
+  {
+   "id": "p-sts14-07",
+   "source": "sts",
+   "theme": "sts14",
+   "origin": "STS(v14.0) 7th Rank.034"
+  },
+  {
+   "id": "p-sts14-08",
+   "source": "sts",
+   "theme": "sts14",
+   "origin": "STS(v14.0) 7th Rank.079"
+  },
+  {
+   "id": "p-sts14-09",
+   "source": "sts",
+   "theme": "sts14",
+   "origin": "STS(v14.0) 7th Rank.048"
+  },
+  {
+   "id": "p-sts14-10",
+   "source": "sts",
+   "theme": "sts14",
+   "origin": "STS(v14.0) 7th Rank.054"
+  },
+  {
+   "id": "p-sts15-01",
+   "source": "sts",
+   "theme": "sts15",
+   "origin": "STS(v15.0) AT.019"
+  },
+  {
+   "id": "p-sts15-02",
+   "source": "sts",
+   "theme": "sts15",
+   "origin": "STS(v15.0) AT.022"
+  },
+  {
+   "id": "p-sts15-03",
+   "source": "sts",
+   "theme": "sts15",
+   "origin": "STS(v15.0) AT.089"
+  },
+  {
+   "id": "p-sts15-04",
+   "source": "sts",
+   "theme": "sts15",
+   "origin": "STS(v15.0) AT.035"
+  },
+  {
+   "id": "p-sts15-05",
+   "source": "sts",
+   "theme": "sts15",
+   "origin": "STS(v15.0) AT.074"
+  },
+  {
+   "id": "p-sts15-06",
+   "source": "sts",
+   "theme": "sts15",
+   "origin": "STS(v15.0) AT.082"
+  },
+  {
+   "id": "p-sts15-07",
+   "source": "sts",
+   "theme": "sts15",
+   "origin": "STS(v15.0) AT.080"
+  },
+  {
+   "id": "p-sts15-08",
+   "source": "sts",
+   "theme": "sts15",
+   "origin": "STS(v15.0) AT.012"
+  },
+  {
+   "id": "p-sts15-09",
+   "source": "sts",
+   "theme": "sts15",
+   "origin": "STS(v15.0) AT.073"
+  },
+  {
+   "id": "p-sts15-10",
+   "source": "sts",
+   "theme": "sts15",
+   "origin": "STS(v15.0) AT.059"
+  },
+  {
+   "id": "p-trapped-01",
+   "source": "lichess",
+   "theme": "trapped",
+   "origin": "CFIg5",
+   "fen": "r1b1kb1r/1p2pppp/p1n2n2/3p4/3P1B2/P1N2N1P/1qP2PP1/R2QKB1R w KQkq - 0 9",
+   "move": "c3a4"
+  },
+  {
+   "id": "p-trapped-02",
+   "source": "lichess",
+   "theme": "trapped",
+   "origin": "KfIOi",
+   "fen": "r2q1rk1/4bppp/8/2n1Q3/3p4/1B6/P2B1PPP/RN3RK1 b - - 0 22",
+   "move": "c5b3"
+  },
+  {
+   "id": "p-trapped-03",
+   "source": "lichess",
+   "theme": "trapped",
+   "origin": "jLxQe",
+   "fen": "r2qk1nr/1p3pQp/p1nbb3/2pp4/4p3/1PN1PP2/PBPP2PP/R3KBNR b KQkq - 0 9",
+   "move": "d6e5"
+  },
+  {
+   "id": "p-trapped-04",
+   "source": "lichess",
+   "theme": "trapped",
+   "origin": "VyxOJ",
+   "fen": "r1b1q3/p1p2p1k/1bpp1prp/7Q/3PP2N/8/PPP2PPP/RN3RK1 b - - 1 15",
+   "move": "c8g4"
+  },
+  {
+   "id": "p-trapped-05",
+   "source": "lichess",
+   "theme": "trapped",
+   "origin": "4Zns5",
+   "fen": "r1b2rk1/p1pp1ppp/np1b4/8/3P4/P5Pq/1PP1BK1P/RNBQ3R w - - 0 14",
+   "move": "e2g4"
+  },
+  {
+   "id": "p-trapped-06",
+   "source": "lichess",
+   "theme": "trapped",
+   "origin": "B7lBp",
+   "fen": "r2q1r2/p2pb1k1/bpp5/n3P2p/Q2PB1p1/1N4P1/P5KP/R1B1R1N1 b - - 1 20",
+   "move": "a6b5"
+  },
+  {
+   "id": "p-trapped-07",
+   "source": "lichess",
+   "theme": "trapped",
+   "origin": "KFSAH",
+   "fen": "r2q1rk1/pp1nbppn/2p1b2p/3p4/3P1P1B/2NBP3/PP2N1PP/2RQK2R w K - 1 13",
+   "move": "h4e7"
+  },
+  {
+   "id": "p-trapped-08",
+   "source": "lichess",
+   "theme": "trapped",
+   "origin": "GkLje",
+   "fen": "r1b2rk1/pppp1ppp/2nb4/3N4/8/1B3N2/PPP2qPP/R1BQ3K w - - 2 13",
+   "move": "c1e3"
+  },
+  {
+   "id": "p-x_ray-01",
+   "source": "lichess",
+   "theme": "x_ray",
+   "origin": "avCyV",
+   "fen": "6k1/p4ppp/1p2p3/4PnQN/2qr4/8/P2R1KPP/8 w - - 0 34",
+   "move": "g5d8"
+  },
+  {
+   "id": "p-x_ray-02",
+   "source": "lichess",
+   "theme": "x_ray",
+   "origin": "3LjX1",
+   "fen": "1bQ2rk1/1P3p1p/6p1/3R4/4P3/5P1P/4KBP1/q7 b - - 2 48",
+   "move": "a1a6"
+  },
+  {
+   "id": "p-x_ray-03",
+   "source": "lichess",
+   "theme": "x_ray",
+   "origin": "1lTyu",
+   "fen": "8/2n2N1k/4P1pp/3P1p2/1P1Q4/4KP2/8/3q4 b - - 5 51",
+   "move": "c7d5"
+  },
+  {
+   "id": "p-x_ray-04",
+   "source": "lichess",
+   "theme": "x_ray",
+   "origin": "wRhh1",
+   "fen": "r5k1/5ppp/4p3/3pP3/1Rq3P1/5N1n/P2Q1P1P/6K1 w - - 11 29",
+   "move": "g1g2"
+  },
+  {
+   "id": "p-x_ray-05",
+   "source": "lichess",
+   "theme": "x_ray",
+   "origin": "QjEFm",
+   "fen": "3r2k1/p4p1p/4q1pb/8/1P6/2Q1BP2/P2R1KPP/8 b - - 8 28",
+   "move": "e6e3"
+  },
+  {
+   "id": "p-x_ray-06",
+   "source": "lichess",
+   "theme": "x_ray",
+   "origin": "4hJ5M",
+   "fen": "2r5/2r1k1p1/1p2pn1p/8/2N2p2/1P5P/2R2PP1/2R3K1 w - - 7 25",
+   "move": "c4b6"
+  },
+  {
+   "id": "p-x_ray-07",
+   "source": "lichess",
+   "theme": "x_ray",
+   "origin": "0MfNY",
+   "fen": "k2r4/p1p3p1/2p5/8/2R5/PP3QP1/2Rp2PK/4q3 b - - 8 35",
+   "move": "d8h8"
+  },
+  {
+   "id": "p-x_ray-08",
+   "source": "lichess",
+   "theme": "x_ray",
+   "origin": "inhq4",
+   "fen": "3r4/2q3kp/p1n3p1/1p1R1p2/2p5/P4Q1P/BPP2PP1/6K1 b - - 0 24",
+   "move": "c6d4"
+  },
+  {
+   "id": "p-zugzwang-01",
+   "source": "lichess",
+   "theme": "zugzwang",
+   "origin": "S3qds",
+   "fen": "8/5p2/5kp1/7p/7P/5KP1/5P2/8 w - - 0 42",
+   "move": "f3f4"
+  },
+  {
+   "id": "p-zugzwang-02",
+   "source": "lichess",
+   "theme": "zugzwang",
+   "origin": "l8TEq",
+   "fen": "8/8/2pk4/1p3p2/p1P5/P2K2P1/1P6/8 w - - 1 54",
+   "move": "c4b5"
+  },
+  {
+   "id": "p-zugzwang-03",
+   "source": "lichess",
+   "theme": "zugzwang",
+   "origin": "iqc7p",
+   "fen": "8/1p4p1/p5P1/1P4P1/P3kpK1/8/5P2/8 b - - 0 45",
+   "move": "a6b5"
+  },
+  {
+   "id": "p-zugzwang-04",
+   "source": "lichess",
+   "theme": "zugzwang",
+   "origin": "sx5Tk",
+   "fen": "8/8/4k1p1/1p5p/3bKP2/1P3P1P/8/8 w - - 0 56",
+   "move": "e4d4"
+  },
+  {
+   "id": "p-zugzwang-05",
+   "source": "lichess",
+   "theme": "zugzwang",
+   "origin": "CZd2B",
+   "fen": "8/8/p2p4/1p1k1ppp/1P1P1P2/P2K2PP/8/8 b - - 0 36",
+   "move": "g5f4"
+  },
+  {
+   "id": "p-zugzwang-06",
+   "source": "lichess",
+   "theme": "zugzwang",
+   "origin": "nJvfR",
+   "fen": "8/8/5p2/4k1pp/5P1P/4K1P1/8/8 b - - 0 40",
+   "move": "g5f4"
+  },
+  {
+   "id": "p-zugzwang-07",
+   "source": "lichess",
+   "theme": "zugzwang",
+   "origin": "shimr",
+   "fen": "8/8/4p3/kp1pP3/2pPp1pp/K1P1P3/1P4PP/8 b - - 1 41",
+   "move": "b5b4"
+  },
+  {
+   "id": "p-zugzwang-08",
+   "source": "lichess",
+   "theme": "zugzwang",
+   "origin": "gwMo5",
+   "fen": "8/8/4k1p1/8/4P1pP/4K3/8/8 b - - 1 62",
+   "move": "e6e5"
+  }
+ ]
+}
