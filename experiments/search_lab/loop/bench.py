@@ -36,6 +36,7 @@ ROOTS = {
     "R4": _PLACE + "r4_hybrid_dynamic_static_cf:R4HybridDynamicStaticCF",
     "R5": _PLACE + "r5_hybrid_trajectory_delta_radar:R5HybridTrajectoryDeltaRadar",
     "R6": _PLACE + "r6_evolved:R6Evolved",
+    "R7": _PLACE + "r7_evolved:R7Evolved",
 }
 
 

@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 import chess
@@ -28,18 +29,19 @@ class R6Evolved:
 
     def analyze(self, fen: str, resources: Resources, params: dict[str, Any] | None = None) -> AnalysisResult:
         scene = Scene(fen, resources, params)
-        knobs = scene.knobs
-        claim = _claim_at(scene, knobs.depth)
-        if knobs.agree_step and scene.edge >= knobs.min_eval:
-            claim = _agreed(scene, claim)
+        claim = agreed(scene, _claim_at)
         return build(scene, claim) if claim else scene.abstain()
 
 
-def _agreed(scene: Scene, first: Claim | None) -> Claim | None:
-    """깊이를 바꿔 가며 묻다가, 두 깊이가 같은 원인을 대는 순간 멈춘다."""
-    knobs, leader, heard = scene.knobs, scene.leader, [first]
+def agreed(scene: Scene, claim_at: Callable[[Scene, int], Claim | None]) -> Claim | None:
+    """깊이를 바꿔 가며 묻다가, 두 깊이가 같은 원인을 대는 순간 멈춘다. agree_step이 0이면 한 번만 묻는다."""
+    knobs = scene.knobs
+    first = claim_at(scene, knobs.depth)
+    if not knobs.agree_step or scene.edge < knobs.min_eval:
+        return first
+    leader, heard = scene.leader, [first]
     for turn in range(1, knobs.max_votes):
-        found = _claim_at(scene, knobs.depth + turn * knobs.agree_step)
+        found = claim_at(scene, knobs.depth + turn * knobs.agree_step)
         if scene.leader != leader:
             return None
         for earlier in heard:

@@ -43,6 +43,7 @@ class Knobs:
     dirty_radius: int = 1  # 바뀐 구역을 넓혀 보는 반경
     top_k: int = 3  # 섭동할 후보 수
     min_eval: float = 70.0  # 이보다 덜 기운 형세는 설명하지 않는다
+    max_calm_eval: float = 450.0  # 이보다 크게 기운 판에서는 움직이지 않는 약점을 원인으로 대지 않는다
     min_delta: float = 40.0  # 원인으로 인정할 가장 작은 점수 변화
     min_anchor: float = 0.5  # 근거와 수순이 맞물리는 정도의 하한(0~1)
     min_payoff: int = 2  # 수순 끝에서 벌어야 하는 기물 점수

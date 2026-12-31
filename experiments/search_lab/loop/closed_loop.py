@@ -259,7 +259,8 @@ def _params(args: argparse.Namespace) -> dict[str, Any]:
         path = args.tuned if args.tuned.is_absolute() else LAB / args.tuned
         report = json.loads(path.read_text(encoding="utf-8"))
     else:
-        return {}
+        given: dict[str, Any] = json.loads(args.params_json)
+        return given
     found: dict[str, Any] = report["profiles"]["budget_rpi5"]["params"]
     return found
 
@@ -281,6 +282,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="전략을 고치고 채점받는 한 바퀴")
     parser.add_argument("--root", choices=sorted(SPACE))
     parser.add_argument("--tuned", type=Path, help="최적화 결과 파일의 budget_rpi5 수치를 쓴다")
+    parser.add_argument("--params-json", default="{}", help="수치를 직접 적는다")
     parser.add_argument("--tune", type=int, metavar="횟수", help="채점하기 전에 연습 문항으로 수치를 다시 찾는다")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--new-round", action="store_true", help="장부를 비우고 새 라운드를 연다")

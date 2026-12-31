@@ -63,6 +63,14 @@ SPACE: dict[str, dict[str, tuple[float, float, float]]] = {
         "agree_step": (0, 2, 1),
         "max_votes": (2, 4, 1),
     },
+    "R7": {
+        **_WALK,
+        "min_anchor": (0.2, 0.7, 0.05),
+        "persist_weight": (0.5, 1.0, 0.1),
+        "max_calm_eval": (300, 600, 25),
+        "agree_step": (0, 2, 1),
+        "max_votes": (2, 4, 1),
+    },
 }
 
 PI_SLOWDOWN = 4.0  # 라즈베리 파이 5가 이 컴퓨터보다 느릴 것으로 어림한 배수. 실제 기기에서 재지 않았다
@@ -90,7 +98,10 @@ OPTIONAL = ("static_cf_weight", "confirm_k")  # 켜면 비용이 더 드는 부�
 # 첫 시도는 기본값에 사용자가 정한 1.2폰 경계를 넣은 것이고, R6는 2단계 진단에서 정한 값을 더한다
 DESIGN: dict[str, Params] = {
     "R6": {"min_anchor": 0.35, "static_cf_weight": 0.3, "top_k": 8, "max_forced_ply": 6,
-           "agree_step": 1, "max_votes": 3}
+           "agree_step": 1, "max_votes": 3},
+    # R6에서 찾은 값을 그대로 물려받는다
+    "R7": {"probe_depth": 10, "min_eval": 110, "max_quiet_ply": 3, "max_forced_ply": 6, "max_check_ply": 14,
+           "min_anchor": 0.25, "agree_step": 2, "max_votes": 4},
 }
 
 
