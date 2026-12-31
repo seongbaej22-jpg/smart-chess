@@ -73,19 +73,6 @@ python -m experiments.search_lab.harness.validate_dataset
 
 문항을 고쳤으면 `--lock`을 붙여 `manifest.json`의 해시를 새로 적습니다. 해시가 다르면 채점기가 실행을 거부합니다.
 
-## holdout 보관
-
-전략을 만드는 동안 `holdout.json`은 저장소에서 빼 두었습니다. 그동안 holdout이 필요한 시험은 건너뜁니다. 전략을 만드는
-쪽은 git 기록에서 이 파일을 꺼내 보지 않습니다.
-
-전략을 확정한 뒤 되돌려 놓고 한 번만 채점합니다. 내용이 `manifest.json`의 해시와 다르면 채점기가 실행을 거부합니다.
-
-```
-git checkout f264869 -- experiments/search_lab/harness/datasets/holdout.json
-python -m experiments.search_lab.harness.run_eval --strategy my.module:MyStrategy \
-    --split holdout --allow-holdout --out holdout_result.json
-```
-
 ## 심판 자체의 시험
 
 ```
