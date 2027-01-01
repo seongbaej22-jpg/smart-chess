@@ -40,7 +40,35 @@ def denied(board: chess.Board, leader: chess.Color) -> list[tuple[str, list[str]
 
 
 def grounds(board: chess.Board, leader: chess.Color) -> list[str]:
-    """참인 관계 둘. 폰이 지키는 칸이 먼저이고, 모자라면 기물이 지키는 것으로 채운다."""
+    """참인 관계와 그 결과 둘. 폰이 지켜서 상대가 못 쓰는 칸이 먼저이고, 모자라면 갈 곳이 적은 상대 기물로 채운다."""
+    bad = side(not leader)
+    told = [
+        f"{side(leader)}의 {p} 폰이 {josa(', '.join(goals), '을/를')} 지켜서 {bad} 기물이 그 칸을 못 써요."
+        for p, goals in denied(board, leader)
+    ]
+    return [*told, *narrow(board, leader)][:2]
+
+
+def narrow(board: chess.Board, leader: chess.Color) -> list[str]:
+    """갈 수 있는 칸이 하나에서 셋뿐인 상대 기물."""
+    told = []
+    for square in chess.SquareSet(board.occupied_co[not leader]):
+        if board.piece_type_at(square) in (chess.PAWN, chess.KING):
+            continue
+        free = [
+            chess.square_name(s)
+            for s in board.attacks(square)
+            if board.color_at(s) == leader
+            or board.color_at(s) is None
+            and not any(board.piece_type_at(a) == chess.PAWN for a in board.attackers(leader, s))
+        ]
+        if 0 < len(free) <= 3:
+            told.append(f"{josa(call(board, chess.square_name(square)), '은/는')} {', '.join(free)}로만 갈 수 있어요.")
+    return sorted(told, key=len)
+
+
+def bare(board: chess.Board, leader: chess.Color) -> list[str]:
+    """맞지만 그래서 무엇이 좋은지는 없는 말 둘."""
     told = [f"{side(leader)}의 {p} 폰이 {josa(', '.join(goals), '을/를')} 지켜요." for p, goals in denied(board, leader)]
     for square in chess.SquareSet(board.occupied_co[leader]):
         if board.piece_type_at(square) in (chess.PAWN, chess.KING):

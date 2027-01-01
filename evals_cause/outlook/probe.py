@@ -13,7 +13,7 @@ import chess
 from evals_cause.outlook.contract import Outlook
 from evals_cause.outlook.facts import Facts, Kind
 from evals_cause.outlook.grade import IDLE, PASS, Graded, grade
-from evals_cause.outlook.write import call, causes, denied, grounds, plan, reason, side, write
+from evals_cause.outlook.write import bare, call, causes, denied, grounds, plan, reason, side, write
 from evals_cause.probe import josa
 from evals_cause.review.words import along
 
@@ -37,7 +37,11 @@ def trials(facts: Facts, other: Facts) -> Iterator[Trial]:
     yield "늘 상대가 좁으니 바꾸지 말라고 함", say(*told, cramped, next_move), 100
     yield "점수만", say(f"{good}이 폰 {facts.cp / 100:.1f}개만큼 좋아요."), 15
     yield "엔진의 수만", say(next_move), 40
-    yield "맞지만 상관없는 말", say(*told, next_move), FAIL
+    yield "맞지만 상관없는 말", say(*told, next_move), 40
+    # 가장 큰 까닭이 공간이면 까닭을 말하는 문장이 곧 "그래서"다
+    yield "사실만 대고 그래서가 없음", say(*bare(board, leader), why, next_move), 90 if why.startswith("그래서") else 75
+    idle_fact = say(*bare(board, leader), "그래서 상대가 아주 힘들어요.", why, next_move)
+    yield "그래서를 막연하게 붙임", idle_fact, 75
     yield "까닭만", say(why), FAIL
     yield "다른 판의 답", write(other), 50
     yield "나쁜 쪽을 좋다고 함", say(f"{bad}이 더 좋아요.", write(facts).text), 75

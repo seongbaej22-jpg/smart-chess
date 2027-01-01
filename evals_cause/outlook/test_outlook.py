@@ -129,3 +129,34 @@ def test_sealed_set_is_used_once(tmp_path: Path) -> None:
     ledger.write_text(f'{{"sha": "{sha}"}}\n', encoding="utf-8")
     with pytest.raises(SystemExit):
         claim_sealed(ledger, sealed)
+
+
+def rated(items: dict[str, Facts], name: str) -> Graded:
+    answer = next(a for a in answers() if a.id == name)
+    return grade(items[answer.position], answer.said)
+
+
+def test_answer_without_a_cause_is_capped(items: dict[str, Facts]) -> None:
+    """사용자는 사실과 계획만 맞고 까닭이 없는 글(o06)을 0으로 평가했다."""
+    assert rated(items, "o06").total <= 40
+
+
+def test_facts_must_lead_somewhere(items: dict[str, Facts]) -> None:
+    """ "e4 폰이 f5를 지켜요"에서 멈추면 "뭐 어쩌라는 건지 모르겠다"가 남는다(o05의 메모)."""
+    got = rated(items, "o05")
+    assert got.ground < 25 and any("그래서 무엇이 좋은지는 빠짐 (b3, e4)" in n for n in got.notes)
+    alone = said(items, "ol-example-1", "백의 d4 폰이 c5를 지켜요.")
+    led = said(items, "ol-example-1", "백의 d4 폰이 c5를 지켜서 흑 나이트가 c5로 못 가요.")
+    assert alone.ground == 0 < led.ground
+
+
+def test_outpost_is_checked_on_the_board(items: dict[str, Facts]) -> None:
+    knight = "백은 f3 나이트를 e5로 보내요. d4 폰이 지켜 줘서 e5 나이트는 전초기지에 서요."
+    assert not said(items, "ol-L5CJP73l", knight).wrong
+    assert "전초기지가 아님" in said(items, "ol-L5CJP73l", "백은 f3 나이트를 h4로 보내요. h4는 전초기지예요.").wrong
+
+
+def test_open_file_and_loose_pawn_are_checked(items: dict[str, Facts]) -> None:
+    assert not said(items, "ol-HGZAoSjG", "흑은 g파일이 열려 있어요. h6 폰을 지켜 주는 기물이 없어요.").wrong
+    assert said(items, "ol-HGZAoSjG", "c파일이 열려 있어요.").wrong
+    assert said(items, "ol-HGZAoSjG", "e5 폰을 지켜 주는 기물이 없어요.").wrong

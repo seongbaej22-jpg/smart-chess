@@ -1,11 +1,12 @@
 """구도 설명 한 편을 채점한다. 엔진 없이 facts.py의 정답과 문장만 본다.
 
 - 까닭(40): 바꾸면 우세가 정말 줄어드는 조건을 댔나. 가장 큰 것 하나나, 큰 것 둘을 대야 만점이다
-- 근거(25): 어느 기물이 어느 칸을 지키거나 겨누거나 못 가는지를 말했고, 그 말이 판에서 참인가
+- 근거(25): 어느 기물이 어느 칸을 어떻게 하는지를 말했고, 그 말이 판에서 참이고, 그래서 누가 무엇을 못 하게 되거나
+  잃는지까지 이었나. "e4 폰이 f5를 지켜요"에서 멈추면 "그래서 뭐?"가 남는다
 - 앞으로(20): 실제로 좋은 수순에 나오는 계획을 말했나
 - 구별(15): 설명만 읽고 같은 대국의 다른 장면들 가운데 이 판을 골라낼 수 있나
 
-없는 일을 말하면 25점씩(50점까지), 우세와 상관없는 조건을 까닭이라고 하거나, "공간"이나 "열린다"를 근거 없이 말하거나,
+까닭을 대지 못한 글은 나머지가 다 맞아도 40점을 넘지 못한다. 없는 일을 말하면 25점씩(50점까지), 우세와 상관없는 조건을 까닭이라고 하거나, "공간"이나 "열린다"를 근거 없이 말하거나,
 너무 길면 10점씩 깎는다.
 """
 
@@ -23,6 +24,7 @@ from evals_cause.review.words import KIND, NAMED, NAMES, SENTENCE, SQUARE, along
 CAUSE, GROUND, PLAN, APART = 40, 25, 20, 15
 LESS_CAUSE, LESS_GROUND, LESS_PLAN = 25, 12, 10  # 절반만 맞았을 때
 FALSE, EMPTY = 25, 10
+NO_CAUSE = 40  # 까닭이 빠진 글의 상한
 PASS = 70  # 글 하나가 이만하면 괜찮다. 사용자의 평가와 대조한 뒤에 확정한다
 LONG = 420
 SPREAD = 5  # 한 문장에서 갈 칸을 이보다 많이 대면 계획이 아니다
@@ -59,8 +61,20 @@ _STUCK = re.compile(r"갇[히혀]|못 (?:나|돌아|움직|지키|끼)|갈 (?:�
 _CRAMPED = re.compile(r"(백|흑)(?:의)?(?: 기물| 나이트와 비숍| 나이트| 비숍)?[은이]? (?:[^,.]*?)(?:칸|자리|공간|곳)[이가]? ?(?:거의 |더 )?(?:적|모자라|부족|좁|없)")
 _CORE = re.compile(r"핵심|가장 큰|까닭은|이유는|덕분|때문에 (?:백|흑)?[이가은]? ?(?:좋|유리|편)")
 _VAGUE = re.compile(r"공간|열[려린리]|활동|활발|압박|주도권|조화|구도|약점|편[하해안]|답답|숨")
+_BARE = re.compile(rf"({_SPOT})(?: ({KIND}))?[은는을를] (?:이제 |제대로 )?지켜 ?주?[는던] (?:기물|폰)[이은]? ?(?:하나도 )?없|({_SPOT})(?: ({KIND}))?[은는을를] (?:이제 )?지키는 (?:기물|폰)[이은]? ?(?:하나도 )?없")
+_POST = re.compile(r"전초 ?기지|아웃포스트")
+_CHASE = re.compile(r"(?:쫓을|쫓아낼|몰아낼|밀어낼) (?:수 있는 )?폰이 없|폰으로 (?:못 쫓|쫓을 수 없|쫓지 못|쫓아낼 수 없)")
+_OPEN = re.compile(r"([a-h]) ?(?:파일|줄)[이은는]? ?(?:완전히 )?열[려린]|열린 ([a-h]) ?(?:파일|줄)")
+_ISOLATED = re.compile(rf"({_SPOT}) 폰[은이]? ?(?:\S+ )?(?:고립|외톨이)|(?:고립된|외톨이) ({_SPOT}) 폰")
+# 사실 다음에 와야 할 말: 그래서 누가 무엇을 못 하거나 잃나. 어느 칸의 이야기인지도 있어야 한다
+_SO = re.compile(r"못 |못[하해]|수 없|어려[워우]|어렵|물러나|쫓[기겨]|묶[이여]|갇[히혀]|막[히혀]|잃|내[줘주]|(?:지켜|옮겨|피해|비켜|둬|써)야|약[해한점]|공짜|안전")
+_WHERE = re.compile(rf"{_SPOT}|그 (?:칸|자리)|거기")
+_THEN = re.compile(r"\s*(?:그래서|그러니|그러면|그 때문에|이 때문에|덕분에|이게|이렇게)")
 _TAKES = re.compile(r"[KQRBNa-h]x([a-h][1-8])")  # exd4처럼 적은 수
 _MOVES = re.compile(r"밀|보내|옮[기겨]|[두놓]|다음|하려고|[으]?려고|들어[가오갈]|겹[치쳐]|올[리려]|잡[아고으]|가면|노[려리]|계획")
+
+
+RESULTS = ("only", "lone", "passed", "bare", "isolated")  # 그 자체가 결과인 말
 
 
 class Graded(Frozen):
@@ -77,7 +91,7 @@ class Graded(Frozen):
 class Claim(Frozen):
     """판에서 참과 거짓을 가릴 수 있는 말 하나."""
 
-    what: str  # named, side, guards, lone, aims, only, passed
+    what: str  # named, side, guards, lone, aims, only, passed, bare, open, isolated
     subjects: tuple[str, ...]
     kind: str = ""
     objects: tuple[str, ...] = ()
@@ -92,6 +106,9 @@ class Claim(Frozen):
             "lone": self._lone,
             "only": self._only,
             "passed": self._passed,
+            "bare": self._bare,
+            "open": self._open,
+            "isolated": self._isolated,
         }
         return check[self.what](board)
 
@@ -128,6 +145,23 @@ class Claim(Frozen):
         free = {s for s in open_to if not any(board.piece_type_at(a) == chess.PAWN for a in board.attackers(not side, s))}
         return goals <= open_to and free <= goals
 
+    def _bare(self, board: chess.Board) -> bool:
+        """그 칸의 기물을 제 편이 아무도 지키지 않는다. 킹이 지키는 것은 "지켜 주는 기물"로 치지 않는다."""
+        square = chess.parse_square(self.subjects[0])
+        sides = [board.color_at(square)] if board.color_at(square) is not None else list(chess.COLORS)
+        return any(all(board.piece_type_at(s) == chess.KING for s in board.attackers(c, square)) for c in sides if c is not None)
+
+    def _open(self, board: chess.Board) -> bool:
+        file = chess.BB_FILES[chess.FILE_NAMES.index(self.subjects[0])]
+        return any(not int(board.pieces(chess.PAWN, c)) & file for c in chess.COLORS)
+
+    def _isolated(self, board: chess.Board) -> bool:
+        square = chess.parse_square(self.subjects[0])
+        side = board.color_at(square)
+        if side is None or board.piece_type_at(square) != chess.PAWN:
+            return False
+        return all(abs(chess.square_file(s) - chess.square_file(square)) != 1 for s in board.pieces(chess.PAWN, side))
+
     def _passed(self, board: chess.Board) -> bool:
         side = self.side
         assert side is not None
@@ -143,6 +177,19 @@ def _is_passed(board: chess.Board, pawn: chess.Square, side: chess.Color) -> boo
         abs(chess.square_file(s) - file) <= 1 and (chess.square_rank(s) > rank) == side and chess.square_rank(s) != rank
         for s in board.pieces(chess.PAWN, not side)
     )
+
+
+def is_outpost(board: chess.Board, square: chess.Square, guarded: bool = True) -> bool:
+    """제 폰이 지켜 주고(guarded), 상대 폰이 앞으로도 쫓을 수 없는 칸에 선 기물."""
+    side = board.color_at(square)
+    if side is None or board.piece_type_at(square) in (chess.PAWN, chess.KING):
+        return False
+    file, rank = chess.square_file(square), chess.square_rank(square)
+    chased = any(
+        abs(chess.square_file(s) - file) == 1 and chess.square_rank(s) != rank and (chess.square_rank(s) > rank) == side
+        for s in board.pieces(chess.PAWN, not side)
+    )
+    return not chased and (not guarded or any(board.piece_type_at(s) == chess.PAWN for s in board.attackers(side, square)))
 
 
 def room(board: chess.Board, side: chess.Color) -> int:
@@ -171,6 +218,12 @@ def claims(text: str) -> Iterator[Claim]:
         yield Claim(what="lone", subjects=(square,), kind=NAMES[kind])
     for square, kind, first, second in _ONLY.findall(text):
         yield Claim(what="only", subjects=(square,), kind=NAMES[kind], objects=_split(first or second))
+    for found in _BARE.findall(text):
+        square, kind = (found[0], found[1]) if found[0] else (found[2], found[3])
+        yield Claim(what="bare", subjects=(square,), kind=NAMES[kind] if kind else "")
+    for what, pattern in (("open", _OPEN), ("isolated", _ISOLATED)):
+        for first, second in pattern.findall(text):
+            yield Claim(what=what, subjects=(first or second,))
     for side, files in _PASSED.findall(text):
         yield Claim(what="passed", subjects=tuple(re.findall(r"[a-h]", files)), side=side == "백")
 
@@ -187,6 +240,7 @@ def grade(facts: Facts, said: Outlook) -> Graded:
     sentences = [t for t in SENTENCE.split(text) if t]
     boards = [board, *_ahead(board, facts.lines), *along(board, said.line)]
     wrong = list(dict.fromkeys(w for t in sentences for w in _falsehoods(facts, t, boards)))
+    wrong += _false_posts(sentences, boards)
     if said.line and len(along(board, said.line)) < len(said.line):
         wrong.append("둘 수 없는 수순")
     flipped = any(_is_flipped(t, facts.leader) for t in sentences)
@@ -195,7 +249,10 @@ def grade(facts: Facts, said: Outlook) -> Graded:
     cause, refuted = _cause(facts, sentences, notes)
     ground, vague = _ground(sentences, boards, notes)
     cells = {"cause": cause, "ground": ground, "plan": _plan(facts, board, sentences, notes), "apart": _apart(facts, text, notes)}
-    total = sum(cells.values()) - min(2 * FALSE, FALSE * (len(wrong) + flipped)) - EMPTY * (refuted + vague)
+    got = sum(cells.values())
+    if not cause:
+        got = min(got, NO_CAUSE)
+    total = got - min(2 * FALSE, FALSE * (len(wrong) + flipped)) - EMPTY * (refuted + vague)
     if len(text) > LONG:
         notes.append("너무 김")
         total -= EMPTY
@@ -274,7 +331,7 @@ def _word(piece: chess.Piece) -> str:
 
 
 def _ground(sentences: Sequence[str], boards: Sequence[chess.Board], notes: list[str]) -> tuple[int, bool]:
-    """참인 관계를 몇 개 말했나. "공간"이나 "열린다"는 같은 문장이나 앞뒤 문장에 그런 관계가 있어야 한다."""
+    """참인 관계를 그 결과까지 이어서 몇 개 말했나. 결과는 같은 문장이나 바로 다음 문장에 있어야 한다. "공간"이나 "열린다"는 같은 문장이나 앞뒤 문장에 그런 관계가 있어야 한다."""
     found = [
         {c for c in claims(t) if c.what not in ("named", "side") and any(c.holds(b) for b in boards)} for t in sentences
     ]
@@ -282,10 +339,30 @@ def _ground(sentences: Sequence[str], boards: Sequence[chess.Board], notes: list
     vague = [t for t, grounded in zip(sentences, near, strict=True) if _VAGUE.search(t) and not grounded]
     if vague:
         notes.append("근거: 막연한 말에 칸과 기물이 없음")
-    count = len(set().union(*found))
-    if not count:
+    after = [*sentences[1:], ""]
+    told = [
+        {c for c in f if c.what in RESULTS or _ends(t) or _carries(c, rest)}
+        for f, t, rest in zip(found, sentences, after, strict=True)
+    ]
+    linked, idle = set[Claim]().union(*told), set[Claim]().union(*found) - set[Claim]().union(*told)
+    if not linked and not idle:
         notes.append("근거: 어느 기물이 어느 칸을 어떻게 하는지 말하지 않음")
-    return (GROUND if count > 1 else LESS_GROUND * count), bool(vague)
+    if idle:
+        notes.append("근거: 사실만 말하고 그래서 무엇이 좋은지는 빠짐 (" + ", ".join(sorted(" ".join(c.subjects) for c in idle)) + ")")
+    return (GROUND if len(linked) > 1 and not idle else LESS_GROUND if linked else 0), bool(vague)
+
+
+def _carries(claim: Claim, text: str) -> bool:
+    """다음 문장이 이 사실의 결과인가. 같은 칸을 이어서 말하거나 "그래서"로 받아야 한다."""
+    return _ends(text) and (bool(_THEN.match(text)) or bool(set(claim.subjects + claim.objects) & set(SQUARE.findall(text))))
+
+
+def _ends(text: str) -> bool:
+    """이 문장이 "그래서 누가 무엇을 못 하거나 잃나"를 말하나. 맞는지는 _falsehoods가 따로 본다."""
+    if any(c.what in RESULTS for c in claims(text)) or _CRAMPED.search(text) or _POST.search(text) or _CHASE.search(text):
+        return True
+    rest = _AIMS.sub(" ", _GUARDS.sub(" ", text))
+    return bool(_SO.search(rest) and _WHERE.search(rest))
 
 
 def _plan(facts: Facts, board: chess.Board, sentences: Sequence[str], notes: list[str]) -> int:
@@ -328,11 +405,25 @@ def _is_flipped(text: str, leader: chess.Color) -> bool:
     return better == {not leader}
 
 
+def _false_posts(sentences: Sequence[str], boards: Sequence[chess.Board]) -> list[str]:
+    """"전초기지"나 "쫓을 폰이 없다"는 말이 그 문장이나 앞 문장들에 나온 어느 칸에서도 맞지 않는 것."""
+    found = []
+    for i, text in enumerate(sentences):
+        post = bool(_POST.search(text))
+        if not post and not _CHASE.search(text):
+            continue
+        spots = {chess.parse_square(s) for t in sentences[max(0, i - 1) : i + 1] for s in SQUARE.findall(t)}
+        if not any(is_outpost(b, s, guarded=post) for b in boards for s in spots):
+            found.append("전초기지가 아님" if post else "쫓을 수 있는 폰이 있음")
+    return found
+
+
 def _falsehoods(facts: Facts, text: str, boards: Sequence[chess.Board]) -> Iterator[str]:
     for claim in claims(text):
         if not any(claim.holds(b) for b in boards):
             words = {"named": "없는 기물", "side": "편이 다른 기물", "guards": "지키지 않는 칸", "aims": "겨누지 않는 칸"}
             words |= {"lone": "그 기물만 지키는 것이 아님", "only": "갈 수 있는 칸이 다름", "passed": "통과한 폰이 아님"}
+            words |= {"bare": "지켜 주는 기물이 있음", "open": "열린 파일이 아님", "isolated": "고립된 폰이 아님"}
             yield f"{words[claim.what]}: {' '.join(claim.subjects)} {' '.join(claim.objects)}".strip()
     for side in _CRAMPED.findall(text):
         if all(room(b, side == "백") >= room(b, side != "백") for b in boards):
