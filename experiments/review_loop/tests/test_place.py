@@ -60,3 +60,15 @@ def test_a_wanted_move_is_stopped() -> None:
 def test_a_pawn_that_can_still_chase_it_spoils_the_post() -> None:
     board = chess.Board("4k3/2p5/8/8/2P5/2N5/8/4K3 w - - 0 1")
     assert Does.POST not in {d.does for d in deeds(board, "c3d5")}  # c7 폰이 c6으로 나와 쫓을 수 있다
+
+
+def test_a_pawn_break_opens_the_center_only_when_the_pawns_are_really_traded() -> None:
+    board = chess.Board("rnbqkb1r/pp2pppp/2p2n2/8/3PP3/2N5/PPP3PP/R1BQKBNR b KQkq - 2 5")
+    traded = deeds(board, "e7e5", line=("e7e5", "d4e5", "d8d1"))
+    assert [d.goal for d in traded if d.does is Does.BREAK] == ["내 d4 폰과 맞부딪혀 내 e1 킹이 아직 가운데 있을 때 중앙을 열려고"]
+    assert not [d for d in deeds(board, "e7e5", line=("e7e5", "g1f3", "f8b4")) if d.does is Does.BREAK]
+
+
+def test_offering_a_trade_while_attacking_another_piece_names_both() -> None:
+    board = chess.Board("r1b1k1r1/pp2ppBp/2nn2p1/5q2/Q7/5N2/P3B1PP/2R2R1K b q - 1 19")
+    assert deeds(board, "f5e4")[0].goal == "내 a4 퀸과 e2 비숍을 한꺼번에 공격하려고"
