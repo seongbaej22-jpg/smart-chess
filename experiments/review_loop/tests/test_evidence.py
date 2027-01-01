@@ -100,3 +100,30 @@ async def test_the_existing_structure_never_recommends_the_mistake(tmp_path: Pat
     async with RememberingEngine(tmp_path / "asked.sqlite", ENGINE) as engine:
         review = await write(EXISTING, Mistake(id="t", fen=fen, theirs="g8h6", mine="g5f3"), engine)
     assert review.best is not None and review.best != "g5f3"
+
+
+@pytest.mark.skipif(ENGINE is None, reason="Stockfish가 없습니다")
+async def test_a_mistake_of_my_own_making_invents_no_plan(tmp_path: Path) -> None:
+    """상대는 노리는 것이 없었는데 내가 나이트를 폰에게 잡히는 칸으로 옮긴 판."""
+    fen = "rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1"
+    parts = {Slot.IDEA: "pass", Slot.BEST: "responding", Slot.MISTAKE: "replay_any", Slot.ANSWER: "classify_or_avoid",
+             Slot.GAIN: "line_kept_or_avoid"}  # fmt: skip
+    async with RememberingEngine(tmp_path / "asked.sqlite", ENGINE) as engine:
+        review = await write(Structure(parts=parts), Mistake(id="t", fen=fen, theirs="d7d6", mine="f3e5"), engine)
+    assert review.idea is None
+    assert review.mistake is not None and "e5 나이트를 잡아" in review.mistake.text
+    assert review.gain is not None and "f3 나이트를 잃지 않아요" in review.gain.text
+    assert review.best != "f3e5"
+
+
+@pytest.mark.skipif(ENGINE is None, reason="Stockfish가 없습니다")
+def test_the_sealed_writer_leaves_no_trace_on_disk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from experiments.review_loop import bench
+
+    monkeypatch.setattr(bench, "STORE", tmp_path / "must_not_exist.sqlite")
+    monkeypatch.setattr(bench, "_engine", None)
+    fen = "r1bqk1nr/pppp1ppp/2n5/2b1p1N1/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq - 5 4"
+    config = {"parts": {str(slot): name for slot, name in zip(Slot, ("pass", "engine", "replay", "classify", "line"), strict=True)}}
+    review = bench.write_one(Mistake(id="t", fen=fen, theirs="g8h6", mine="b1c3"), config)
+    assert review.idea is not None and "g5 나이트" in review.idea.text
+    assert list(tmp_path.iterdir()) == []

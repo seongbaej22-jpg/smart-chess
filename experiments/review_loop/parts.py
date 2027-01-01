@@ -13,12 +13,13 @@ from typing import Any
 
 import chess
 
+from app.analyzer.move_advice import AdviceConfig
 from app.analyzer.move_reasons import After, ContrastConfig, MoveReason, MoveReasons, ReasonForm
 from app.analyzer.position_factors import side_of
 from app.coach.korean import josa
 from app.coach.move_why import reason_beats
 from evals_cause.review.contract import Cell
-from experiments.review_loop.evidence import Evidence, Haul, Prize, Reply, after, haul, same_prize, skip
+from experiments.review_loop.evidence import Evidence, Haul, Prize, Reply, after, haul, same_prize, skip, win
 from experiments.review_loop.words import aim, can, done, piece, sent, worth
 
 Params = Mapping[str, Any]
@@ -67,7 +68,7 @@ PARTS: dict[Slot, dict[str, Part]] = {slot: {} for slot in Slot}
 
 
 def part(
-    slot: Slot, name: str, about: str, family: str | None = None, **knobs: tuple[float, float, float, float]
+    slot: Slot, name: str, about: str, family: str | None = None, /, **knobs: tuple[float, float, float, float]
 ) -> Callable[[Work], Work]:
     """knobs는 수치마다 (처음 값, 아래, 위, 간격)."""
 
@@ -136,6 +137,42 @@ async def idea_contrast(e: Evidence, d: Draft, p: Params) -> Cell | None:
 async def best_engine(e: Evidence, d: Draft, p: Params) -> Cell | None:
     # 둔 수가 나쁜 수라는 것은 문제로 주어졌다. 얕게 본 엔진이 그 수를 첫째로 꼽아도 추천하지 않는다
     d.best = next((line.move for line in await e.root() if line.move != e.mistake.mine), d.best)
+    return None
+
+
+@part(
+    Slot.BEST,
+    "purposeful",
+    "비슷하게 좋은 수가 있으면 목적이 뚜렷한 쪽을 추천한다(PR 7의 MoveAdvisor)",
+    similar=(3.0, 1.0, 5.0, 0.5),
+)
+async def best_purposeful(e: Evidence, d: Draft, p: Params) -> Cell | None:
+    await best_engine(e, d, p)
+    found = await e.recommended(AdviceConfig(depth=e.depth, similar=p["similar"]))
+    if found is not None and found != e.mistake.mine:
+        d.best = found
+    return None
+
+
+@part(
+    Slot.BEST,
+    "responding",
+    "비슷하게 좋은 수 가운데, 상대의 계획에 어떻게 대응하는지 말할 수 있는 첫 수를 추천한다",
+    similar=(3.0, 1.0, 5.0, 0.5),
+    margin=(5, 2, 15, 1),
+    max_plies=(7, 3, 11, 2),
+    min_factor=(40, 20, 120, 10),
+)
+async def best_responding(e: Evidence, d: Draft, p: Params) -> Cell | None:
+    await best_engine(e, d, p)
+    lines, first = [line for line in await e.root() if line.move != e.mistake.mine], d.best
+    for line in lines if d.plan is not None else ():
+        if win(lines[0].score_cp) - win(line.score_cp) > p["similar"]:
+            break
+        d.best = line.move
+        if await respond(e, d, p) is not None:
+            return None
+    d.best = first
     return None
 
 

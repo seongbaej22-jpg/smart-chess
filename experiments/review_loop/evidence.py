@@ -14,6 +14,7 @@ from enum import StrEnum
 import chess
 
 from app.analyzer.fact_extractor import best_exchange, find_pins, fork_targets
+from app.analyzer.move_advice import AdviceConfig, MoveAdvisor
 from app.analyzer.move_reasons import ContrastConfig, MoveReasoner, MoveReasons, balance, is_calm, track
 from app.analyzer.position_factors import Factor, FactorKind, position_factors, side_of
 from app.analyzer.stockfish_engine import StockfishEngine
@@ -113,6 +114,10 @@ class Evidence:
         """내가 한 수 쉬면 상대가 두는 수순. 체크를 받고 있으면 쉴 수 없다."""
         passed = skip(self.board)
         return None if passed is None else await self.reply(passed)
+
+    async def recommended(self, config: AdviceConfig) -> str | None:
+        """비슷하게 좋은 수 가운데 목적이 뚜렷한 수(PR 7)."""
+        return await MoveAdvisor(self._engine, config).recommend(self.board.fen())
 
     async def why(self, config: ContrastConfig, move: str) -> MoveReasons:
         """move가 내가 둔 수보다 왜 좋은지, 두 수의 미래를 견줘 찾은 까닭."""
