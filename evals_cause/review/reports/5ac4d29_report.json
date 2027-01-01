@@ -1,0 +1,911 @@
+{
+ "total": 27.9,
+ "with_idea": 27.9,
+ "without": 55.5,
+ "cells": {
+  "idea": 1.8,
+  "mistake": 10.0,
+  "answer": 16.2,
+  "gain": 5.1
+ },
+ "wrong": 0,
+ "invented": 0,
+ "passed": false,
+ "graded": [
+  {
+   "id": "rv-nv2iQdzQ",
+   "total": 45,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 10,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 크기만 말하고 무엇인지는 빠짐"
+   ]
+  },
+  {
+   "id": "rv-XAN5mH61",
+   "total": 45,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 10,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 크기만 말하고 무엇인지는 빠짐"
+   ]
+  },
+  {
+   "id": "rv-VyZYLN0c",
+   "total": 35,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 10,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 크기만 말하고 무엇인지는 빠짐",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-ygm1uBSp",
+   "total": 20,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 10,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 크기만 말하고 무엇인지는 빠짐",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-TWVvmYl3",
+   "total": 45,
+   "idea": 25,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "내 수: 그래서 무엇을 잃는지 빠짐",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 왜 나은 수인지 빠짐"
+   ]
+  },
+  {
+   "id": "rv-bJ4apYNM",
+   "total": 50,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-a9iHVt25",
+   "total": 20,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림"
+   ]
+  },
+  {
+   "id": "rv-Q2sOcooC",
+   "total": 60,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 왜 나은 수인지 빠짐"
+   ]
+  },
+  {
+   "id": "rv-7Ecugtct",
+   "total": 20,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림"
+   ]
+  },
+  {
+   "id": "rv-Ntb1YpN4",
+   "total": 20,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림"
+   ]
+  },
+  {
+   "id": "rv-rWvg5rqQ",
+   "total": 50,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 왜 나은 수인지 빠짐",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-stDaCEHU",
+   "total": 60,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 10,
+   "gain": 10,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "얻는 것: 크기만 말하고 무엇인지는 빠짐",
+    "대응: 왜 나은 수인지 빠짐",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-TQ6KCw1I",
+   "total": 35,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름"
+   ]
+  },
+  {
+   "id": "rv-yzUxVbHD",
+   "total": 50,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 왜 나은 수인지 빠짐",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-1aHVdSYJ",
+   "total": 30,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 10,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 크기만 말하고 무엇인지는 빠짐",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림"
+   ]
+  },
+  {
+   "id": "rv-JDIC7NgK",
+   "total": 45,
+   "idea": 25,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림"
+   ]
+  },
+  {
+   "id": "rv-lLHJEPs6",
+   "total": 35,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-svlToVmX",
+   "total": 20,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림"
+   ]
+  },
+  {
+   "id": "rv-k6AcWtD8",
+   "total": 35,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "대응: 노림과 이어 말하지 않음",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-BwlrNG3P",
+   "total": 20,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림"
+   ]
+  },
+  {
+   "id": "rv-lKK1qcFo",
+   "total": 20,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 10,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 크기만 말하고 무엇인지는 빠짐",
+    "대응: 노림과 이어 말하지 않음",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-JNC7FN14",
+   "total": 30,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 10,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 크기만 말하고 무엇인지는 빠짐",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림"
+   ]
+  },
+  {
+   "id": "rv-NpgLrcHN",
+   "total": 10,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-0BrDaHdh",
+   "total": 10,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-mMDYvJOb",
+   "total": 45,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 10,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 크기만 말하고 무엇인지는 빠짐"
+   ]
+  },
+  {
+   "id": "rv-KYYDinN3",
+   "total": 45,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 10,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 크기만 말하고 무엇인지는 빠짐"
+   ]
+  },
+  {
+   "id": "rv-vOyT1P1e",
+   "total": 30,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 10,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 크기만 말하고 무엇인지는 빠짐",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림"
+   ]
+  },
+  {
+   "id": "rv-uADAxn9I",
+   "total": 25,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-QpEr44Mt",
+   "total": 35,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 10,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 크기만 말하고 무엇인지는 빠짐",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-1cym8EKg",
+   "total": 35,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름"
+   ]
+  },
+  {
+   "id": "rv-zMDA9ubE",
+   "total": 20,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 10,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 크기만 말하고 무엇인지는 빠짐",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-AQDheJq7",
+   "total": 50,
+   "idea": 25,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-lFZ2Sd16",
+   "total": 25,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-O9TIoCdv",
+   "total": 45,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 10,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 크기만 말하고 무엇인지는 빠짐"
+   ]
+  },
+  {
+   "id": "rv-e2geig2n",
+   "total": 25,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-S6GF2QJ3",
+   "total": 10,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 그래서 무엇을 잃는지 빠짐",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-MxgP7AYr",
+   "total": 75,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "얻는 것: 실제로 얻거나 지키는 것과 다름"
+   ]
+  },
+  {
+   "id": "rv-V8d76QZn",
+   "total": 25,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-JUX2tneI",
+   "total": 20,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림"
+   ]
+  },
+  {
+   "id": "rv-3BEYAP05",
+   "total": 20,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림"
+   ]
+  },
+  {
+   "id": "rv-g1ItwgK7",
+   "total": 35,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름"
+   ]
+  },
+  {
+   "id": "rv-e5Zzhj0j",
+   "total": 50,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 왜 나은 수인지 빠짐",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-JZJEvNnB",
+   "total": 10,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-c9Sat7V3",
+   "total": 10,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 그래서 무엇을 잃는지 빠짐",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 노림과 이어 말하지 않음",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-VZp5BypI",
+   "total": 10,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-A4HwfAhe",
+   "total": 20,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림"
+   ]
+  },
+  {
+   "id": "rv-9MzZZ0bf",
+   "total": 30,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 10,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 크기만 말하고 무엇인지는 빠짐",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림"
+   ]
+  },
+  {
+   "id": "rv-0SAh5Rps",
+   "total": 10,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-EFFS3Hkr",
+   "total": 35,
+   "idea": 10,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 무엇으로 노리는지 빠짐",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-yBsNiVqB",
+   "total": 60,
+   "idea": 25,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 10,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 크기만 말하고 무엇인지는 빠짐",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-dkeRRfHW",
+   "total": 35,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 10,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 크기만 말하고 무엇인지는 빠짐",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-AUYOjiRT",
+   "total": 60,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 왜 나은 수인지 빠짐"
+   ]
+  },
+  {
+   "id": "rv-dEn7TR6M",
+   "total": 50,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 왜 나은 수인지 빠짐",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-P4DyQN8B",
+   "total": 60,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 왜 나은 수인지 빠짐"
+   ]
+  },
+  {
+   "id": "rv-AK6vS9OY",
+   "total": 10,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 그래서 무엇을 잃는지 빠짐",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 노림과 이어 말하지 않음",
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-PYmN7CeM",
+   "total": 20,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림"
+   ]
+  },
+  {
+   "id": "rv-N0aPSTgo",
+   "total": 50,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 왜 나은 수인지 빠짐",
+    "너무 김"
+   ]
+  }
+ ]
+}

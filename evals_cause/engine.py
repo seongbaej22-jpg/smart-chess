@@ -60,3 +60,13 @@ class Engine:
     def best_line(self, board: chess.Board, nodes: int) -> list[chess.Move]:
         info = self._engine.analyse(board, chess.engine.Limit(nodes=nodes), game=object())
         return list(info.get("pv", []))
+
+    def choices(self, board: chess.Board, nodes: int, count: int) -> list[tuple[chess.Move, int, list[chess.Move]]]:
+        """가장 좋은 수부터 count개. 점수는 둘 차례인 쪽에서 보고 ±1000으로 자른다."""
+        infos = self._engine.analyse(board, chess.engine.Limit(nodes=nodes), game=object(), multipv=count)
+        found = []
+        for info in infos:
+            score, line = info["score"].relative.score(mate_score=MATE_CP), list(info.get("pv", []))
+            if score is not None and line:
+                found.append((line[0], max(-1000, min(1000, score)), line))
+        return found
