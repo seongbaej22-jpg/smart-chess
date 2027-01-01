@@ -3,7 +3,7 @@
  "leader": {
   "structure": {
    "parts": {
-    "idea": "place_if_stopped",
+    "idea": "taken_or_place",
     "best": "responding",
     "mistake": "why_or_place",
     "answer": "avoid_or_place",
@@ -68,7 +68,7 @@
    "rv-9MzZZ0bf": 85,
    "rv-0SAh5Rps": 85,
    "rv-EFFS3Hkr": 100,
-   "rv-yBsNiVqB": 100,
+   "rv-yBsNiVqB": 75,
    "rv-dkeRRfHW": 100,
    "rv-AUYOjiRT": 100,
    "rv-dEn7TR6M": 100,
@@ -110,7 +110,7 @@
    "rv-unnP3NMu": 35,
    "rv-o1OyT4de": 100,
    "rv-nneLYU5G": 100,
-   "rv-Y9Sz9dY4": 75,
+   "rv-Y9Sz9dY4": 100,
    "rv-yMHy6Ov8": 100,
    "rv-8VKXbRYD": 100,
    "rv-JHLv9EWG": 100,
@@ -126,16 +126,16 @@
    "rv-CysaEYgJ": 70,
    "rv-UrrnT1of": -10,
    "rv-OlHlSHOU": 50,
-   "rv-0DMmWaxF": 85,
+   "rv-0DMmWaxF": 100,
    "rv-OzPMUQkZ": 40,
    "rv-7XbyxiC9": 40,
    "rv-oEewc25L": 100,
    "rv-hVzJgJu7": 60,
    "rv-3b7iHYD0": 75,
-   "rv-G7YZsXi4": 40,
+   "rv-G7YZsXi4": 85,
    "rv-TQtS7ojH": 75,
    "rv-GmzqxFjV": 100,
-   "rv-gDlD1RqL": 75,
+   "rv-gDlD1RqL": 45,
    "rv-Ai1nI9fb": 100,
    "rv-nI94bEym": 100,
    "rv-tfyJi7Za": 85,
@@ -273,7 +273,7 @@
  },
  "tuned": [
   "idea=pass_told best=responding mistake=replay_why answer=classify_or_avoid gain=kept_both",
-  "idea=place_if_stopped best=responding mistake=why_or_place answer=avoid_or_place gain=both_or_place"
+  "idea=taken_or_place best=responding mistake=why_or_place answer=avoid_or_place gain=both_or_place"
  ],
  "tried": [
   "idea=pass_told best=responding mistake=replay_why answer=classify_or_avoid gain=kept_both",
@@ -283,12 +283,10 @@
   "idea=pass_told best=responding mistake=replay_why answer=classify_or_avoid gain=line_or_kept",
   "idea=pass_told best=responding mistake=replay_why answer=classify_or_avoid gain=line_kept_or_avoid",
   "idea=pass_told best=responding mistake=replay_why answer=classify_or_avoid gain=kept_with_role",
-  "idea=told_or_place best=responding mistake=replay_why answer=classify_or_avoid gain=kept_both",
+  "idea=pass_far best=responding mistake=replay_why answer=classify_or_avoid gain=kept_both",
   "idea=contrast best=responding mistake=replay_why answer=classify_or_avoid gain=kept_both",
   "idea=pass best=responding mistake=replay_why answer=classify_or_avoid gain=kept_both",
-  "idea=pass_far best=responding mistake=replay_why answer=classify_or_avoid gain=kept_both",
   "idea=pass_linked best=responding mistake=replay_why answer=classify_or_avoid gain=kept_both",
-  "idea=place_if_stopped best=responding mistake=replay_why answer=classify_or_avoid gain=kept_both",
   "idea=taken_or_place best=responding mistake=replay_why answer=classify_or_avoid gain=kept_both",
   "idea=pass_told best=responding mistake=why_or_place answer=classify_or_avoid gain=kept_both",
   "idea=pass_told best=responding mistake=contrast answer=classify_or_avoid gain=kept_both",
@@ -301,13 +299,11 @@
   "idea=pass_told best=responding mistake=why_or_place answer=classify_or_avoid gain=line_or_kept",
   "idea=pass_told best=responding mistake=why_or_place answer=classify_or_avoid gain=line_kept_or_avoid",
   "idea=pass_told best=responding mistake=why_or_place answer=classify_or_avoid gain=kept_with_role",
-  "idea=told_or_place best=responding mistake=why_or_place answer=classify_or_avoid gain=kept_both",
+  "idea=taken_or_place best=responding mistake=why_or_place answer=classify_or_avoid gain=kept_both",
   "idea=contrast best=responding mistake=why_or_place answer=classify_or_avoid gain=kept_both",
   "idea=pass best=responding mistake=why_or_place answer=classify_or_avoid gain=kept_both",
   "idea=pass_far best=responding mistake=why_or_place answer=classify_or_avoid gain=kept_both",
   "idea=pass_linked best=responding mistake=why_or_place answer=classify_or_avoid gain=kept_both",
-  "idea=place_if_stopped best=responding mistake=why_or_place answer=classify_or_avoid gain=kept_both",
-  "idea=taken_or_place best=responding mistake=why_or_place answer=classify_or_avoid gain=kept_both",
   "idea=pass_told best=responding mistake=why_or_place answer=avoid_or_place gain=kept_both",
   "idea=pass_told best=responding mistake=why_or_place answer=contrast gain=kept_both",
   "idea=pass_told best=responding mistake=why_or_place answer=classify gain=kept_both",
@@ -315,73 +311,59 @@
   "idea=pass_told best=engine mistake=why_or_place answer=classify_or_avoid gain=kept_both",
   "idea=pass_told best=purposeful mistake=why_or_place answer=classify_or_avoid gain=kept_both",
   "idea=pass_told best=responding_deep mistake=why_or_place answer=classify_or_avoid gain=kept_both",
-  "idea=place_if_stopped best=responding mistake=why_or_place answer=classify_or_avoid gain=both_or_place",
+  "idea=taken_or_place best=responding mistake=why_or_place answer=classify_or_avoid gain=both_or_place",
   "idea=contrast best=responding mistake=why_or_place answer=classify_or_avoid gain=contrast",
   "idea=pass best=responding mistake=why_or_place answer=classify_or_avoid gain=contrast",
   "idea=pass_far best=responding mistake=why_or_place answer=classify_or_avoid gain=contrast",
   "idea=pass_linked best=responding mistake=why_or_place answer=classify_or_avoid gain=contrast",
-  "idea=told_or_place best=responding mistake=why_or_place answer=classify_or_avoid gain=contrast",
-  "idea=place_if_stopped best=responding mistake=why_or_place answer=classify_or_avoid gain=contrast",
   "idea=taken_or_place best=responding mistake=why_or_place answer=classify_or_avoid gain=contrast",
   "idea=contrast best=responding mistake=why_or_place answer=classify_or_avoid gain=line",
   "idea=pass best=responding mistake=why_or_place answer=classify_or_avoid gain=line",
   "idea=pass_far best=responding mistake=why_or_place answer=classify_or_avoid gain=line",
   "idea=pass_linked best=responding mistake=why_or_place answer=classify_or_avoid gain=line",
-  "idea=told_or_place best=responding mistake=why_or_place answer=classify_or_avoid gain=line",
-  "idea=place_if_stopped best=responding mistake=why_or_place answer=classify_or_avoid gain=line",
   "idea=taken_or_place best=responding mistake=why_or_place answer=classify_or_avoid gain=line",
   "idea=contrast best=responding mistake=why_or_place answer=classify_or_avoid gain=line_or_kept",
   "idea=pass best=responding mistake=why_or_place answer=classify_or_avoid gain=line_or_kept",
   "idea=pass_far best=responding mistake=why_or_place answer=classify_or_avoid gain=line_or_kept",
   "idea=pass_linked best=responding mistake=why_or_place answer=classify_or_avoid gain=line_or_kept",
-  "idea=told_or_place best=responding mistake=why_or_place answer=classify_or_avoid gain=line_or_kept",
-  "idea=place_if_stopped best=responding mistake=why_or_place answer=classify_or_avoid gain=line_or_kept",
   "idea=taken_or_place best=responding mistake=why_or_place answer=classify_or_avoid gain=line_or_kept",
   "idea=contrast best=responding mistake=why_or_place answer=classify_or_avoid gain=line_kept_or_avoid",
   "idea=pass best=responding mistake=why_or_place answer=classify_or_avoid gain=line_kept_or_avoid",
   "idea=pass_far best=responding mistake=why_or_place answer=classify_or_avoid gain=line_kept_or_avoid",
   "idea=pass_linked best=responding mistake=why_or_place answer=classify_or_avoid gain=line_kept_or_avoid",
-  "idea=told_or_place best=responding mistake=why_or_place answer=classify_or_avoid gain=line_kept_or_avoid",
-  "idea=place_if_stopped best=responding mistake=why_or_place answer=classify_or_avoid gain=line_kept_or_avoid",
   "idea=taken_or_place best=responding mistake=why_or_place answer=classify_or_avoid gain=line_kept_or_avoid",
   "idea=contrast best=responding mistake=why_or_place answer=classify_or_avoid gain=kept_with_role",
   "idea=pass best=responding mistake=why_or_place answer=classify_or_avoid gain=kept_with_role",
   "idea=pass_far best=responding mistake=why_or_place answer=classify_or_avoid gain=kept_with_role",
   "idea=pass_linked best=responding mistake=why_or_place answer=classify_or_avoid gain=kept_with_role",
-  "idea=told_or_place best=responding mistake=why_or_place answer=classify_or_avoid gain=kept_with_role",
-  "idea=place_if_stopped best=responding mistake=why_or_place answer=classify_or_avoid gain=kept_with_role",
   "idea=taken_or_place best=responding mistake=why_or_place answer=classify_or_avoid gain=kept_with_role",
   "idea=contrast best=responding mistake=why_or_place answer=classify_or_avoid gain=both_or_place",
   "idea=pass best=responding mistake=why_or_place answer=classify_or_avoid gain=both_or_place",
   "idea=pass_far best=responding mistake=why_or_place answer=classify_or_avoid gain=both_or_place",
   "idea=pass_linked best=responding mistake=why_or_place answer=classify_or_avoid gain=both_or_place",
-  "idea=told_or_place best=responding mistake=why_or_place answer=classify_or_avoid gain=both_or_place",
-  "idea=taken_or_place best=responding mistake=why_or_place answer=classify_or_avoid gain=both_or_place",
-  "idea=place_if_stopped best=responding mistake=why_or_place answer=avoid_or_place gain=both_or_place",
-  "idea=place_if_stopped best=responding mistake=why_or_place answer=contrast gain=both_or_place",
-  "idea=place_if_stopped best=responding mistake=why_or_place answer=classify gain=both_or_place",
-  "idea=place_if_stopped best=responding mistake=why_or_place answer=classify_or_own gain=both_or_place",
   "idea=taken_or_place best=responding mistake=why_or_place answer=avoid_or_place gain=both_or_place",
+  "idea=taken_or_place best=responding mistake=why_or_place answer=contrast gain=both_or_place",
+  "idea=taken_or_place best=responding mistake=why_or_place answer=classify gain=both_or_place",
+  "idea=taken_or_place best=responding mistake=why_or_place answer=classify_or_own gain=both_or_place",
+  "idea=pass_far best=responding mistake=why_or_place answer=avoid_or_place gain=both_or_place",
   "idea=contrast best=responding mistake=why_or_place answer=avoid_or_place gain=both_or_place",
   "idea=pass best=responding mistake=why_or_place answer=avoid_or_place gain=both_or_place",
-  "idea=pass_far best=responding mistake=why_or_place answer=avoid_or_place gain=both_or_place",
   "idea=pass_told best=responding mistake=why_or_place answer=avoid_or_place gain=both_or_place",
   "idea=pass_linked best=responding mistake=why_or_place answer=avoid_or_place gain=both_or_place",
-  "idea=told_or_place best=responding mistake=why_or_place answer=avoid_or_place gain=both_or_place",
-  "idea=place_if_stopped best=responding mistake=why_or_place answer=avoid_or_place gain=kept_both",
-  "idea=place_if_stopped best=responding mistake=why_or_place answer=avoid_or_place gain=contrast",
-  "idea=place_if_stopped best=responding mistake=why_or_place answer=avoid_or_place gain=line",
-  "idea=place_if_stopped best=responding mistake=why_or_place answer=avoid_or_place gain=line_or_kept",
-  "idea=place_if_stopped best=responding mistake=why_or_place answer=avoid_or_place gain=line_kept_or_avoid",
-  "idea=place_if_stopped best=responding mistake=why_or_place answer=avoid_or_place gain=kept_with_role",
-  "idea=place_if_stopped best=responding mistake=replay_why answer=avoid_or_place gain=both_or_place",
-  "idea=place_if_stopped best=responding mistake=contrast answer=avoid_or_place gain=both_or_place",
-  "idea=place_if_stopped best=responding mistake=replay answer=avoid_or_place gain=both_or_place",
-  "idea=place_if_stopped best=responding mistake=replay_or_refuted answer=avoid_or_place gain=both_or_place",
-  "idea=place_if_stopped best=responding mistake=replay_any answer=avoid_or_place gain=both_or_place",
-  "idea=place_if_stopped best=engine mistake=why_or_place answer=avoid_or_place gain=both_or_place",
-  "idea=place_if_stopped best=purposeful mistake=why_or_place answer=avoid_or_place gain=both_or_place",
-  "idea=place_if_stopped best=responding_deep mistake=why_or_place answer=avoid_or_place gain=both_or_place"
+  "idea=taken_or_place best=responding mistake=why_or_place answer=avoid_or_place gain=kept_both",
+  "idea=taken_or_place best=responding mistake=why_or_place answer=avoid_or_place gain=contrast",
+  "idea=taken_or_place best=responding mistake=why_or_place answer=avoid_or_place gain=line",
+  "idea=taken_or_place best=responding mistake=why_or_place answer=avoid_or_place gain=line_or_kept",
+  "idea=taken_or_place best=responding mistake=why_or_place answer=avoid_or_place gain=line_kept_or_avoid",
+  "idea=taken_or_place best=responding mistake=why_or_place answer=avoid_or_place gain=kept_with_role",
+  "idea=taken_or_place best=responding mistake=replay_why answer=avoid_or_place gain=both_or_place",
+  "idea=taken_or_place best=responding mistake=contrast answer=avoid_or_place gain=both_or_place",
+  "idea=taken_or_place best=responding mistake=replay answer=avoid_or_place gain=both_or_place",
+  "idea=taken_or_place best=responding mistake=replay_or_refuted answer=avoid_or_place gain=both_or_place",
+  "idea=taken_or_place best=responding mistake=replay_any answer=avoid_or_place gain=both_or_place",
+  "idea=taken_or_place best=responding_deep mistake=why_or_place answer=avoid_or_place gain=both_or_place",
+  "idea=taken_or_place best=engine mistake=why_or_place answer=avoid_or_place gain=both_or_place",
+  "idea=taken_or_place best=purposeful mistake=why_or_place answer=avoid_or_place gain=both_or_place"
  ],
  "examined": [],
  "steps": [
@@ -502,7 +484,7 @@
    "how": "idea 칸의 부품 바꿈",
    "structure": {
     "parts": {
-     "idea": "told_or_place",
+     "idea": "pass_far",
      "best": "responding",
      "mistake": "replay_why",
      "answer": "classify_or_avoid",
@@ -527,13 +509,13 @@
      "best.min_factor": 110.0
     }
    },
-   "total": 34.2,
-   "study": 34.3,
-   "check": 34.0,
-   "wrong": 0.024,
-   "chance_better": 0.245,
+   "total": 28.7,
+   "study": 28.2,
+   "check": 30.0,
+   "wrong": 0.016,
+   "chance_better": 0.055,
    "decision": "탈락",
-   "why": "1위를 앞선다고 보기 어려움(25%)"
+   "why": "1위를 앞선다고 보기 어려움(6%)"
   },
   {
    "how": "mistake 칸의 부품 바꿈",
@@ -606,7 +588,7 @@
    "how": "idea 칸의 부품 바꿈",
    "structure": {
     "parts": {
-     "idea": "told_or_place",
+     "idea": "taken_or_place",
      "best": "responding",
      "mistake": "why_or_place",
      "answer": "classify_or_avoid",
@@ -626,13 +608,13 @@
      "best.min_factor": 110.0
     }
    },
-   "total": 46.6,
-   "study": 45.4,
-   "check": 50.0,
+   "total": 43.7,
+   "study": 42.1,
+   "check": 48.0,
    "wrong": 0.016,
-   "chance_better": 0.895,
+   "chance_better": 0.639,
    "decision": "탈락",
-   "why": "1위를 앞선다고 보기 어려움(90%)"
+   "why": "1위를 앞선다고 보기 어려움(64%)"
   },
   {
    "how": "answer 칸의 부품 바꿈",
@@ -701,7 +683,7 @@
    "how": "gain, idea 칸의 부품을 함께 바꿈",
    "structure": {
     "parts": {
-     "idea": "place_if_stopped",
+     "idea": "taken_or_place",
      "best": "responding",
      "mistake": "why_or_place",
      "answer": "classify_or_avoid",
@@ -718,42 +700,16 @@
      "best.min_factor": 110.0
     }
    },
-   "total": 56.1,
-   "study": 57.1,
+   "total": 55.5,
+   "study": 56.4,
    "check": 53.0,
    "wrong": 0.016,
-   "chance_better": 1.0,
+   "chance_better": 0.992,
    "decision": "1위",
    "why": "연습에서 아직 합격 기준 아래"
   },
   {
    "how": "answer 칸의 부품 바꿈",
-   "structure": {
-    "parts": {
-     "idea": "place_if_stopped",
-     "best": "responding",
-     "mistake": "why_or_place",
-     "answer": "avoid_or_place",
-     "gain": "both_or_place"
-    },
-    "params": {
-     "depth": 14.0,
-     "best.similar": 1.5,
-     "best.margin": 7.0,
-     "best.max_plies": 3.0,
-     "best.min_factor": 110.0
-    }
-   },
-   "total": 70.0,
-   "study": 70.7,
-   "check": 68.0,
-   "wrong": 0.016,
-   "chance_better": 1.0,
-   "decision": "1위",
-   "why": "연습에서 합격 기준을 넘음"
-  },
-  {
-   "how": "idea 칸의 부품 바꿈",
    "structure": {
     "parts": {
      "idea": "taken_or_place",
@@ -770,19 +726,45 @@
      "best.min_factor": 110.0
     }
    },
-   "total": 69.5,
-   "study": 68.9,
+   "total": 71.6,
+   "study": 71.8,
    "check": 71.0,
    "wrong": 0.016,
-   "chance_better": 0.355,
+   "chance_better": 1.0,
+   "decision": "1위",
+   "why": "연습에서 합격 기준을 넘음"
+  },
+  {
+   "how": "idea 칸의 부품 바꿈",
+   "structure": {
+    "parts": {
+     "idea": "pass_far",
+     "best": "responding",
+     "mistake": "why_or_place",
+     "answer": "avoid_or_place",
+     "gain": "both_or_place"
+    },
+    "params": {
+     "depth": 14.0,
+     "best.similar": 1.5,
+     "best.margin": 7.0,
+     "best.max_plies": 3.0,
+     "best.min_factor": 110.0
+    }
+   },
+   "total": 41.3,
+   "study": 42.9,
+   "check": 37.0,
+   "wrong": 0.016,
+   "chance_better": 0.0,
    "decision": "탈락",
-   "why": "1위를 앞선다고 보기 어려움(36%)"
+   "why": "1위를 앞선다고 보기 어려움(0%)"
   },
   {
    "how": "gain 칸의 부품 바꿈",
    "structure": {
     "parts": {
-     "idea": "place_if_stopped",
+     "idea": "taken_or_place",
      "best": "responding",
      "mistake": "why_or_place",
      "answer": "avoid_or_place",
@@ -796,9 +778,9 @@
      "best.min_factor": 110.0
     }
    },
-   "total": 60.3,
-   "study": 59.3,
-   "check": 63.0,
+   "total": 60.5,
+   "study": 58.6,
+   "check": 66.0,
    "wrong": 0.016,
    "chance_better": 0.0,
    "decision": "탈락",
@@ -808,7 +790,7 @@
    "how": "mistake 칸의 부품 바꿈",
    "structure": {
     "parts": {
-     "idea": "place_if_stopped",
+     "idea": "taken_or_place",
      "best": "responding",
      "mistake": "replay_why",
      "answer": "avoid_or_place",
@@ -822,8 +804,8 @@
      "best.min_factor": 110.0
     }
    },
-   "total": 52.9,
-   "study": 53.9,
+   "total": 52.4,
+   "study": 53.2,
    "check": 50.0,
    "wrong": 0.016,
    "chance_better": 0.0,
@@ -834,8 +816,8 @@
    "how": "best 칸의 부품 바꿈",
    "structure": {
     "parts": {
-     "idea": "place_if_stopped",
-     "best": "engine",
+     "idea": "taken_or_place",
+     "best": "responding_deep",
      "mistake": "why_or_place",
      "answer": "avoid_or_place",
      "gain": "both_or_place"
@@ -844,19 +826,19 @@
      "depth": 14.0
     }
    },
-   "total": 69.7,
-   "study": 70.4,
-   "check": 68.0,
+   "total": 71.8,
+   "study": 71.4,
+   "check": 73.0,
    "wrong": 0.016,
-   "chance_better": 0.0,
+   "chance_better": 0.533,
    "decision": "탈락",
-   "why": "1위를 앞선다고 보기 어려움(0%)"
+   "why": "1위를 앞선다고 보기 어려움(53%)"
   },
   {
    "how": "수치 조정",
    "structure": {
     "parts": {
-     "idea": "place_if_stopped",
+     "idea": "taken_or_place",
      "best": "responding",
      "mistake": "why_or_place",
      "answer": "avoid_or_place",
@@ -870,9 +852,9 @@
      "best.min_factor": 110.0
     }
    },
-   "total": 70.0,
-   "study": 70.7,
-   "check": 68.0,
+   "total": 71.6,
+   "study": 71.8,
+   "check": 71.0,
    "wrong": 0.016,
    "chance_better": 0.0,
    "decision": "탈락",
@@ -918,8 +900,8 @@
     },
     "mistake": {
      "잘못 고름": 2.14,
-     "계산하지 않음": 1.79,
-     "말을 못 함": 4.29
+     "계산하지 않음": 0.0,
+     "말을 못 함": 5.36
     },
     "answer": {
      "잘못 고름": 2.86,
@@ -935,23 +917,23 @@
    "largest": "계산하지 않음"
   },
   {
-   "shape": "idea=place_if_stopped best=responding mistake=why_or_place answer=classify_or_avoid gain=both_or_place",
+   "shape": "idea=taken_or_place best=responding mistake=why_or_place answer=classify_or_avoid gain=both_or_place",
    "group": "자리의 아이디어",
    "lost": {
     "idea": {
      "잘못 고름": 0.0,
-     "계산하지 않음": 7.14,
-     "말을 못 함": 2.14
+     "계산하지 않음": 5.36,
+     "말을 못 함": 4.29
     },
     "mistake": {
      "잘못 고름": 0.0,
-     "계산하지 않음": 1.79,
+     "계산하지 않음": 0.0,
      "말을 못 함": 1.07
     },
     "answer": {
      "잘못 고름": 8.21,
-     "계산하지 않음": 3.57,
-     "말을 못 함": 4.29
+     "계산하지 않음": 5.36,
+     "말을 못 함": 5.36
     },
     "gain": {
      "잘못 고름": 1.79,
@@ -962,27 +944,27 @@
    "largest": "계산하지 않음"
   },
   {
-   "shape": "idea=place_if_stopped best=responding mistake=why_or_place answer=avoid_or_place gain=both_or_place",
+   "shape": "idea=taken_or_place best=responding mistake=why_or_place answer=avoid_or_place gain=both_or_place",
    "group": "자리의 아이디어",
    "lost": {
     "idea": {
      "잘못 고름": 0.0,
-     "계산하지 않음": 7.14,
-     "말을 못 함": 2.14
+     "계산하지 않음": 5.36,
+     "말을 못 함": 4.29
     },
     "mistake": {
      "잘못 고름": 0.0,
-     "계산하지 않음": 1.79,
+     "계산하지 않음": 0.0,
      "말을 못 함": 1.07
     },
     "answer": {
      "잘못 고름": 0.0,
      "계산하지 않음": 0.0,
-     "말을 못 함": 0.0
+     "말을 못 함": 1.07
     },
     "gain": {
-     "잘못 고름": 1.79,
-     "계산하지 않음": 5.36,
+     "잘못 고름": 0.0,
+     "계산하지 않음": 7.14,
      "말을 못 함": 1.07
     }
    },
