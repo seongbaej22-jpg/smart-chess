@@ -365,7 +365,9 @@
   "idea=taken_or_place best=engine mistake=why_or_place answer=avoid_or_place gain=both_or_place",
   "idea=taken_or_place best=purposeful mistake=why_or_place answer=avoid_or_place gain=both_or_place"
  ],
- "examined": [],
+ "examined": [
+  "3963545540"
+ ],
  "steps": [
   {
    "how": "기존 구조 그대로",
@@ -859,6 +861,32 @@
    "chance_better": 0.0,
    "decision": "탈락",
    "why": "1위를 앞선다고 보기 어려움(0%)"
+  },
+  {
+   "how": "봉인된 시험 1번째",
+   "structure": {
+    "parts": {
+     "idea": "taken_or_place",
+     "best": "responding",
+     "mistake": "why_or_place",
+     "answer": "avoid_or_place",
+     "gain": "both_or_place"
+    },
+    "params": {
+     "depth": 14.0,
+     "best.similar": 1.5,
+     "best.margin": 7.0,
+     "best.max_plies": 3.0,
+     "best.min_factor": 110.0
+    }
+   },
+   "total": 71.6,
+   "study": 71.8,
+   "check": 71.0,
+   "wrong": 0.016,
+   "chance_better": null,
+   "decision": "불합격",
+   "why": "종합 65.3"
   }
  ],
  "diagnoses": [
@@ -971,8 +999,8 @@
    "largest": "계산하지 않음"
   }
  ],
- "exams": 0,
+ "exams": 1,
  "passed": false,
- "stop": "연습에서 합격 기준을 넘음. 봉인된 시험을 볼 차례",
+ "stop": "봉인된 시험을 정해 둔 횟수만큼 모두 봄",
  "wanted": null
 }
