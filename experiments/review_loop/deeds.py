@@ -1,0 +1,274 @@
+"""수 하나가 판에서 하는 일. 기물을 바로 얻지 않는 수도 무엇을 하는지는 판에서 셀 수 있다.
+
+엔진의 점수나 수순의 먼 미래는 쓰지 않는다. 여기 적힌 일은 모두 그 수를 두자마자 참인 것이다.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import IntEnum
+
+import chess
+
+from app.analyzer.fact_extractor import PIECE_VALUES, best_exchange, find_pins, fork_targets
+from app.analyzer.position_factors import is_passed
+from app.coach.korean import josa
+from experiments.review_loop.evidence import after, skip
+from experiments.review_loop.words import acts, piece, sent
+
+
+class Does(IntEnum):
+    """하는 일. 앞에 있는 것부터 말한다."""
+
+    MATE = 1  # 다음 수에 메이트를 노린다
+    FORK = 2
+    CHASE = 3  # 그대로 두면 손해를 보는 기물을 만든다
+    PIN = 4
+    BLOCKADE = 5  # 통과한 폰의 길을 막는다
+    RUN = 6  # 통과한 폰을 민다
+    STOP = 7  # 상대가 두려던 수를 못 두게 한다
+    PASS = 8  # 맞바꾼 뒤 막을 폰이 없는 폰이 생긴다
+    PAWNS = 9  # 되잡는 쪽의 폰을 겹치게 한다
+    CASTLE = 10  # 캐슬링하지 못하게 한다
+    LURE = 11  # 기물을 내주고 이어서 다른 일을 한다
+    FILE = 12  # 열린 파일을 차지한다
+    KING = 13  # 킹 옆 칸을 겨눈다
+    HIT_PAWN = 14
+    TRADE = 15  # 기물을 맞바꾼다
+
+
+@dataclass(frozen=True)
+class Deed:
+    """일 하나와 그것을 부르는 세 가지 말. 당하는 쪽에서 본다."""
+
+    does: Does
+    squares: tuple[chess.Square, ...]  # 당하는 기물이나 칸. 수를 두기 전 판의 자리
+    goal: str  # '내 c3 나이트를 쫓으려고'
+    hurt: str  # '내 c3 나이트가 쫓겨요'
+    spared: str  # '내 c3 나이트가 쫓기지 않아요'
+
+    def same(self, other: Deed) -> bool:
+        return self.does is other.does and bool(set(self.squares) & set(other.squares))
+
+
+def value(board: chess.Board, square: chess.Square) -> int:
+    return PIECE_VALUES[board.piece_type_at(square) or chess.PAWN]
+
+
+def deeds(board: chess.Board, move: str, whose: str = "내", wanted: tuple[str, ...] = (), line: tuple[str, ...] = ()) -> list[Deed]:
+    """둘 차례인 쪽이 move로 하는 일. whose는 당하는 쪽을 부르는 말, wanted는 당하는 쪽이 두고 싶던 수들이다.
+
+    line은 move로 시작하는 엔진의 수순이다. 둔 기물을 내주는 수라면 그다음 수가 하는 일까지 본다."""
+    step = chess.Move.from_uci(move)
+    then, side = after(board, move), board.turn
+    found: list[Deed] = []
+    if board.is_capture(step):
+        found += _swap(board, step, whose)
+    if best_exchange(then, step.to_square) > 0:  # 둔 기물이 그냥 잡힌다면 그 기물이 한 일은 없는 셈이다
+        return sorted(found + _lure(then, step, line, whose), key=lambda d: d.does)
+    if not then.is_check():
+        found += _mate(then, whose)
+    found += _hits(board, then, step, whose)
+    found += _pins(board, then, whose)
+    found += _pawn_race(board, then, step, side, whose)
+    found += _stops(board, then, step, whose, wanted)
+    found += _king(board, then, step, side, whose)
+    found += _file(board, then, step, side)
+    return sorted(found, key=lambda d: d.does)
+
+
+def _lure(then: chess.Board, step: chess.Move, line: tuple[str, ...], whose: str) -> list[Deed]:
+    """내준 기물을 잡으면 이어지는 수가 하는 일."""
+    if len(line) < 3 or line[1][2:4] != chess.square_name(step.to_square):
+        return []
+    taken = after(then, line[1])
+    told = [d for d in deeds(taken, line[2], whose) if d.does is not Does.LURE]
+    if not told:
+        return []
+    return [Deed(Does.LURE, told[0].squares, f"내주고, 이어서 {sent(taken, line[2])} {told[0].goal}", f"{josa(piece(then, step.to_square), '을/를')} 잡으면 상대가 이어서 {acts(taken, line[2])}. 그러면 {told[0].hurt}", told[0].spared)]
+
+
+def _mate(then: chess.Board, whose: str) -> list[Deed]:
+    idle = skip(then)
+    if idle is None:
+        return []
+    for move in idle.legal_moves:
+        if idle.gives_check(move) and after(idle, move.uci()).is_checkmate():
+            to, king = chess.square_name(move.to_square), then.king(then.turn)
+            assert king is not None
+            who = josa(piece(then, move.from_square), "으로/로")
+            return [
+                Deed(
+                    Does.MATE, (king,), f"다음에 {who} {to}에서 {josa(f'{whose} {piece(then, king)}', '을/를')} 메이트하려고",
+                    f"{josa(f'{whose} {piece(then, king)}', '이/가')} {to}에서 메이트 위협을 받아요", f"{to}의 메이트 위협에 걸리지 않아요",
+                )
+            ]  # fmt: skip
+    return []
+
+
+def _hanging(board: chess.Board, side: chess.Color) -> dict[chess.Square, int]:
+    """side의 기물 가운데 상대 차례라면 잃는 것과 그 손해."""
+    idle = board if board.turn != side else skip(board)
+    if idle is None:
+        return {}
+    squares = chess.SquareSet(board.occupied_co[side] & ~board.kings)
+    return {s: loss for s in squares if (loss := best_exchange(idle, s)) >= 80}
+
+
+def _hits(board: chess.Board, then: chess.Board, step: chess.Move, whose: str) -> list[Deed]:
+    if then.is_check():  # 체크를 피해야 해서 쉬어 볼 수 없다. 포크만 센다
+        hit = {chess.parse_square(ref.square) for ref in fork_targets(then, step.to_square)}
+        king = then.king(then.turn)
+        rest = [s for s in hit if s != king]
+        if king is None or not rest:
+            return []
+        prey = max(rest, key=lambda s: value(then, s))
+        names = f"{whose} {josa(piece(then, king), '과/와')} {piece(then, prey)}"
+        return [_fork(then, step, (king, prey), names)]
+    side = then.turn
+    was, now = _hanging(board, side), _hanging(then, side)
+    new = sorted((s for s, loss in now.items() if loss > was.get(s, 0) + 50), key=lambda s: (-value(then, s), s))
+    found = []
+    if facing := [s for s in new if _faces(then, step.to_square, s)]:  # 서로 잡을 수 있으면 쫓는 것이 아니라 맞바꾸자는 것이다
+        name = f"{whose} {piece(then, facing[0])}"
+        found.append(Deed(Does.TRADE, (facing[0],), f"{josa(name, '과/와')} 맞바꾸려고", f"{josa(name, '을/를')} 맞바꾸게 돼요", f"{josa(name, '을/를')} 그대로 남겨요"))
+        new = [s for s in new if s not in facing]
+    pieces = [s for s in new if then.piece_type_at(s) != chess.PAWN]
+    forked = [s for s in pieces if s in then.attacks(step.to_square)]
+    if len(forked) >= 2:
+        a, b = forked[:2]
+        names = f"{whose} {josa(piece(then, a), '과/와')} {piece(then, b)}"
+        found.append(_fork(then, step, (a, b), names))
+    elif pieces:
+        name = f"{whose} {piece(then, pieces[0])}"
+        found.append(Deed(Does.CHASE, (pieces[0],), f"{josa(name, '을/를')} 쫓으려고", f"{josa(name, '이/가')} 쫓겨요", f"{josa(name, '이/가')} 쫓기지 않고 그 자리에 남아요"))
+    elif new:
+        king = then.king(side)
+        by = f"{piece(then, king)} 옆의 " if king is not None and chess.square_distance(king, new[0]) == 1 else ""
+        name = f"{whose} {by}{piece(then, new[0])}"
+        found.append(Deed(Does.HIT_PAWN, (new[0],), f"{josa(name, '을/를')} 공격하려고", f"{josa(name, '이/가')} 공격받아요", f"{josa(name, '이/가')} 공격받지 않아요"))
+    return found
+
+
+def _fork(then: chess.Board, step: chess.Move, squares: tuple[chess.Square, ...], names: str) -> Deed:
+    who = josa(piece(then, step.to_square), "이/가")
+    lost = [s for s in squares if then.piece_type_at(s) != chess.KING]
+    safe = "도 ".join(piece(then, s) for s in lost) + "도 " if len(lost) > 1 else josa(piece(then, lost[0]), "을/를") + " "
+    return Deed(Does.FORK, squares, f"{josa(names, '을/를')} 포크로 함께 노리려고", f"{who} {josa(names, '을/를')} 포크로 함께 노려요", f"{names.split()[0]} {safe}잃지 않아요".replace("내 ", "나는 ", 1))
+
+
+def _faces(then: chess.Board, mover: chess.Square, target: chess.Square) -> bool:
+    same = then.piece_type_at(mover) == then.piece_type_at(target)
+    return same and any(m.from_square == target and m.to_square == mover for m in then.legal_moves)
+
+
+def _pins(board: chess.Board, then: chess.Board, whose: str) -> list[Deed]:
+    side, found = then.turn, []
+    was = {(p.pinned.square, p.behind.square) for p in find_pins(board)}
+    for pin in find_pins(then):
+        front, behind = chess.parse_square(pin.pinned.square), chess.parse_square(pin.behind.square)
+        if then.color_at(front) != side or (pin.pinned.square, pin.behind.square) in was or then.piece_type_at(front) == chess.PAWN:
+            continue
+        name = f"{whose} {piece(then, front)}"
+        back = f"{piece(then, behind)} 앞에"
+        found.append(Deed(Does.PIN, (front,), f"{josa(name, '을/를')} {back} 묶으려고", f"{josa(name, '이/가')} {back} 묶여요", f"{josa(name, '이/가')} 묶이지 않아요"))
+    return found[:1]
+
+
+def _pawn_race(board: chess.Board, then: chess.Board, step: chess.Move, side: chess.Color, whose: str) -> list[Deed]:
+    found = []
+    front = step.to_square + (8 if side == chess.WHITE else -8)
+    if 0 <= front < 64 and then.piece_type_at(front) == chess.PAWN and then.color_at(front) != side and is_passed(then, front, not side):
+        name = f"{whose} {piece(then, front)}"
+        found.append(Deed(Does.BLOCKADE, (front,), f"{josa(name, '이/가')} 더 나아가지 못하게 막으려고", f"{josa(name, '이/가')} 막혀서 더 나아가지 못해요", f"{josa(name, '이/가')} 계속 나아갈 수 있어요"))
+    if then.piece_type_at(step.to_square) == chess.PAWN and is_passed(then, step.to_square, side):
+        rank = chess.square_rank(step.to_square) if side == chess.WHITE else 7 - chess.square_rank(step.to_square)
+        if rank >= 4:
+            other = "상대의" if whose == "내" else "내"
+            was, now = f"{other} {piece(board, step.from_square)}", f"{other} {piece(then, step.to_square)}"
+            found.append(Deed(Does.RUN, (step.from_square, step.to_square), "막을 폰이 없는 그 폰을 퀸으로 승격시키려고", f"막을 폰이 없는 {josa(now, '이/가')} 승격하러 달려요", f"{josa(was, '이/가')} 퀸이 되는 것을 막아요"))
+    return found
+
+
+def _stops(board: chess.Board, then: chess.Board, step: chess.Move, whose: str, wanted: tuple[str, ...]) -> list[Deed]:
+    """두고 싶던 수가 이제는 규칙에 어긋나거나, 두면 그 기물을 잃게 된다."""
+    idle = skip(board)
+    if idle is None or then.is_check():
+        return []
+    for uci in wanted:
+        move = chess.Move.from_uci(uci)
+        if move not in idle.legal_moves or idle.is_castling(move) or move.to_square == step.from_square:
+            continue
+        safe = best_exchange(after(idle, uci), move.to_square) == 0
+        if move in then.legal_moves and not (safe and best_exchange(after(then, uci), move.to_square) > 0):
+            continue
+        who = "내가" if whose == "내" else "상대가"
+        plan = f"{who} {acts(idle, uci).removesuffix('요')}"  # '내가 f7 폰을 f5로 보내', '… 잡아'
+        if plan.endswith("보내"):
+            doing, able = plan + "는", plan.removesuffix("내") + "낼"
+        elif plan.endswith("잡아"):
+            doing, able = plan.removesuffix("아") + "는", plan.removesuffix("아") + "을"
+        else:
+            continue
+        return [Deed(Does.STOP, (move.from_square, move.to_square), f"{doing} 수를 막으려고", f"{doing} 수가 막혀요", f"{able} 수 있어요")]
+    return []
+
+
+def _king(board: chess.Board, then: chess.Board, step: chess.Move, side: chess.Color, whose: str) -> list[Deed]:
+    king = then.king(not side)
+    assert king is not None
+    found, name = [], f"{whose} {piece(then, king)}"
+    idle = skip(board)
+    if idle is not None and not then.is_check() and then.has_castling_rights(not side):
+        could, can = ({m.uci() for m in b.legal_moves if b.is_castling(m)} for b in (idle, then))
+        if could and not can:
+            found.append(Deed(Does.CASTLE, (king,), f"{josa(name, '이/가')} 캐슬링하지 못하게 하려고", f"{josa(name, '이/가')} 캐슬링하지 못해요", f"{josa(name, '이/가')} 캐슬링할 수 있어요"))
+    if then.piece_type_at(step.to_square) in (chess.PAWN, chess.KING):
+        return found
+    ring = chess.SquareSet(chess.BB_KING_ATTACKS[king])
+    near = (ring & then.attacks(step.to_square)) - (ring & board.attacks(step.from_square))
+    weak = [s for s in near if then.color_at(s) != side and len(then.attackers(side, s)) >= len(then.attackers(not side, s))]
+    if weak:
+        spot = chess.square_name(weak[0])
+        found.append(Deed(Does.KING, (weak[0],), f"{name} 옆의 {josa(spot, '을/를')} 겨누려고", f"{name} 옆의 {josa(spot, '이/가')} 공격받아요", f"{name} 옆의 {josa(spot, '이/가')} 안전해요"))
+    return found
+
+
+def _file(board: chess.Board, then: chess.Board, step: chess.Move, side: chess.Color) -> list[Deed]:
+    if then.piece_type_at(step.to_square) not in (chess.ROOK, chess.QUEEN):
+        return []
+    file = chess.square_file(step.to_square)
+    if file == chess.square_file(step.from_square) or then.pawns & chess.BB_FILES[file]:
+        return []
+    name = f"열린 {chess.FILE_NAMES[file]}파일"
+    taker = "상대가" if side == board.turn else "내가"
+    return [Deed(Does.FILE, (step.to_square,), f"{josa(name, '을/를')} 차지하려고", f"{taker} {josa(name, '을/를')} 차지해요", f"{josa(name, '을/를')} 쉽게 내주지 않아요")]
+
+
+def _swap(board: chess.Board, step: chess.Move, whose: str) -> list[Deed]:
+    """값이 비슷한 기물끼리의 맞교환과, 되잡은 폰이 겹치는 것."""
+    hunter, prey = board.piece_type_at(step.from_square), board.piece_type_at(step.to_square)
+    if hunter is None or prey is None or prey == chess.PAWN or abs(PIECE_VALUES[hunter] - PIECE_VALUES[prey]) > 50:
+        return []
+    then = after(board, step.uci())
+    backs = [m for m in then.legal_moves if m.to_square == step.to_square]
+    if not backs:
+        return []
+    name = f"{whose} {piece(board, step.to_square)}"
+    found = [Deed(Does.TRADE, (step.to_square,), f"{josa(name, '을/를')} 맞바꿔 없애려고", f"{josa(name, '이/가')} 맞바꿔져 사라져요", f"{josa(name, '이/가')} 그대로 남아요")]
+    if len({m.from_square for m in backs}) == 1:
+        later = after(then, backs[0].uci())
+        for pawn in later.pieces(chess.PAWN, board.turn):
+            if is_passed(later, pawn, board.turn) and not is_passed(board, pawn, board.turn):
+                name = f"{chess.square_name(pawn)} 폰"
+                found.append(Deed(Does.PASS, (pawn,), f"{josa(name, '을/를')} 막을 폰이 없게 만들려고", f"상대의 {josa(name, '을/를')} 막을 폰이 없어져요", f"상대의 {josa(name, '을/를')} 막을 폰이 그대로 있어요"))
+                break
+        if later.piece_type_at(step.to_square) == chess.KING and then.has_castling_rights(then.turn):
+            king = f"{whose} {piece(then, backs[0].from_square)}"
+            found.append(Deed(Does.CASTLE, (backs[0].from_square,), f"{josa(king, '이/가')} 되잡느라 캐슬링하지 못하게 하려고", f"{josa(king, '이/가')} 되잡느라 캐슬링하지 못해요", f"{josa(king, '이/가')} 캐슬링할 수 있어요"))
+    if all(then.piece_type_at(m.from_square) == chess.PAWN for m in backs):
+        file = chess.square_file(step.to_square)
+        if then.pieces(chess.PAWN, then.turn) & chess.BB_FILES[file]:
+            line = f"{whose} {chess.FILE_NAMES[file]}파일"
+            found.append(Deed(Does.PAWNS, (step.to_square,), f"{line}의 폰을 겹치게 하려고", f"{line}의 폰이 겹쳐요", f"{line}의 폰이 겹치지 않아요"))
+    return found

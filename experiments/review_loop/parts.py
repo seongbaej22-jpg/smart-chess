@@ -20,6 +20,7 @@ from app.analyzer.position_factors import side_of
 from app.coach.korean import josa
 from app.coach.move_why import reason_beats
 from evals_cause.review.contract import Cell
+from experiments.review_loop.deeds import Deed
 from experiments.review_loop.evidence import Evidence, Haul, Prize, Reply, after, haul, same_prize, skip, win
 from experiments.review_loop.words import acts, aim, can, done, given, hit_together, kind_name, loses, piece, role, sent, shut_in, spoils, told, worth
 
@@ -44,6 +45,7 @@ class Plan:
     prize: Haul | None = None
     reach: int = 0  # 얻는 것을 몇 번째 수까지 보고 찾았나
     far: bool = False
+    deeds: tuple[Deed, ...] = ()  # 기물을 얻지 않는 계획이면, 그 수가 판에서 하는 일
 
 
 @dataclass

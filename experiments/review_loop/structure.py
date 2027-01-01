@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict
 from app.analyzer.stockfish_engine import StockfishEngine
 from evals_cause.review.contract import Mistake, Review
 from experiments.review_loop.evidence import Evidence
+import experiments.review_loop.parts_place  # noqa: F401  (자리의 아이디어를 말하는 부품을 등록한다)
 from experiments.review_loop.parts import PARTS, Draft, Part, Range, Slot
 
 COMMON: dict[str, Range] = {"depth": (10, 14, 1)}
