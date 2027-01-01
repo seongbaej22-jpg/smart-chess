@@ -102,12 +102,16 @@ def loses(board: chess.Board, haul: Haul) -> str:
 _CENTER = (chess.D4, chess.E4, chess.D5, chess.E5)
 
 
-def role(board: chess.Board, square: chess.Square) -> str | None:
-    """그 칸의 기물이 지금 하는 일 하나: '이 나이트는 중앙의 d4와 e5를 지켜요'. 판에서 바로 보이는 것만 말한다."""
+def role(board: chess.Board, square: chess.Square, moved: bool = False) -> str | None:
+    """그 칸의 기물이 지금 하는 일 하나: '이 나이트는 중앙의 d4와 e5를 지키고 있어요'. 판에서 바로 보이는 것만 말한다.
+
+    moved면 방금 그 칸으로 옮긴 기물이라, 어느 칸에서 하는 일인지 함께 말한다."""
     kind, side = board.piece_type_at(square), board.color_at(square)
     if kind is None or side is None or kind in (chess.KING, chess.QUEEN):
         return None  # 퀸은 까닭을 대지 않아도 크다
     me, reach = f"이 {josa(kind_name(kind), '은/는')}", board.attacks(square)
+    if moved:
+        me = f"{josa(chess.square_name(square), '으로/로')} 옮긴 {josa(kind_name(kind), '은/는')}"
     worth_more = [s for s in reach & board.occupied_co[not side] if PIECE_VALUES[board.piece_type_at(s) or chess.PAWN] > PIECE_VALUES[kind]]
     if worth_more:
         prey = max(worth_more, key=lambda s: PIECE_VALUES[board.piece_type_at(s) or chess.PAWN])

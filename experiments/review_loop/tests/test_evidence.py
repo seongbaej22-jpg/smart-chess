@@ -184,3 +184,18 @@ async def test_a_piece_that_can_still_be_taken_is_not_called_safe(tmp_path: Path
     assert review.best == "g7g6" and review.gain is not None
     assert review.gain.text == "그래서 나는 h5 나이트를 그냥 잃지 않아요. 상대가 잡으면 퀸을 내주게 돼요."
     assert review.gain.line == ("g7g6", "e2h5", "g6h5")  # 말한 것을 수순으로도 보여 준다
+
+
+@pytest.mark.skipif(ENGINE is None, reason="Stockfish가 없음")
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("fen", "theirs", "mine", "expected"), [
+    # 잡힌 비숍을 되잡지 않고 폰을 밀었다
+    ("6k1/5ppp/8/3n4/8/2B5/1P3PPP/6K1 b - - 0 1", "d5c3", "h2h3", "방금 잡힌 비숍을 되찾지 못해요"),
+    # 비숍으로 나이트를 잡았지만 룩이 되잡는다. h6이면 나이트를 거저 얻는다
+    ("4br1k/4r2p/p1p1p3/1p1p1pRN/3P1P2/PPP4R/6PP/6K1 w - - 6 30", "h3f3", "e8h5", "맞바꾸기만"),
+])  # fmt: skip
+async def test_a_bad_capture_is_told_as_it_is(fen: str, theirs: str, mine: str, expected: str, tmp_path: Path) -> None:
+    parts = {Slot.IDEA: "pass_far", Slot.BEST: "engine", Slot.MISTAKE: "replay_any", Slot.ANSWER: "classify_or_avoid", Slot.GAIN: "kept_with_role"}
+    async with RememberingEngine(tmp_path / "e.sqlite") as engine:
+        review = await write(Structure(parts=parts, params={"mistake.missed": 3}), Mistake(id="t", fen=fen, theirs=theirs, mine=mine), engine)
+    assert review.mistake is not None and expected in review.mistake.text

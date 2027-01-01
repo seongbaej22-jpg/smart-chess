@@ -97,6 +97,12 @@ class Evidence:
         taken = self.before.is_capture(chess.Move.from_uci(self.mistake.theirs))
         return balance(self.before if taken and answer[2:4] == self.mistake.theirs[2:4] else self.board)
 
+    async def owed(self) -> chess.PieceType | None:
+        """상대가 방금 잡았고 내가 되잡을 차례일 때, 그 잡힌 내 기물."""
+        if await self.since() == balance(self.board):
+            return None
+        return self.before.piece_type_at(chess.parse_square(self.mistake.theirs[2:4]))
+
     async def root(self, extra: int = 0) -> tuple[EngineLine, ...]:
         """내 차례의 좋은 수들. extra는 이 국면만 그만큼 더 깊이 본다."""
         depth = self.depth + extra

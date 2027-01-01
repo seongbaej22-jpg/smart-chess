@@ -416,6 +416,8 @@ async def mistake_any(e: Evidence, d: Draft, p: Params) -> Cell | None:
         return None
     spans: dict[str, Any] = {"max_plies": int(p["max_plies"]), "min_factor": int(p["min_factor"]), "since": await e.since()}
     got = haul(board, found.line, not e.me, **spans)
+    if got is not None and (left := await _left_behind(e, got)) is not None:
+        return Cell(text=left, line=found.line[:3])
     how = None if got is None else _result(board, found.move, got)
     if got is not None and how is not None:
         line = _shown(found.line, got)
@@ -434,9 +436,29 @@ async def mistake_any(e: Evidence, d: Draft, p: Params) -> Cell | None:
         return None
     if best.win - (100 - found.win) < p["missed"]:
         return None
+    step = chess.Move.from_uci(e.mistake.mine)
+    if step.to_square == chance.target:  # 그 기물을 잡기는 잡았는데 더 나쁘게 잡았다
+        return _only_traded(e, mine, step, found.line)
     prey = piece(e.board, chance.target)
     verb = "메이트할" if chance.prize is Prize.MATE else "잡을"
     return Cell(text=f"{josa(mine, '은/는')} 상대의 {josa(prey, '을/를')} {verb} 기회를 놓쳤어요.", line=found.line[:4])
+
+
+async def _left_behind(e: Evidence, got: Haul) -> str | None:
+    """방금 잡힌 기물을 되잡을 차례였는데 되잡지 않아, 상대가 더 잡는 것 없이도 그만큼 앞선다는 말."""
+    lost = await e.owed()
+    if lost is None or got.prize is not Prize.MATERIAL or got.target is not None or e.mistake.mine[2:4] == e.mistake.theirs[2:4]:
+        return None
+    return f"{done(e.board, e.mistake.mine)} 때문에 방금 잡힌 {josa(kind_name(lost), '을/를')} 되찾지 못해요."
+
+
+def _only_traded(e: Evidence, mine: str, step: chess.Move, line: tuple[str, ...]) -> Cell | None:
+    """내가 잡은 기물과 값이 같은 기물을 바로 되잡혔다는 말."""
+    hunter, prey = e.board.piece_type_at(step.from_square), e.board.piece_type_at(step.to_square)
+    if hunter is None or prey is None or line[0][2:4] != chess.square_name(step.to_square) or PIECE_VALUES[hunter] != PIECE_VALUES[prey]:
+        return None
+    back = josa(piece(after(e.board, e.mistake.mine), chess.Move.from_uci(line[0]).from_square), "으로/로")
+    return Cell(text=f"{josa(mine, '은/는')} 맞바꾸기만 해요. 상대가 {back} 바로 되잡아요.", line=line[:1])
 
 
 # --- 추천 수의 대응 -------------------------------------------------------------------
@@ -578,6 +600,10 @@ async def answer_own(e: Evidence, d: Draft, p: Params) -> Cell | None:
         return None if goal is None else Cell(text=f"{how} {goal} 해요.", line=line)
     if got.target is None:
         return None
+    if got.at == 1:  # 노리는 것이 아니라 바로 잡는다
+        again = len(line) > 2 and line[1][2:4] == line[0][2:4] and after(after(e.board, line[0]), line[1]).is_capture(chess.Move.from_uci(line[2]))
+        then = f" 상대가 되잡으면 {acts(after(after(e.board, line[0]), line[1]), line[2])}." if again else ""
+        return Cell(text=f"{acts(e.board, d.best)}.{then}", line=line)
     return Cell(text=f"{how} 상대의 {josa(piece(e.board, got.target), '을/를')} 노려요.", line=line)
 
 
@@ -661,7 +687,12 @@ async def gain_line(e: Evidence, d: Draft, p: Params) -> Cell | None:
     got = haul(e.board, line.line, e.me, int(p["max_plies"]), min_factor=int(p["min_factor"]), since=await e.since())
     if got is None:
         return None
-    if got.prize is Prize.MATERIAL and got.target is not None:
+    owed = await e.owed()
+    if owed is not None and d.best[2:4] == e.mistake.theirs[2:4] and got.prize is not Prize.MATE:
+        text = f"그래서 나는 방금 잡힌 {josa(kind_name(owed), '을/를')} 되찾아요."
+    elif got.prize is Prize.MATERIAL and got.target is not None and got.at == 1:
+        text = f"그래서 나는 {josa(piece(e.board, got.target), '을/를')} 얻어요."
+    elif got.prize is Prize.MATERIAL and got.target is not None:
         text = f"그러면 내가 상대의 {josa(piece(e.board, got.target), '을/를')} 잡아요."
     elif got.prize is Prize.MATE:
         text = f"그러면 내가 상대의 {josa(piece(e.board, got.target), '을/를')} 메이트해요."
@@ -756,7 +787,8 @@ async def _kept(e: Evidence, d: Draft, square: chess.Square, with_role: bool = F
         if taken is not None:
             return Cell(text=f"그래서 나는 {josa(name, '을/를')} 그냥 잃지 않아요. 상대가 잡으면 {taken[0]}.", line=taken[1])
     text, line = f"그래서 나는 {josa(name, '을/를')} 잃지 않아요.", await _best_line(e, d)
-    job = role(after(e.board, d.best), step.to_square if step.from_square == square else square) if with_role else None
+    moved = step.from_square == square
+    job = role(after(e.board, d.best), step.to_square if moved else square, moved) if with_role else None
     return Cell(text=text if job is None else f"{text} {job}.", line=line)
 
 
