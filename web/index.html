@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<!--
+  SMART CHESS 2D 테스트 시뮬레이터.
+  app/main.py가 / 경로로 내보낸다. 외부 CDN 없이 같은 서버의 /ws와 /pieces만 쓴다.
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMART CHESS 시뮬레이터</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #15181b;
+    --surface: #1e2327;
+    --raised: #272d32;
+    --line: #353c42;
+    --text: #e9ecee;
+    --muted: #a3adb5;
+    --accent: #58a6ff;
+    --light: #e3d5b8;
+    --dark: #a98a63;
+    --from: #4c9dff;
+    --to: #37c98b;
+    --threat: #ff5b4d;
+    --warn: #f0a83a;
+    --attack: #ff8a1f;
+    --block: #ffe24a;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, "D2Coding", monospace;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100dvh;
+    background: var(--page); color: var(--text);
+    font: 14px/1.5 "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  }
+  button, input {
+    height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--page); color: var(--text); font: inherit;
+  }
+  button { cursor: pointer; white-space: nowrap; }
+  button:hover:not(:disabled) { border-color: var(--muted); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #08131f; font-weight: 600; }
+  button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #08131f; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  h1, h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  h2 { font-size: 13px; }
+
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+    padding: 9px 16px; background: var(--surface); border-bottom: 1px solid var(--line);
+  }
+  header .spacer { flex: 1; }
+  header a { color: var(--muted); }
+  .group { display: inline-flex; }
+  .group button { border-radius: 0; margin-left: -1px; }
+  .group button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+  .group button:last-child { border-radius: 0 6px 6px 0; }
+  .fact { color: var(--muted); }
+  .fact b { color: var(--text); font-weight: 600; }
+
+  main { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(360px, 1fr); }
+  .table { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+  /* --- 판 --- */
+  .rig { display: flex; gap: 14px; justify-content: center; }
+  .eval { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 46px; }
+  .eval .bar {
+    flex: 1; width: 20px; position: relative; overflow: hidden; border-radius: 4px;
+    background: #0c0e10; border: 1px solid var(--line);
+  }
+  .eval .fill { position: absolute; inset: auto 0 0 0; height: 50%; background: #f1ede4; transition: height .5s; }
+  .eval .bar::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--warn); }
+  /* 안경 없이 본 모습. 두 편광이 같은 밝기로 보여 점수를 읽을 수 없다. */
+  .eval.polarized .fill { visibility: hidden; }
+  .eval.polarized .bar { background: repeating-linear-gradient(45deg, #59636b 0 5px, #515a62 5px 10px); }
+  .eval.polarized .bar::after { display: none; }
+  .eval output { font: 600 13px var(--mono); height: 20px; }
+  .eval button { height: auto; width: 46px; padding: 3px 0; font-size: 12px; line-height: 1.3; white-space: normal; }
+
+  .stage {
+    --cols: 11.4;
+    position: relative; flex: 1; max-width: min(860px, calc((100vh - 494px) * 11.4 / 8)); min-width: 0;
+    aspect-ratio: 11.4 / 8; touch-action: none; user-select: none;
+  }
+  .stage .frame { position: absolute; left: calc(1.7 / 11.4 * 100%); width: calc(8 / 11.4 * 100%); inset-block: 0; outline: 5px solid #262c31; border-radius: 1px; }
+  .cell {
+    position: absolute; padding: 0; height: auto; border: 0; border-radius: 0; cursor: default;
+    font-size: 11px; line-height: 1; color: rgba(0, 0, 0, .55);
+  }
+  .cell.light { background: var(--light); }
+  .cell.dark { background: var(--dark); }
+  .cell.slot { background: #20262a; border: 1px solid var(--line); border-radius: 5px; }
+  .cell i { position: absolute; font-style: normal; }
+  .cell .rank { left: 3px; top: 3px; }
+  .cell .file { right: 3px; bottom: 3px; }
+  .cell.last { box-shadow: inset 0 0 0 100px rgba(240, 200, 80, .22); }
+  .cell.selected { box-shadow: inset 0 0 0 4px rgba(20, 24, 27, .75); }
+  .cell.over { box-shadow: inset 0 0 0 4px rgba(255, 255, 255, .85); }
+  .cell:focus-visible { outline-offset: -3px; z-index: 1; }
+  /* 아크릴 아래에서 비치는 LED */
+  .cell::after { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity .15s; pointer-events: none; }
+  .cell.led::after { opacity: 1; background: radial-gradient(circle, var(--led) 20%, transparent 78%); box-shadow: inset 0 0 0 4px var(--led); }
+  .cell.from { --led: var(--from); }
+  .cell.to { --led: var(--to); }
+  .cell.threat { --led: var(--threat); }
+  .cell.warned { --led: var(--warn); }
+  .cell.red { --led: var(--threat); }
+  .cell.orange { --led: var(--attack); }
+  .cell.blue { --led: var(--from); }
+  .cell.yellow { --led: var(--block); }
+  .cell.green { --led: var(--to); }
+  /* 길로 이어지는 칸은 근거가 되는 칸보다 약하게 켠다. */
+  .cell.led.green::after { background: radial-gradient(circle, var(--led) 14%, transparent 40%); box-shadow: none; }
+  .piece {
+    position: absolute; pointer-events: none; z-index: 2;
+    transition: left .35s ease, top .35s ease, scale .15s, filter .15s;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .45));
+  }
+  .piece.carried { scale: 1.14; z-index: 3; filter: drop-shadow(0 5px 5px rgba(0, 0, 0, .55)); }
+  .piece.dragging { transition: none; z-index: 4; scale: 1.14; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; color: var(--muted); font-size: 12px; }
+  .legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; background: var(--led); }
+
+  /* --- 형세 설명의 레이어 --- */
+  .layers { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 30px; }
+  .layers ol { display: flex; margin: 0; padding: 0; list-style: none; }
+  .layers li {
+    height: 28px; padding: 0 12px; display: flex; align-items: center; gap: 6px;
+    border: 1px solid var(--line); margin-left: -1px; color: var(--muted); white-space: nowrap;
+  }
+  .layers li:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+  .layers li:last-child { border-radius: 0 6px 6px 0; }
+  .layers li[aria-current] { background: var(--accent); border-color: var(--accent); color: #08131f; font-weight: 600; }
+  .layers li.passed { color: var(--text); background: var(--raised); }
+
+  /* --- 코치 자막과 상태 --- */
+  .caption {
+    min-height: 58px; padding: 10px 14px; border-radius: 8px; background: var(--surface);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .caption p { margin: 0; flex: 1; font-size: 17px; font-weight: 600; text-wrap: pretty; }
+  .caption p.past { color: var(--muted); }
+  .caption p.idle { color: var(--muted); font-size: 14px; font-weight: 400; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 34px; }
+  .badge {
+    position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 6px;
+    height: 30px; padding: 0 12px; border-radius: 6px; background: var(--raised);
+  }
+  .badge b { font-family: var(--mono); }
+  .badge .drain { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--from); }
+  .badge.fault { background: #4a1f1c; height: auto; min-height: 30px; padding-block: 4px; }
+  .notice { color: var(--muted); }
+  .notice.warning { color: var(--warn); }
+  .notice.error { color: #ff8c80; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .controls .tests { margin-left: auto; }
+  .example { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .example p { margin: 0; flex: 1; min-width: 220px; }
+
+  /* --- 입력 --- */
+  footer {
+    position: sticky; bottom: 0; z-index: 5; padding: 10px 16px;
+    background: var(--surface); border-top: 1px solid var(--line);
+  }
+  footer form { display: flex; gap: 8px; }
+  footer input { flex: 1; min-width: 0; height: 40px; font-size: 15px; }
+  footer form button { height: 40px; }
+  .phrases { display: flex; gap: 6px; margin-bottom: 8px; overflow-x: auto; scrollbar-width: none; }
+  .phrases button { height: 28px; padding: 0 10px; border-radius: 14px; font-size: 13px; background: var(--raised); }
+
+  /* --- 디버그 --- */
+  .debug { border-left: 1px solid var(--line); background: var(--surface); min-width: 0; display: flex; flex-direction: column; }
+  .debug section { padding: 12px 16px; border-bottom: 1px solid var(--line); min-width: 0; }
+  .debug section > header { all: unset; display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+  .debug .meta { color: var(--muted); font-size: 12px; margin-left: auto; font-variant-numeric: tabular-nums; }
+  .empty { color: var(--muted); margin: 0; }
+  .json { font: 12px/1.55 var(--mono); max-height: 250px; overflow: auto; background: var(--page); border-radius: 6px; padding: 8px 10px; }
+  .json details { padding-left: 14px; }
+  .json > details { padding-left: 0; }
+  .json summary { cursor: pointer; margin-left: -12px; }
+  .json > details > summary { margin-left: 0; }
+  .json .row { padding-left: 14px; overflow-wrap: anywhere; }
+  .json .key { color: #9ccbff; }
+  .json .str { color: #b8dca0; }
+  .json .num { color: #f2c27b; }
+  .json .lit { color: #d9a5e8; }
+  .json .hint { color: var(--muted); }
+  .history { list-style: none; margin: 8px 0 0; padding: 0; font-size: 12px; }
+  .history li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; padding: 2px 0; color: var(--muted); }
+  .history li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .history b { color: var(--text); font: 600 12px var(--mono); }
+  .history .ms { font-family: var(--mono); min-width: 74px; text-align: right; }
+  .summary { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-bottom: 8px; }
+
+  #timeline { max-height: 420px; overflow: auto; }
+  .run { margin-bottom: 14px; }
+  .run > p { margin: 0 0 6px; font-size: 12px; color: var(--muted); }
+  .run > p b { color: var(--text); }
+  .beat { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 2px 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+  .beat .no { grid-row: span 3; font: 600 12px/21px var(--mono); color: var(--muted); }
+  .beat .speak { overflow-wrap: anywhere; }
+  .lane { display: grid; grid-template-columns: 30px minmax(0, 1fr) 148px; gap: 8px; align-items: center; font: 12px var(--mono); color: var(--muted); }
+  .lane .track { height: 7px; border-radius: 2px; background: var(--page); overflow: hidden; }
+  .lane .track div { height: 100%; background: var(--from); }
+  .lane.hw .track div { background: var(--to); }
+  .lane.failed .track div { background: var(--threat); }
+  .lane .time { text-align: right; color: var(--text); white-space: nowrap; }
+  .lane.waiting .time { color: var(--muted); }
+
+  /* 넓은 화면에서는 판과 타임라인이 스크롤 없이 함께 보이게 한다. */
+  @media (min-width: 1021px) {
+    body { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+    main { flex: 1; min-height: 0; }
+    .table { overflow: auto; }
+    .debug { min-height: 0; }
+    .debug section { display: flex; flex-direction: column; min-height: 0; }
+    .debug .facts { flex: 1 1 0; min-height: 150px; }
+    .debug .beats { flex: 1.7 1 0; min-height: 180px; }
+    .debug section > div:not(.summary) { min-height: 0; overflow: auto; }
+    .json, #timeline { max-height: none; }
+  }
+  @media (max-width: 1020px) {
+    main { grid-template-columns: minmax(0, 1fr); }
+    .debug { border-left: 0; border-top: 1px solid var(--line); }
+    .stage { max-width: 760px; }
+  }
+  @media (max-width: 560px) {
+    .table { padding: 10px 8px; }
+    .rig { gap: 6px; }
+    .eval, .eval button { width: 38px; }
+    .lane { grid-template-columns: 26px minmax(0, 1fr) 124px; }
+    .layers ol { width: 100%; }
+    .layers li { flex: 1; justify-content: center; padding: 0 4px; font-size: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>SMART CHESS 시뮬레이터</h1>
+  <span class="group" role="group" aria-label="모드">
+    <button data-mode="PLAY">대국 PLAY</button><button data-mode="REVIEW">복기 REVIEW</button>
+  </span>
+  <span class="fact">상태 <b id="session">연결 중</b></span>
+  <span class="fact">차례 <b id="turn">백</b></span>
+  <span class="spacer"></span>
+  <span class="fact">코치 <b id="coach">확인 중</b></span>
+  <a href="/replay" target="_blank" rel="noopener">CoreXY 리플레이</a>
+</header>
+
+<main>
+  <div class="table">
+    <div class="rig">
+      <div class="eval" id="eval">
+        <output id="score" aria-label="평가 점수">0.0</output>
+        <div class="bar"><div class="fill" id="fill"></div></div>
+        <button id="glasses" aria-pressed="false" title="원편광 평가 막대는 안경을 쓴 관전자에게만 보입니다">관전자 안경</button>
+      </div>
+      <div class="stage" id="stage"><div class="frame"></div></div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="layers">
+      <ol id="layers" aria-label="설명 레이어">
+        <li>Layer 0 진단</li><li>Layer 1 측정</li><li>Layer 2 가치</li><li>Layer 3 결과</li>
+      </ol>
+      <span class="fact" id="topic"></span>
+    </div>
+
+    <div class="caption" aria-live="polite">
+      <p id="caption" class="idle"></p>
+      <button id="interrupt" disabled>말 멈추기</button>
+    </div>
+    <div class="badges">
+      <span class="badge" id="hand" hidden>손 이동 <b id="hand-uci"></b><span id="hand-left"></span><i class="drain" id="hand-drain"></i></span>
+      <span class="badge" id="pending" hidden>확정 대기 <b id="pending-uci"></b></span>
+      <span class="badge" id="exploring" hidden></span>
+      <button id="rollback" hidden>알겠어 (원래 국면으로)</button>
+      <span class="badge fault" id="fault" hidden></span>
+      <span class="notice" id="notice" role="status"></span>
+    </div>
+
+    <div class="controls">
+      <div class="controls" id="samples"></div>
+      <div class="controls tests">
+        <button id="inject" title="로봇 명령 하나를 일부러 실패시킵니다">고장 주입</button>
+        <button id="recover" title="안전 정지 후 RFID로 판 전체를 다시 읽습니다">RFID 복구</button>
+      </div>
+    </div>
+    <div class="example" id="example" hidden>
+      <p id="example-text"></p>
+      <button class="primary" id="run-example">예시 실행</button>
+    </div>
+  </div>
+
+  <aside class="debug" aria-label="디버그">
+    <section>
+      <header><h2>Router 판정</h2><span class="meta" id="router-meta"></span></header>
+      <div id="router"><p class="empty">발화를 입력하면 판정 결과가 나옵니다.</p></div>
+      <ul class="history" id="router-history"></ul>
+    </section>
+    <section class="facts">
+      <header><h2>Stockfish 팩트</h2><span class="meta" id="facts-meta"></span></header>
+      <div class="summary" id="facts-summary"></div>
+      <div id="facts"><p class="empty">아직 분석한 수가 없습니다.</p></div>
+    </section>
+    <section class="beats">
+      <header><h2>Beat 배리어 타임라인</h2><span class="meta">TTS_DONE과 HW_ACK가 모두 와야 다음 Beat</span></header>
+      <div id="timeline"><p class="empty">해설이 시작되면 Beat별 완료 시점이 쌓입니다.</p></div>
+    </section>
+  </aside>
+</main>
+
+<footer>
+  <div class="phrases" id="phrases" aria-label="예시 발화"></div>
+  <form id="form">
+    <input id="text" autocomplete="off" maxlength="300" placeholder="말 대신 입력하세요. 예: 여기서 상대가 이렇게 할 수도 있나?" aria-label="발화">
+    <button class="primary">보내기</button>
+    <button type="button" id="tts" aria-pressed="true">음성 켜짐</button>
+  </form>
+</footer>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const el = (tag, className, text) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+const FILES = "abcdefgh";
+const HAND_WINDOW_S = 5;
+const STATES = {
+  idle: "대기", ready: "준비", thinking: "생각 중", narrating: "해설 중", rolling_back: "되돌리는 중", fault: "고장",
+};
+const GRADES = { best: "최선", good: "무난", inaccuracy: "부정확", mistake: "실수", blunder: "블런더" };
+const PHRASES = {
+  PLAY: ["아 여기 둘까, 저렇게 하면 안 되는데", "e4", "확정", "Nf3 둘게", "힌트 줘", "취소", "복기하자"],
+  REVIEW: ["왜 불리해?", "지금 형세 어때?", "여기서 상대가 이렇게 할 수도 있나?", "이거 여기 두면 안 돼?", "왜 실수야?", "뭐가 제일 좋아?", "열린 파일이 뭐야?"],
+  // 형세를 설명하는 중에 이어서 물을 만한 말
+  FOLLOW_UP: ["왜?", "그게 왜 문제야?", "막고 있으니까 괜찮은 거 아니야?", "그래서 당장 뭐가 문제야?", "다른 이유는?", "그럼 어떻게 막아?", "알겠어"],
+};
+const LEGENDS = {
+  move: [["--from", "출발"], ["--to", "도착·추천"], ["--threat", "위협"], ["--warn", "문제 칸"]],
+  evidence: [["--threat", "타깃·약한 칸"], ["--attack", "겨누는 기물"], ["--to", "앞에서 누르는 칸"], ["--from", "수비에 묶인 기물"], ["--block", "막는 기물"]],
+};
+const SEVERITY = { equal: "비슷함", slight: "조금 유리", clear: "확실히 유리", winning: "크게 앞섬" };
+const ANCHORS = {
+  best: "최선 수순이 이 타깃을 노림", good: "차선 수순이 이 타깃을 노림",
+  missed: "맞물리는 수순 없음", unknown: "수순과 맞춰 보지 않음",
+};
+const AXES = {
+  king_safety: "킹 안전도", material: "기물 점수·전력", piece_activity: "기물 활동성",
+  pawn_structure: "폰 구조", space_center: "공간·중앙", development_initiative: "전개·주도권",
+};
+const PIECES_KO = { pawn: "폰", knight: "나이트", bishop: "비숍", rook: "룩", queen: "퀸", king: "킹" };
+const LINES = { file: "세로줄", rank: "가로줄", diagonal: "대각선", knight: "뛰기", pawn: "폰 공격" };
+const MODES = { balanced: "호각", causal_explained: "원인 확인됨", dynamic_line_only: "원인 미확인, 수순만 시연" };
+const PATHS = {
+  mate: "체크메이트", promotion: "승격", unstoppable: "막을 수 없는 통과 폰",
+  wins: "기물 이득", surplus: "남는 기물",
+};
+const LED_KINDS = ["from", "to", "threat", "warned", "red", "orange", "blue", "yellow", "green"];
+
+let socket = null;
+let state = null;
+let samples = [];
+let concepts = {}; // 개념 id -> 한국어 이름
+let clockOffset = 0; // performance.now() - 서버 시각(ms)
+const send = (message) => {
+  if (socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+};
+
+// --- 연결 ---------------------------------------------------------------------
+
+function connect(delay = 500) {
+  const scheme = location.protocol === "https:" ? "wss" : "ws";
+  socket = new WebSocket(`${scheme}://${location.host}/ws`);
+  socket.onopen = () => { delay = 500; };
+  socket.onmessage = (message) => receive(JSON.parse(message.data));
+  socket.onclose = () => {
+    stopSpeaking();
+    $("session").textContent = "연결 끊김";
+    showNotice("error", "서버와 연결이 끊겼습니다. 다시 연결하는 중입니다.");
+    setTimeout(() => connect(Math.min(delay * 2, 8000)), delay);
+  };
+}
+
+function receive(message) {
+  switch (message.type) {
+    case "hello":
+      samples = message.samples;
+      concepts = message.concepts;
+      renderSamples();
+      showNotice("info", "");
+      applyState(message.state);
+      break;
+    case "state": applyState(message); break;
+    case "event": onEvent(message.event, message.t); break;
+    case "motion_started": startMotion(message.command.transfers); break;
+    case "tts_speak": speak(message.id, message.text); break;
+    case "tts_cancel": if (speaking && speaking.id === message.id) stopSpeaking(); break;
+    case "error": showNotice("error", message.text); break;
+  }
+}
+
+// --- 판 그리기 ------------------------------------------------------------------
+
+const cells = new Map();
+let pieces = []; // {code, loc, node}
+let carrying = []; // 로봇이 아직 옮기지 않은 이동
+let selected = null;
+
+/** 판 전체를 11.4 x 8칸으로 본 좌표. 대피소는 폭 0.7칸짜리 두 줄이다. */
+function geometry(loc) {
+  if (loc[0] >= "a") return { x: 1.7 + FILES.indexOf(loc[0]), y: 8 - Number(loc[1]), w: 1 };
+  const index = Number(loc.slice(1));
+  const column = Math.floor(index / 8);
+  const x = loc[0] === "W" ? 0.7 - column * 0.7 : 10 + column * 0.7;
+  return { x, y: 7 - (index % 8), w: 0.7 };
+}
+function place(node, loc, inset = 0) {
+  const { x, y, w } = geometry(loc);
+  const size = w - inset * 2;
+  node.style.left = `${((x + inset) / 11.4) * 100}%`;
+  node.style.width = `${(size / 11.4) * 100}%`;
+  if (node.tagName === "IMG") {
+    node.style.top = `${((y + (1 - size) / 2) / 8) * 100}%`;
+    node.style.height = `${(size / 8) * 100}%`;
+  } else {
+    node.style.top = `${((y + inset) / 8) * 100}%`;
+    node.style.height = `${((1 - inset * 2) / 8) * 100}%`;
+  }
+}
+function buildBoard() {
+  for (let rank = 8; rank >= 1; rank--) {
+    for (const file of FILES) {
+      const loc = file + rank;
+      const cell = el("button", `cell ${(FILES.indexOf(file) + rank) % 2 ? "light" : "dark"}`);
+      if (file === "a") cell.append(el("i", "rank", rank));
+      if (rank === 1) cell.append(el("i", "file", file));
+      addCell(cell, loc);
+    }
+  }
+  for (const color of "WB") {
+    for (let index = 0; index < 16; index++) {
+      addCell(el("button", "cell slot"), color + String(index).padStart(2, "0"));
+    }
+  }
+}
+function addCell(cell, loc) {
+  cell.type = "button";
+  cell.dataset.loc = loc;
+  if (loc[0] < "a") cell.tabIndex = -1;
+  place(cell, loc, loc[0] < "a" ? 0.03 : 0);
+  cells.set(loc, cell);
+  $("stage").append(cell);
+}
+
+const pieceName = (code) => {
+  const names = { K: "킹", Q: "퀸", R: "룩", B: "비숍", N: "나이트", P: "폰" };
+  return `${code === code.toUpperCase() ? "백" : "흑"} ${names[code.toUpperCase()]}`;
+};
+
+/** 이전 배치와 비교해 같은 기물이 옮겨간 것이면 새로 그리지 않고 미끄러지게 한다. */
+function renderPieces(placement) {
+  const wanted = new Map(Object.entries(placement));
+  const kept = [], loose = [];
+  for (const piece of pieces) {
+    if (wanted.get(piece.loc) === piece.code) { wanted.delete(piece.loc); kept.push(piece); }
+    else loose.push(piece);
+  }
+  for (const [loc, code] of wanted) {
+    const index = loose.findIndex((piece) => piece.code === code);
+    const piece = index >= 0 ? loose.splice(index, 1)[0] : { code, node: newPiece(code) };
+    piece.loc = loc;
+    place(piece.node, loc, 0.07);
+    kept.push(piece);
+  }
+  for (const piece of loose) piece.node.remove();
+  pieces = kept;
+  for (const [loc, cell] of cells) {
+    cell.setAttribute("aria-label", placement[loc] ? `${loc} ${pieceName(placement[loc])}` : `${loc} 빈칸`);
+  }
+}
+function newPiece(code) {
+  const node = el("img", "piece");
+  node.src = `/pieces/${code === code.toUpperCase() ? "w" : "b"}${code.toUpperCase()}.svg`;
+  node.alt = "";
+  node.draggable = false;
+  $("stage").append(node);
+  return node;
+}
+const pieceAt = (loc) => pieces.find((piece) => piece.loc === loc);
+
+function startMotion(transfers) {
+  carrying = [...transfers];
+  liftNext();
+}
+function liftNext() {
+  for (const piece of pieces) piece.node.classList.remove("carried");
+  if (carrying.length) pieceAt(carrying[0].src)?.node.classList.add("carried");
+}
+function advanceMotion(placement) {
+  if (!carrying.length) return;
+  while (carrying.length && !placement[carrying[0].src] && placement[carrying[0].dst] === carrying[0].piece) carrying.shift();
+  liftNext();
+}
+
+// --- LED ----------------------------------------------------------------------
+
+let evidenceLit = false; // 형세의 근거를 여러 색으로 켜 둔 상태
+function clearLeds() {
+  evidenceLit = false;
+  for (const cell of cells.values()) cell.classList.remove("led", ...LED_KINDS);
+}
+function light(loc, kind) {
+  const cell = cells.get(loc);
+  if (!cell) return;
+  cell.classList.remove(...LED_KINDS);
+  cell.classList.add("led", kind);
+}
+let legendShown = null;
+function showLegend(name) {
+  if (legendShown === name) return;
+  legendShown = name;
+  $("legend").replaceChildren(...LEGENDS[name].map(([color, label]) => {
+    const item = el("span", "", label);
+    item.style.setProperty("--led", `var(${color})`);
+    return item;
+  }));
+}
+function showBeatLeds(beat) {
+  clearLeds();
+  const highlight = beat.highlight;
+  evidenceLit = Boolean(highlight?.groups);
+  if (highlight || beat.board_action) showLegend(evidenceLit ? "evidence" : "move");
+  if (evidenceLit) {
+    for (const group of highlight.groups) group.squares.forEach((square) => light(square, group.color));
+  } else if (highlight) {
+    const kind = { threat: "threat", bad: "warned", good: "to", info: "from" }[highlight.tone];
+    highlight.squares.forEach((square) => light(square, kind));
+    // 두 칸짜리 안내와 추천은 [출발, 도착] 순서로 온다.
+    if (highlight.squares.length === 2 && (highlight.tone === "info" || highlight.tone === "good")) {
+      light(highlight.squares[0], "from");
+      light(highlight.squares[1], "to");
+    }
+  }
+  if (beat.board_action?.type === "move") {
+    const uci = beat.board_action.uci;
+    light(uci.slice(0, 2), "from");
+    light(uci.slice(2, 4), highlight?.tone === "threat" ? "threat" : "to");
+  }
+}
+
+// --- 손으로 옮기기 ---------------------------------------------------------------
+
+let drag = null;
+function canGrab(loc) {
+  return pieceAt(loc) && (loc[0] >= "a" || state?.session === "fault");
+}
+function select(loc) {
+  if (selected) cells.get(selected).classList.remove("selected");
+  selected = loc;
+  if (loc) cells.get(loc).classList.add("selected");
+}
+function moveByHand(src, dst) {
+  select(null);
+  if (src !== dst) send({ type: "hand_move", src, dst });
+}
+function setupPointer() {
+  const stage = $("stage");
+  let suppressClick = false; // 끌어 놓은 직후의 click은 무시한다
+  const locAt = (event) => document.elementFromPoint(event.clientX, event.clientY)?.closest(".cell")?.dataset.loc;
+  stage.addEventListener("pointerdown", (event) => {
+    const loc = locAt(event);
+    if (!loc || event.button !== 0 || (selected && selected !== loc) || !canGrab(loc)) return;
+    drag = { loc, x: event.clientX, y: event.clientY, node: pieceAt(loc).node, moved: false, over: null };
+    stage.setPointerCapture(event.pointerId);
+  });
+  stage.addEventListener("pointermove", (event) => {
+    if (!drag) return;
+    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+    drag.moved = true;
+    drag.node.classList.add("dragging");
+    drag.node.style.translate = `${dx}px ${dy}px`;
+    const over = locAt(event) ?? null;
+    if (over !== drag.over) {
+      cells.get(drag.over)?.classList.remove("over");
+      cells.get(over)?.classList.add("over");
+      drag.over = over;
+    }
+  });
+  const finish = (event) => {
+    if (!drag) return;
+    const { loc, node, moved, over } = drag;
+    drag = null;
+    cells.get(over)?.classList.remove("over");
+    node.classList.remove("dragging");
+    node.style.translate = "";
+    if (moved) {
+      suppressClick = true;
+      setTimeout(() => { suppressClick = false; }, 0);
+      const target = event.type === "pointerup" ? locAt(event) : null;
+      if (target) moveByHand(loc, target);
+    }
+  };
+  stage.addEventListener("pointerup", finish);
+  stage.addEventListener("pointercancel", finish);
+  // 클릭과 키보드(Enter)는 같은 길로 처리한다: 기물을 고른 뒤 도착 칸을 고른다.
+  stage.addEventListener("click", (event) => {
+    if (suppressClick) return;
+    const loc = event.detail === 0 ? event.target.closest(".cell")?.dataset.loc : locAt(event);
+    if (!loc) return;
+    if (selected === loc) select(null);
+    else if (selected) moveByHand(selected, loc);
+    else if (canGrab(loc)) select(loc);
+  });
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") select(null); });
+}
+
+// --- 상태 ----------------------------------------------------------------------
+
+let handSeenAt = 0;
+let phraseSet = null;
+function applyState(next) {
+  if (!state || state.sample_id !== next.sample_id) resetCaption();
+  if (state && state.fen !== next.fen && evidenceLit) clearLeds();
+  state = next;
+  advanceMotion(next.placement);
+  renderPieces(next.placement);
+  if (next.session !== "narrating" && next.session !== "rolling_back") {
+    carrying = [];
+    liftNext();
+  }
+  if (selected && !next.placement[selected]) select(null);
+
+  $("session").textContent = STATES[next.session];
+  $("turn").textContent = next.fen.split(" ")[1] === "w" ? "백" : "흑";
+  $("coach").textContent = next.coach;
+  document.querySelectorAll("[data-mode]").forEach((button) => {
+    button.setAttribute("aria-pressed", button.dataset.mode === next.mode);
+  });
+  for (const cell of cells.values()) cell.classList.remove("last");
+  if (next.last_move) {
+    cells.get(next.last_move.slice(0, 2)).classList.add("last");
+    cells.get(next.last_move.slice(2, 4)).classList.add("last");
+  }
+
+  $("pending").hidden = !next.pending_move;
+  $("pending-uci").textContent = next.pending_move ?? "";
+  $("exploring").hidden = next.exploring_depth === 0;
+  $("exploring").textContent = `탐색 ${next.exploring_depth}단계`;
+  const fault = next.session === "fault";
+  $("rollback").hidden = next.exploring_depth === 0 || fault;
+  $("fault").hidden = !fault;
+  $("fault").textContent = fault ? `고장: ${next.fault}` : "";
+  $("inject").disabled = fault;
+  $("recover").classList.toggle("primary", fault);
+  $("interrupt").disabled = next.session !== "narrating";
+  if (next.recent_hand_move) {
+    handSeenAt = performance.now() - next.hand_move_age_s * 1000;
+    $("hand-uci").textContent = `${next.recent_hand_move.uci.slice(0, 2)}→${next.recent_hand_move.uci.slice(2)}`;
+  }
+  $("hand").hidden = !next.recent_hand_move;
+  renderLayers(next.explanation);
+  const phrases = next.explanation ? "FOLLOW_UP" : next.mode;
+  if (phraseSet !== phrases) {
+    phraseSet = phrases;
+    $("phrases").replaceChildren(...PHRASES[phrases].map((text) => {
+      const button = el("button", "", text);
+      button.type = "button";
+      button.onclick = () => say(text);
+      return button;
+    }));
+    $("phrases").scrollLeft = 0;
+  }
+  document.querySelectorAll("[data-sample]").forEach((button) => {
+    button.setAttribute("aria-pressed", button.dataset.sample === next.sample_id);
+  });
+  renderExample();
+  renderEval();
+  for (let i = waiters.length - 1; i >= 0; i--) {
+    if (waiters[i].condition()) waiters.splice(i, 1)[0].resolve();
+  }
+}
+
+/** 지금 설명이 어느 레이어까지 내려왔는지와, 무엇을 설명하는 중인지 보여 준다. */
+function renderLayers(explanation) {
+  const current = explanation?.current_layer ?? -1;
+  [...$("layers").children].forEach((item, index) => {
+    item.toggleAttribute("aria-current", index === current);
+    item.classList.toggle("passed", index < current);
+  });
+  const concept = concepts[explanation?.active_concept_id];
+  $("topic").replaceChildren(...(concept ? ["설명 중인 근거 ", el("b", "", concept)] : []));
+}
+
+function renderEval() {
+  const value = state.evaluation;
+  const cp = value?.white_cp ?? 0;
+  // 대국 중에는 안경을 쓴 관전자만 점수를 볼 수 있다.
+  const visible = state.mode === "REVIEW" || $("glasses").getAttribute("aria-pressed") === "true";
+  $("eval").classList.toggle("polarized", !visible);
+  $("glasses").disabled = state.mode === "REVIEW";
+  $("fill").style.height = `${100 / (1 + Math.exp(-0.00368208 * cp))}%`;
+  let label = `${cp > 0 ? "+" : cp < 0 ? "−" : ""}${(Math.abs(cp) / 100).toFixed(1)}`;
+  if (value?.white_mate_in) label = `${value.white_mate_in > 0 ? "+" : "−"}M${Math.abs(value.white_mate_in)}`;
+  else if (Math.abs(cp) >= 9990) label = cp > 0 ? "1-0" : "0-1";
+  $("score").textContent = visible ? label : "?";
+}
+
+function renderSamples() {
+  const make = (id, text) => {
+    const button = el("button", "", text);
+    button.dataset.sample = id;
+    button.onclick = () => send({ type: "load_sample", sample_id: id });
+    return button;
+  };
+  $("samples").replaceChildren(
+    ...samples.map((sample, index) => make(sample.id, `${"①②③④"[index] ?? ""} ${sample.title}`)),
+    make("start", "초기 배치"),
+  );
+}
+function renderExample() {
+  const sample = samples.find((item) => item.id === state.sample_id);
+  $("example").hidden = !sample;
+  if (!sample) return;
+  const hand = sample.hand_move ? `${sample.hand_move[0]}→${sample.hand_move[1]}로 옮기고 ` : "";
+  $("example-text").textContent = `${sample.description} 예시: ${hand}“${sample.question}”`;
+}
+
+const waiters = [];
+function until(condition) {
+  return new Promise((resolve) => waiters.push({ condition, resolve }));
+}
+async function runExample() {
+  const sample = samples.find((item) => item.id === state.sample_id);
+  if (!sample) return;
+  $("run-example").disabled = true;
+  try {
+    send({ type: "load_sample", sample_id: sample.id });
+    send({ type: "set_mode", mode: "REVIEW" });
+    await until(() => state.fen === sample.fen && state.mode === "REVIEW" && state.session === "ready");
+    if (sample.hand_move) {
+      send({ type: "hand_move", src: sample.hand_move[0], dst: sample.hand_move[1] });
+      await until(() => state.recent_hand_move);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    say(sample.question);
+  } finally {
+    $("run-example").disabled = false;
+  }
+}
+
+function showNotice(level, text) {
+  $("notice").className = `notice ${level}`;
+  $("notice").textContent = text;
+}
+
+// --- 이벤트와 디버그 --------------------------------------------------------------
+
+function onEvent(event, t) {
+  clockOffset = performance.now() - t;
+  switch (event.type) {
+    case "router_decided": showRouter(event); break;
+    case "facts_extracted": showFacts(event); break;
+    case "diagnosis_ready": showDiagnosis(event); break;
+    case "layer_explained": showEvidence(event); break;
+    case "script_prepared": prepared = event; break;
+    case "beat_started":
+      showBeatLeds(event.beat);
+      if (event.beat.speak) showCaption(event.beat.speak);
+      timelineStart(event, t);
+      break;
+    case "speech_finished": timelineMark(event.index, "speech", t, event.ok); break;
+    case "motion_finished": timelineMark(event.index, "motion", t, event.ok); break;
+    case "beat_completed": timelineMark(event.index, "released", t, true); break;
+    case "script_finished": if (!evidenceLit) clearLeds(); $("caption").classList.add("past"); timelineEnd(event.report, t); break;
+    case "notice": showNotice(event.level, event.text); break;
+    case "hand_move_detected": showNotice("info", event.move.legal ? "" : "규칙에 어긋난 손 이동입니다."); break;
+    case "fault_recovery": showRecovery(event.report); break;
+  }
+}
+function showCaption(text) {
+  $("caption").textContent = text;
+  $("caption").className = "";
+}
+function resetCaption() {
+  $("caption").textContent = "샘플 국면을 불러오거나, 기물을 옮기고 아래에 질문을 입력하세요.";
+  $("caption").className = "idle";
+}
+function showRecovery(report) {
+  clearLeds();
+  report.mismatches.forEach((item) => light(item.location, "warned"));
+}
+
+function jsonTree(value, key, depth = 0) {
+  const name = key === undefined ? [] : [el("span", "key", key), ": "];
+  if (value !== null && typeof value === "object") {
+    const entries = Object.entries(value);
+    const [open, close] = Array.isArray(value) ? "[]" : "{}";
+    if (!entries.length) { const row = el("div", "row"); row.append(...name, open + close); return row; }
+    const node = el("details");
+    // 짧은 수순 배열은 한 줄로 보여 준다.
+    if (Array.isArray(value) && value.every((item) => typeof item === "string")) {
+      const row = el("div", "row");
+      row.append(...name, "[", el("span", "str", value.join(" ")), "]");
+      return row;
+    }
+    node.open = depth === 0;
+    const summary = el("summary");
+    summary.append(...name, open, el("span", "hint", ` ${entries.length}개 `), close);
+    node.append(summary, ...entries.map(([k, v]) => jsonTree(v, Array.isArray(value) ? Number(k) : k, depth + 1)));
+    return node;
+  }
+  const row = el("div", "row");
+  const kind = typeof value === "string" ? "str" : typeof value === "number" ? "num" : "lit";
+  row.append(...name, el("span", kind, JSON.stringify(value)));
+  return row;
+}
+function showJson(id, value) {
+  const box = el("div", "json");
+  box.append(jsonTree(value));
+  $(id).replaceChildren(box);
+}
+function showRouter(event) {
+  const latest = $("router").dataset.latest;
+  if (latest) {
+    const [utterance, tool, elapsed] = JSON.parse(latest);
+    const item = el("li");
+    item.append(el("span", "", utterance), el("b", "", tool), el("span", "ms", `${elapsed} ms`));
+    $("router-history").prepend(item);
+    while ($("router-history").children.length > 3) $("router-history").lastChild.remove();
+  }
+  $("router").dataset.latest = JSON.stringify([event.utterance, event.decision.tool, event.elapsed_ms.toFixed(2)]);
+  const how = { filter: "규칙 필터 (LLM 호출 없음)", rule: "규칙", llm: "LLM" }[event.decision.source];
+  $("router-meta").textContent = `${how}, ${event.elapsed_ms.toFixed(2)} ms`;
+  // 비어 있는 항목은 빼서 판정 근거가 한눈에 들어오게 한다.
+  const filled = Object.entries(event.decision).filter(([, value]) => value !== null && value !== false && value.length !== 0);
+  showJson("router", { utterance: event.utterance, ...Object.fromEntries(filled) });
+}
+const score = (cp) => `${cp > 0 ? "+" : cp < 0 ? "−" : ""}${(Math.abs(cp) / 100).toFixed(2)}`;
+function add(label, value) {
+  const item = el("span", "fact", `${label} `);
+  item.append(el("b", "", value));
+  return item;
+}
+let diagnosis = null; // 마지막으로 받은 형세 진단
+function showDiagnosis(event) {
+  diagnosis = event.diagnosis;
+  $("facts-meta").textContent = `진단 ${Math.round(event.elapsed_ms)} ms`;
+}
+/** 이번 답에 쓴 근거를 먼저, 전체 진단은 접어서 보여 준다. */
+function showEvidence(event) {
+  const { active_evidence: evidence, active_concept_id: id } = event;
+  const summary = [];
+  if (diagnosis && event.symbol) {
+    const mate = diagnosis.white_mate_in;
+    summary.push(
+      add("형세", `${event.symbol} ${{ white: "백이 ", black: "흑이 " }[diagnosis.leader] ?? ""}${SEVERITY[event.severity]}`),
+      add("백 기준 점수", mate ? `M${mate}` : score(diagnosis.white_cp)),
+      add("설명 방식", MODES[diagnosis.explanation_mode]),
+    );
+  }
+  if (id) summary.push(add("근거", concepts[id] ?? id));
+  if (evidence) {
+    const { target_squares, attackers, defenders, blockers } = evidence.target_pressure;
+    const list = (label, items) => items.length && summary.push(add(label, items.join(", ")));
+    const named = ({ square, piece }) => `${square} ${PIECES_KO[piece]}`;
+    summary.push(add("축", AXES[evidence.axis] ?? evidence.axis));
+    list("타깃", target_squares);
+    list("공격", attackers.map((a) => `${named(a)}(${LINES[a.line_type]}${a.xray ? ", 뒤에 겹침" : ""})`));
+    list("묶인 수비", defenders.filter((d) => d.is_tied_down).map(named));
+    list("차단", blockers.map(named));
+    const step = ({ move, target, played }) =>
+      `${move.slice(0, 2)}→${move.slice(2, 4)} (${target}${played ? ", 엔진 수순" : ""})`;
+    const { potential_attackers: joiners, reinforcer_moves: reinforcers } = evidence.target_pressure;
+    list("1수 합류", (joiners ?? []).slice(0, 3).map((j) => `${named(j)}→${j.to} (${j.target})`));
+    list("1수 증원", (reinforcers ?? []).slice(0, 3).map(step));
+    list("1수 수비 제거", (evidence.target_pressure.remover_moves ?? []).slice(0, 3).map(step));
+    summary.push(add("수순 일치", `${ANCHORS[evidence.anchor] ?? "-"} (${evidence.anchor_score}점)`));
+    const { active_power_gap: gap, breach_forecast: breach, escape_denied: escape, material_or_promotion_path: path } =
+      evidence.consequence;
+    if (gap) summary.push(add("전력 격차", `노는 기물 ${[...gap.idle_rooks, ...gap.idle_minors].join(", ")} (${gap.gap}개 차이)`));
+    if (breach) {
+      const { target, attackers: now, defenders: held, attackers_after: then, defenders_after: left } = breach;
+      summary.push(add("돌파 예고", `${target} ${now}대${held}, 한 수 뒤 ${then}대${left}`));
+    }
+    if (escape) summary.push(add("캐슬링 차단", `${escape.route.shield} 방패가 뚫림`));
+    if (evidence.consequence.castling_lost) summary.push(add("캐슬링", "권리를 잃음"));
+    if (path) summary.push(add("득실", PATHS[path.kind]));
+  }
+  $("facts-summary").replaceChildren(...summary);
+  const shown = { current_layer: event.current_layer, active_concept_id: id };
+  if (evidence) {
+    const { axis, anchor, anchor_score, consequence, target_pressure, layer1_evidence, layer3_plan, priority_score, side } = evidence;
+    Object.assign(shown, { axis, side, anchor, anchor_score, consequence, priority_score, target_pressure, layer1_evidence, layer3_plan });
+  }
+  if (diagnosis && event.symbol) shown.diagnosis = diagnosis;
+  showJson("facts", shown);
+}
+function showFacts(event) {
+  const facts = event.facts;
+  $("facts-meta").textContent = `${Math.round(event.elapsed_ms)} ms`;
+  $("facts-summary").replaceChildren(...(facts.kind === "analysis"
+    ? [add("수", facts.san), add("등급", GRADES[facts.grade]), add("둔 쪽 점수", `${score(facts.eval_before_cp)} → ${score(facts.eval_after_cp)}`), add("반박", facts.refutation_san.join(" ") || "없음")]
+    : [add("불법 수", facts.move), add("사유", facts.reason), add("", facts.description)]));
+  showJson("facts", facts);
+}
+
+let prepared = null; // 다음에 재생될 해설
+let run = null;
+function timelineStart(event, t) {
+  if (event.index === 0) {
+    run = { started: t, beats: [], node: el("div", "run") };
+    const title = el("p");
+    if (prepared) {
+      const { tool, source } = prepared.script;
+      title.append(el("b", "", tool), ` ${source === "llm" ? "LLM 문장" : "규칙 해설"}, 생성 ${Math.round(prepared.elapsed_ms)} ms`);
+    } else if (event.beat.board_action?.type === "undo") title.append(el("b", "", "ROLLBACK"), " 기물 원위치");
+    else title.append(el("b", "", "고장 시험"), " 로봇 명령 한 번");
+    prepared = null;
+    run.node.append(title);
+    const box = $("timeline");
+    box.querySelector(".empty")?.remove();
+    box.prepend(run.node);
+    while (box.children.length > 8) box.lastChild.remove();
+  }
+  if (!run) return;
+  const beat = { t, speech: null, motion: null, node: el("div", "beat"), lanes: {} };
+  beat.node.append(el("span", "no", event.index + 1), el("span", "speak", event.beat.speak || "(말 없음)"));
+  const lane = (kind, label, active) => {
+    const node = el("div", `lane ${kind === "motion" ? "hw" : ""} waiting`);
+    const fill = el("div");
+    fill.style.width = "0";
+    const track = el("div", "track");
+    track.append(fill);
+    const time = el("span", "time", active ? "대기 중" : "없음");
+    node.append(el("span", "", label), track, time);
+    beat.node.append(node);
+    beat.lanes[kind] = { node, fill, time, active, end: null };
+  };
+  lane("speech", "TTS", Boolean(event.beat.speak));
+  lane("motion", "HW", Boolean(event.beat.board_action));
+  run.beats[event.index] = beat;
+  run.node.append(beat.node);
+}
+function timelineMark(index, kind, t, ok) {
+  const beat = run?.beats[index];
+  if (!beat) return;
+  if (kind === "released") { beat.released = t; drawTimeline(); return; }
+  const lane = beat.lanes[kind];
+  lane.end = t;
+  lane.node.classList.remove("waiting");
+  lane.node.classList.toggle("failed", !ok);
+  const name = kind === "speech" ? "TTS_DONE" : ok ? "HW_ACK" : "HW 실패";
+  lane.time.textContent = `${name} +${t - beat.t} ms`;
+  drawTimeline();
+}
+function timelineEnd(report, t) {
+  if (!run) return;
+  for (const beat of run.beats) {
+    for (const lane of Object.values(beat.lanes)) {
+      if (lane.active && lane.end === null) { lane.end = t; lane.time.textContent = "중단됨"; }
+    }
+  }
+  const outcome = { completed: "완료", interrupted: "중단", faulted: "고장" }[report.outcome];
+  run.node.firstChild.append(`, ${outcome}, 총 ${((t - run.started) / 1000).toFixed(1)}초`);
+  drawTimeline();
+  run = null;
+}
+function drawTimeline() {
+  if (!run) return;
+  const now = performance.now() - clockOffset;
+  const spans = run.beats.flatMap((beat) => Object.values(beat.lanes).filter((lane) => lane.active).map((lane) => (lane.end ?? now) - beat.t));
+  const longest = Math.max(1000, ...spans);
+  for (const beat of run.beats) {
+    for (const lane of Object.values(beat.lanes)) {
+      if (lane.active) lane.fill.style.width = `${(((lane.end ?? now) - beat.t) / longest) * 100}%`;
+    }
+  }
+}
+setInterval(() => {
+  drawTimeline();
+  if (!$("hand").hidden) {
+    const left = HAND_WINDOW_S - (performance.now() - handSeenAt) / 1000;
+    $("hand").hidden = left <= 0;
+    $("hand-left").textContent = `${Math.max(0, left).toFixed(1)}초`;
+    $("hand-drain").style.width = `${Math.max(0, left / HAND_WINDOW_S) * 100}%`;
+  }
+}, 100);
+
+// --- 음성 ----------------------------------------------------------------------
+
+let ttsOn = localStorage.getItem("tts") !== "off";
+let speaking = null; // {id, timer, utterance}
+
+function speak(id, text) {
+  stopSpeaking();
+  speaking = { id, timer: 0, utterance: null };
+  const voices = ttsOn && "speechSynthesis" in window ? speechSynthesis.getVoices() : [];
+  const korean = voices.find((voice) => voice.lang.replace("_", "-").toLowerCase().startsWith("ko"));
+  if (!ttsOn || !korean) {
+    if (ttsOn) showNotice("warning", "이 브라우저에 한국어 음성이 없어 타이머로 대신합니다.");
+    speaking.timer = setTimeout(() => finishSpeaking(id, true), 350 + text.length * 45);
+    return;
+  }
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "ko-KR";
+  utterance.voice = korean;
+  utterance.onend = () => finishSpeaking(id, true);
+  utterance.onerror = () => finishSpeaking(id, false);
+  speaking.utterance = utterance; // 참조를 놓으면 Chrome이 onend를 부르지 않을 때가 있다
+  // 브라우저가 onend를 잃어버려도 배리어가 풀리게 한다.
+  speaking.timer = setTimeout(() => finishSpeaking(id, false), 4000 + text.length * 350);
+  speechSynthesis.speak(utterance);
+}
+function finishSpeaking(id, ok) {
+  if (!speaking || speaking.id !== id) return;
+  clearTimeout(speaking.timer);
+  speaking = null;
+  send({ type: "TTS_DONE", id, ok });
+}
+function stopSpeaking() {
+  if (!speaking) return;
+  clearTimeout(speaking.timer);
+  const spoke = speaking.utterance !== null;
+  speaking = null;
+  if (spoke) speechSynthesis.cancel();
+}
+function showTts() {
+  $("tts").setAttribute("aria-pressed", ttsOn);
+  $("tts").textContent = ttsOn ? "음성 켜짐" : "음성 꺼짐";
+}
+
+// --- 입력 ----------------------------------------------------------------------
+
+function say(text) {
+  const trimmed = text.trim();
+  if (!trimmed) return;
+  showNotice("info", "");
+  send({ type: "utterance", text: trimmed });
+}
+$("form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  say($("text").value);
+  $("text").value = "";
+});
+$("tts").onclick = () => {
+  ttsOn = !ttsOn;
+  localStorage.setItem("tts", ttsOn ? "on" : "off");
+  showTts();
+  if (speaking) { // 말하던 문장은 여기서 끝난 것으로 알린다
+    const { id } = speaking;
+    if (speaking.utterance) speechSynthesis.cancel();
+    finishSpeaking(id, true);
+  }
+};
+$("glasses").onclick = () => {
+  $("glasses").setAttribute("aria-pressed", $("glasses").getAttribute("aria-pressed") !== "true");
+  renderEval();
+};
+document.querySelectorAll("[data-mode]").forEach((button) => {
+  button.onclick = () => send({ type: "set_mode", mode: button.dataset.mode });
+});
+$("interrupt").onclick = () => send({ type: "interrupt" });
+$("rollback").onclick = () => say("알겠어");
+$("run-example").onclick = runExample;
+$("inject").onclick = () => send({ type: "inject_fault" });
+$("recover").onclick = () => send({ type: "recover" });
+
+buildBoard();
+setupPointer();
+showTts();
+showLegend("move");
+if ("speechSynthesis" in window) speechSynthesis.getVoices(); // 목록을 미리 불러오게 한다
+connect();
+</script>
+</body>
+</html>

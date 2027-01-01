@@ -20,6 +20,7 @@ from app.core.schemas import (
     GameEnd,
     IllegalMoveFact,
     IllegalReason,
+    KingFileLine,
     MoveAnalysis,
     MoveGrade,
     NullMoveThreat,
@@ -182,15 +183,27 @@ def best_exchange(board: chess.Board, square: chess.Square) -> int:
 
 
 def _cheapest_capture(board: chess.Board, square: chess.Square) -> chess.Move | None:
-    """합법 수만 고려하므로 핀 걸린 기물이나 체크 상태도 올바르게 처리된다."""
+    """가장 싼 기물로 square를 잡는 합법 수. 핀 걸린 기물이나 체크 상태도 올바르게 처리된다.
 
-    def cost(move: chess.Move) -> tuple[int, int, int]:
-        piece_type = board.piece_type_at(move.from_square) or chess.PAWN
+    교환을 계산할 때마다 부르므로, 모든 합법 수를 만들지 않고 square를 겨누는 기물만 본다. 값이 같은
+    기물은 두는 쪽에서 본 자리로 순서를 정해, 색을 뒤집어도 같은 답이 나온다.
+    """
+    if board.color_at(square) != (not board.turn):
+        passing = board.generate_legal_captures(to_mask=chess.BB_SQUARES[square])  # 앙파상
+        return min(passing, key=lambda move: move.from_square, default=None)
+    last = chess.square_rank(square) in (0, 7)
+
+    def cost(origin: chess.Square) -> tuple[int, int]:
+        piece_type = board.piece_type_at(origin) or chess.PAWN
         value = 10_000 if piece_type == chess.KING else PIECE_VALUES[piece_type]
-        return value, move.from_square, -(move.promotion or 0)
+        return value, origin if board.turn == chess.WHITE else chess.square_mirror(origin)
 
-    captures = board.generate_legal_captures(to_mask=chess.BB_SQUARES[square])
-    return min(captures, key=cost, default=None)
+    for origin in sorted(board.attackers(board.turn, square), key=cost):
+        promotes = last and board.piece_type_at(origin) == chess.PAWN
+        move = chess.Move(origin, square, chess.QUEEN if promotes else None)
+        if not board.is_into_check(move):
+            return move
+    return None
 
 
 def _captured_value(board: chess.Board, move: chess.Move) -> int:
@@ -583,12 +596,19 @@ def _describe_side(board: chess.Board, color: chess.Color) -> SidePosition:
     king_file = chess.square_file(king)
     pawns = board.pieces(chess.PAWN, color)
     per_file = [len(pawns & chess.BB_FILES[f]) for f in range(8)]
+    heavy = (board.rooks | board.queens) & board.occupied_co[not color]
+    lines = [
+        _king_file_line(board, king, s)
+        for s in chess.SquareSet(heavy)
+        if abs(chess.square_file(s) - king_file) <= 1 and not per_file[chess.square_file(s)]
+    ]
+    # 반열린 파일은 상대 룩이나 퀸의 길이 킹 쪽으로 실제로 트였을 때만 넣는다.
     open_files = [
         f
         for f in range(max(0, king_file - 1), min(7, king_file + 1) + 1)
         if not board.pawns & chess.BB_FILES[f]
+        or any(li.immediate and li.file == chess.FILE_NAMES[f] for li in lines)
     ]
-    heavy = (board.rooks | board.queens) & board.occupied_co[not color]
     isolated = [
         s
         for s in pawns
@@ -613,11 +633,31 @@ def _describe_side(board: chess.Board, color: chess.Color) -> SidePosition:
             for s in chess.SquareSet(heavy)
             if chess.square_file(s) in open_files
         ),
+        king_file_lines=tuple(li for li in lines if chess.FILE_NAMES.index(li.file) in open_files),
         mobility=_mobility(board, color),
         isolated_pawn_count=len(isolated),
         isolated_pawns=tuple(chess.square_name(s) for s in isolated),
         doubled_pawn_count=sum(n - 1 for n in per_file if n > 1),
         doubled_pawn_files=tuple(chess.FILE_NAMES[f] for f, n in enumerate(per_file) if n > 1),
+    )
+
+
+def _king_file_line(
+    board: chess.Board, king: chess.Square, attacker: chess.Square
+) -> KingFileLine:
+    """attacker가 파일을 따라 킹(옆 파일이면 킹의 바로 옆 칸)까지 가는 길을 본다.
+
+    킹 바로 옆 칸에 선 기물은 길을 막는 것이 아니라 그 줄이 닿는 곳이므로 막는 기물로 세지 않는다.
+    """
+    file = chess.square_file(attacker)
+    way = chess.SquareSet.between(attacker, chess.square(file, chess.square_rank(king)))
+    found = sorted(way & board.occupied, key=lambda s: chess.square_distance(attacker, s))
+    return KingFileLine(
+        file=chess.FILE_NAMES[file],
+        attacker=_ref(board, attacker),
+        blockers=tuple(_ref(board, s) for s in found),
+        immediate=not found,
+        half_open=bool(board.pawns & chess.BB_FILES[file]),
     )
 
 

@@ -23,6 +23,7 @@ from app.core.schemas import (
     EngineLine,
     MoveEvaluation,
     PositionAnalysis,
+    UciMove,
 )
 
 logger = logging.getLogger(__name__)
@@ -126,12 +127,14 @@ class StockfishEngine:
         *,
         depth: int | None = None,
         time_limit: float | None = None,
+        only: Sequence[UciMove] | None = None,
     ) -> PositionAnalysis:
-        """둘 차례인 쪽 관점에서 상위 multipv개의 수순을 구한다."""
+        """둘 차례인 쪽 관점에서 상위 multipv개의 수순을 구한다. only를 주면 그 첫 수들만 견준다."""
         if multipv < 1:
             raise ValueError("multipv는 1 이상이어야 합니다")
         board = load_board(fen)
-        return await self._search(board, multipv, self._limit(depth, time_limit))
+        roots = [chess.Move.from_uci(uci) for uci in only] if only is not None else None
+        return await self._search(board, multipv, self._limit(depth, time_limit), roots)
 
     async def evaluate_move(
         self,

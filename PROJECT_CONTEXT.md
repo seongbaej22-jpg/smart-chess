@@ -11,17 +11,28 @@
 - 테스트 실행: `& $HOME\venvs\smart-chess\Scripts\python -m pytest smart_chess`
 - 타입 체크: `mypy --strict` 통과 필수
 - Stockfish 실행 파일 경로: `C:\tools\stockfish\stockfish.exe` (환경변수 `STOCKFISH_PATH` 우선)
+- 시뮬레이터 실행: `& $HOME\venvs\smart-chess\Scripts\python -m uvicorn app.main:app` 후 http://127.0.0.1:8000
+  - 처음 한 번은 `python -m pip install -e ".[dev]"`로 fastapi, uvicorn, httpx를 설치
+  - Windows에서 `--reload`를 붙이면 Stockfish를 실행할 수 없음(uvicorn이 SelectorEventLoop를 씀)
+- 코치 환경변수: `LLM_BASE_URL`(기본 `http://localhost:11434/v1`), `LLM_MODEL`(기본 `qwen2.5:3b`), `LLM_MODE=mock`(LLM 없이 규칙 코치만 사용), `LLM_REWRITE=on`(LLM이 해설 문장도 다듬음. 기본은 꺼짐), `HW_TIME_SCALE`(가상 로봇 속도, 기본 0.5)
 - 라이선스: 대학 캡스톤 프로젝트 용도 (python-chess, Stockfish GPL-3.0 사용 무방)
 
 ## 3. 절대 지켜야 할 아키텍처 원칙
 1. **HAL 분리:** 모든 하드웨어 제어는 `HardwareInterface` 추상 클래스를 거치며, 추후 `esp32_serial.py`로 교체 가능해야 함.
-2. **환각 차단 (AI 역할 분리):** 로컬 LLM(1.5B~3B Q4, Ollama/llama.cpp OpenAI 호환 API)은 수를 직접 계산하지 않음. `python-chess` + Stockfish가 결정론적 팩트 JSON을 추출하고, LLM은 ① 6종 도구 의도 라우팅(손+음성 결합) ② 팩트 기반 한국어 Beat JSON 생성만 담당.
+2. **환각 차단 (AI 역할 분리):** 로컬 LLM(1.5B~3B Q4, Ollama/llama.cpp OpenAI 호환 API)은 수를 직접 계산하지 않음. `python-chess` + Stockfish가 결정론적 팩트 JSON을 추출하고, LLM은 ① 규칙으로 정하기 어려운 말의 의도 라우팅(손+음성 결합) ② 팩트 기반 한국어 Beat JSON 생성만 담당.
 3. **배리어 동기화:** 각 Beat는 `TTS_DONE`과 `HW_ACK` 둘 다 완료되어야 다음 Beat로 진행. 중단 시 TTS는 즉시 정지하되 기물 이동은 ACK까지 대기해 물리/논리 보드 불일치 방지.
 4. **Fair Play Lock:** Lichess 실시간 랭크전 연동 시 Stockfish·LLM·Eval Bar 자동 강제 차단.
 
 ## 4. 현재 진행 로드맵
 - [완료] 1단계: `schemas.py`, `fsm.py`, `event_bus.py`, `base.py`, `mock_hw.py`, `motion_planner.py`, `sync_runner.py` (pytest 69개 + mypy --strict 통과)
-- [진행 예정] 2단계: `stockfish_engine.py`, `fact_extractor.py`
-- [예정] 3단계: 로컬 LLM 라우터/Beat 해설가, `session_manager.py`(RFID 재동기화 포함), 2D 웹 테스트 UI
-- [예정] 병렬 트랙: `motion_planner.py` CoreXY 경로 최적화(Turn-Penalty 반칸 A*, 헝가리안, 사다리꼴 물리 시간 벤치마크)
+- [완료] 2단계: `stockfish_engine.py`, `fact_extractor.py`
+- [완료] 3단계: `app/coach/`(라우터, Beat 해설, 환각 검사), `session_manager.py`(중첩 탐색, RFID 고장 복구), `app/main.py` + `web/index.html`(2D 웹 시뮬레이터)
+- [완료] 형세 설명 3레이어: 진단(0) → 측정(1, 수치와 다색 LED) → 가치(2, 판에서 일어나는 원리와 오해 풀이) → 결과(3, 수순 시연). "왜?"라고 되물으면 다음 레이어로 내려감
+  - 근거: `app/analyzer/evidence.py`(`EvidenceItem`, `PositionDiagnosis`), 경계값 0.4/1.2/2.5는 `severity.py`, 개념 카드 27개는 `app/coach/concept_cards.py`
+  - 증명: 근거마다 5대 축(+전개)과 `target_pressure`(타깃, 공격, 수비, 차단)를 남김. 탐지기 4종은 `pressure.py`, 기물 활동성은 `activity.py`, 타깃 선정과 LED 색은 `proof.py`, 문장은 `app/coach/pressure_lines.py`
+  - 근거를 고르는 순서: ① 정적 화력 지도(`position_factors.py`) → ② 한 수 증원·수비 제거 탐색(`pressure.one_ply_moves`) → ③ 엔진 수순과 대조(`evidence._Plans.matching`)한 뒤 순위를 매김. 수순이 타깃을 실제로 노리면 최선 +120, 차선 +60, 빗나가면 뒤로 밀림. 맞물리는 근거가 없으면 `dynamic_line_only`
+  - 수비와 공격 수는 핀에 묶여 못 움직이는 기물을 빼고 셈(`pressure.attackers_of`)
+  - LED 색: 타깃 빨강, 겨누는 기물 주황, 앞에서 누르는 칸 초록, 수비에 묶인 기물 파랑, 막는 기물 노랑
+  - 개념을 추가할 때: `ConceptId`와 카드를 함께 넣고, 문장은 빈칸을 채운 뒤에도 15~35자(테스트가 확인)
+- [완료] 병렬 트랙: `motion_optimizer.py`, `physics_profile.py` CoreXY 경로 최적화와 리플레이 뷰어 (아직 `motion_planner.py`에 연결하지 않음)
 - [예정] 4단계: 음성(`whisper.cpp` + 1.5초 소프트 커밋), 로컬 TTS, Lichess/Chess.com 플러그인
