@@ -16,6 +16,8 @@ from experiments.review_loop.deeds import Deed, Does, deeds
         ("4k3/4n3/8/8/8/8/3K4/R7 w - - 0 1", "a1e1", Does.PIN, "e7 나이트"),
         ("4k3/8/8/8/3p4/8/4K3/8 w - - 0 1", "e2d3", Does.BLOCKADE, "d4 폰"),
         ("4k3/8/8/1P6/8/8/8/4K3 w - - 0 1", "b5b6", Does.RUN, "b6 폰"),
+        ("4k3/1q6/8/8/3N4/8/5B2/4K3 w - - 0 1", "f2e3", None, ""),  # e3과 d4, b6은 한 줄이지만 b7 퀸은 그 줄에 없다
+        ("4k3/8/1q6/8/3N4/8/3B4/4K3 w - - 0 1", "d2e3", Does.BEHIND, "b6 퀸"),
         ("4k3/p6p/8/8/8/8/P6P/R3K3 w - - 0 1", "a1d1", Does.FILE, "d파일"),
         ("4k3/2p5/3p1n2/8/7B/8/5P2/4K3 w - - 0 1", "h4f6", None, ""),  # 되잡지 못하는 기물은 맞바꾸는 것이 아니다
     ],

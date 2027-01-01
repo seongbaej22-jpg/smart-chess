@@ -13,7 +13,7 @@ import chess
 from app.coach.korean import josa
 from evals_cause.review.contract import Cell
 from experiments.review_loop.deeds import Deed, Does, deeds as all_deeds
-from experiments.review_loop.evidence import Evidence, after, skip, win
+from experiments.review_loop.evidence import Evidence, Prize, after, skip, win
 from experiments.review_loop.parts import (
     Draft, Params, Plan, Slot, _best_line, _works, answer_avoid, gain_both, mistake_why, part, PARTS,
 )  # fmt: skip
@@ -97,6 +97,20 @@ async def idea_stopped(e: Evidence, d: Draft, p: Params) -> Cell | None:
     return found or cell
 
 
+@part(
+    Slot.IDEA,
+    "taken_or_place",
+    "place_if_stopped와 같되, 먼 수순 끝에 나오는 판의 모양은 아이디어로 부르지 않는다",
+    **{**{k: (v, *PARTS[Slot.IDEA]["pass_told"].space[k]) for k, v in PARTS[Slot.IDEA]["pass_told"].start.items()}, **_KEY},
+)
+async def idea_taken(e: Evidence, d: Draft, p: Params) -> Cell | None:
+    cell = await idea_stopped(e, d, p)
+    if d.plan is not None and d.plan.prize is not None and d.plan.prize.prize is Prize.FACTOR:
+        d.plan = None
+        return await _place(e, d, p)
+    return cell
+
+
 async def _place(e: Evidence, d: Draft, p: Params) -> Cell | None:
     key = await key_move(e, p)
     passed = skip(e.board)
@@ -151,6 +165,8 @@ async def _handled(e: Evidence, d: Draft, p: Params, move: str, hurt: tuple[Deed
         return f"{how} 그 일을 할 기물부터 없애요.", line
     if mine.from_square in main.squares:
         name, to = piece(e.board, mine.from_square), chess.square_name(mine.to_square)
+        if main.does in (Does.STOP, Does.BLOCKADE) and best.is_check():
+            return f"막히기 전에 {josa(name, '을/를')} 먼저 {josa(to, '으로/로')} 보내며 체크를 걸어요.", line
         if main.does in (Does.STOP, Does.BLOCKADE):
             return f"막히기 전에 {josa(name, '을/를')} 먼저 {josa(to, '으로/로')} 보내요.", line
         if e.board.is_capture(mine):
@@ -231,6 +247,9 @@ async def gain_place(e: Evidence, d: Draft, p: Params) -> Cell | None:
     gone = [x for x in hurt[:1] if not any(x.same(y) for y in left)]
     if gone and gone[0].does is Does.GUARD and step.from_square in gone[0].squares:  # 그 기물은 자리를 떠났다
         gone = []
+    if planned and hurt and not gone and hurt[0].does in (Does.CHASE, Does.PIN) and step.from_square not in hurt[0].squares:
+        found = await _handled(e, d, p, move or "", hurt)
+        gone = [hurt[0]] if found is not None and len(found[1]) > 2 and found[1][2][2:4] == (move or "")[2:4] else []  # 쫓으러 온 기물을 잡는다
     stays = gone and gone[0].does in (Does.CHASE, Does.PIN) and step.from_square not in gone[0].squares
     if stays and (said := role(e.board, gone[0].squares[-1])) is not None:
         return Cell(text=f"그래서 {josa(f'내 {piece(e.board, gone[0].squares[-1])}', '이/가')} 그대로 남아요. {said}.", line=line)

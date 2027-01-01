@@ -24,18 +24,19 @@ class Does(IntEnum):
     FORK = 2
     CHASE = 3  # 그대로 두면 손해를 보는 기물을 만든다
     PIN = 4
-    GUARD = 5  # 다른 기물을 지키던 기물을 맞바꿔 없앤다
-    BLOCKADE = 6  # 통과한 폰의 길을 막는다
-    RUN = 7  # 통과한 폰을 민다
-    STOP = 8  # 상대가 두려던 수를 못 두게 한다
-    PASS = 9  # 맞바꾼 뒤 막을 폰이 없는 폰이 생긴다
-    PAWNS = 10  # 되잡는 쪽의 폰을 겹치게 한다
-    CASTLE = 11  # 캐슬링하지 못하게 한다
-    LURE = 12  # 기물을 내주고 이어서 다른 일을 한다
-    FILE = 13  # 열린 파일을 차지한다
-    KING = 14  # 킹 옆 칸을 겨눈다
-    HIT_PAWN = 15
-    TRADE = 16  # 기물을 맞바꾼다
+    BEHIND = 5  # 자기 기물 뒤에서 더 큰 기물이나 킹을 겨눈다. 앞의 기물이 비키면 공격이 된다
+    GUARD = 6  # 다른 기물을 지키던 기물을 맞바꿔 없앤다
+    BLOCKADE = 7  # 통과한 폰의 길을 막는다
+    RUN = 8  # 통과한 폰을 민다
+    STOP = 9  # 상대가 두려던 수를 못 두게 한다
+    PASS = 10  # 맞바꾼 뒤 막을 폰이 없는 폰이 생긴다
+    PAWNS = 11  # 되잡는 쪽의 폰을 겹치게 한다
+    CASTLE = 12  # 캐슬링하지 못하게 한다
+    LURE = 13  # 기물을 내주고 이어서 다른 일을 한다
+    FILE = 14  # 열린 파일을 차지한다
+    KING = 15  # 킹 옆 칸을 겨눈다
+    HIT_PAWN = 16
+    TRADE = 17  # 기물을 맞바꾼다
 
 
 @dataclass(frozen=True)
@@ -73,6 +74,7 @@ def deeds(board: chess.Board, move: str, whose: str = "내", wanted: tuple[str, 
         found += _mate(then, whose)
     found += _hits(board, then, step, whose)
     found += _pins(board, then, whose)
+    found += _behind(then, step, side, whose)
     found += _pawn_race(board, then, step, side, whose)
     found += _stops(board, then, step, whose, wanted)
     found += _king(board, then, step, side, whose)
@@ -88,7 +90,7 @@ def _lure(then: chess.Board, step: chess.Move, line: tuple[str, ...], whose: str
     told = [d for d in deeds(taken, line[2], whose) if d.does not in (Does.LURE, Does.TRADE)]
     if not told:
         return []
-    return [Deed(Does.LURE, told[0].squares, f"{'내주고' if then.piece_type_at(step.to_square) == chess.PAWN else '맞바꾸고'}, 이어서 {sent(taken, line[2])} {told[0].goal}", f"{josa(piece(then, step.to_square), '을/를')} 잡으면 상대가 이어서 {acts(taken, line[2])}. 그러면 {told[0].hurt}", told[0].spared)]
+    return [Deed(Does.LURE, told[0].squares, f"{'내주고' if then.piece_type_at(step.to_square) == chess.PAWN else '맞바꾸고'}, 이어서 {sent(taken, line[2])} {told[0].goal}", f"{josa(piece(then, step.to_square), '을/를')} 잡으면 상대는 {sent(taken, line[2])} {told[0].goal} 해요", told[0].spared)]
 
 
 def _mate(then: chess.Board, whose: str) -> list[Deed]:
@@ -176,6 +178,21 @@ def _pins(board: chess.Board, then: chess.Board, whose: str) -> list[Deed]:
         back = f"{piece(then, behind)} 앞에"
         found.append(Deed(Does.PIN, (front,), f"{josa(name, '을/를')} {back} 묶으려고", f"{josa(name, '이/가')} {back} 묶여요", f"{josa(name, '이/가')} 묶이지 않아요"))
     return found[:1]
+
+
+def _behind(then: chess.Board, step: chess.Move, side: chess.Color, whose: str) -> list[Deed]:
+    kind, spot = then.piece_type_at(step.to_square), step.to_square
+    if kind not in (chess.BISHOP, chess.ROOK, chess.QUEEN):
+        return []
+    for front in then.attacks(spot) & then.occupied_co[side] & ~then.pawns:
+        opened = then.copy(stack=False)
+        opened.remove_piece_at(front)
+        for prey in opened.attacks(spot) - then.attacks(spot):
+            big = then.piece_type_at(prey) in (chess.QUEEN, chess.ROOK) and value(then, prey) > PIECE_VALUES[kind]
+            if then.color_at(prey) != side and big and chess.ray(spot, front) == chess.ray(spot, prey):
+                name, cover = f"{whose} {piece(then, prey)}", f"{josa(piece(then, front), '이/가')} 비키는 순간"
+                return [Deed(Does.BEHIND, (prey,), f"{cover} {josa(name, '이/가')} 걸리게 하려고", f"{cover} {josa(name, '이/가')} {piece(then, spot)}에게 걸려요", f"{josa(name, '이/가')} 걸리지 않아요")]
+    return []
 
 
 def _pawn_race(board: chess.Board, then: chess.Board, step: chess.Move, side: chess.Color, whose: str) -> list[Deed]:
