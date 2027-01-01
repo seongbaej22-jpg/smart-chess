@@ -86,6 +86,11 @@ def loses(board: chess.Board, haul: Haul) -> str:
     if not names:
         return f"상대가 {josa(worth(haul), '을/를')} 얻어요"
     both = josa(names[0], "을/를") if len(names) == 1 else f"{josa(names[0], '과/와')} {josa(names[1], '을/를')}"
+    if haul.swapped and haul.paid:
+        both = f"맞바꾼 것을 빼고도 {both}"
+    elif haul.swapped:
+        mine, yours = (kind_name(kind) for kind in haul.swapped[0])
+        both = f"{josa(mine, '을/를') if mine == yours else josa(mine, '과/와') + ' ' + josa(yours, '을/를')} 맞바꾸고 {both}"
     if not haul.settled or not haul.paid:
         return f"{both} 잃어요"
     if len(haul.paid) > 2:

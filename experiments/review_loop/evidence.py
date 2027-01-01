@@ -48,8 +48,9 @@ class Haul:
     factor: Factor | None = None  # 끝 판에서 본 모습
     other: chess.Square | None = None  # FACTOR에서 함께 말할 상대 기물이 지금 선 칸
     until: int = 0  # 몇 번째 수까지 보고 센 이득인가
-    prey: tuple[chess.Square, ...] = ()  # 그때까지 잡는 기물이 지금 선 칸. 차례대로
-    paid: tuple[chess.PieceType, ...] = ()  # 그때까지 대신 내주는 기물
+    prey: tuple[chess.Square, ...] = ()  # 맞바꾼 것을 빼고 잡는 기물이 지금 선 칸. 차례대로
+    paid: tuple[chess.PieceType, ...] = ()  # 맞바꾼 것을 빼고 대신 내주는 기물
+    swapped: tuple[tuple[chess.PieceType, chess.PieceType], ...] = ()  # 값이 같은 것끼리 맞바꾼 쌍(잡은 것, 내준 것)
 
     @property
     def settled(self) -> bool:
@@ -164,7 +165,8 @@ def haul(board: chess.Board, line: Sequence[str], side: chess.Color, max_plies: 
     origins = {square: square for square in chess.SquareSet(now.occupied)}
     calm: dict[int, chess.Board] = {}
     catches: list[tuple[int, chess.Square, chess.PieceType, chess.Square]] = []
-    losses: list[tuple[int, chess.PieceType]] = []
+    losses: list[tuple[int, chess.Square, chess.PieceType]] = []
+    spots: dict[int, chess.Square] = {}  # 몇 번째 수에 어느 칸에서 잡았나
     forked: set[chess.Square] = set()
     course = [sign * balance(now) - start]  # 한 수씩 둘 때마다, 얼마나 앞섰나
     for ply, uci in enumerate(line[:max_plies], start=1):
@@ -174,8 +176,9 @@ def haul(board: chess.Board, line: Sequence[str], side: chess.Color, max_plies: 
         if mover == side and prey is not None and move.to_square in origins:
             hunter = origins.get(move.from_square, move.from_square)
             catches.append((ply, origins[move.to_square], prey, hunter))
+            spots[ply] = move.to_square
         elif mover != side and prey is not None:
-            losses.append((ply, prey))
+            losses.append((ply, move.to_square, prey))
         origins = _follow(now, move, origins)
         now.push(move)
         course.append(sign * balance(now) - start)
@@ -199,12 +202,23 @@ def haul(board: chess.Board, line: Sequence[str], side: chess.Color, max_plies: 
             return Haul(Prize.MATERIAL, side, gain, at=ply)
         first = kept[0]
         pins = {p.pinned.square for p in find_pins(board) if p.pinner.side is side_of(side)}
-        taken = [(square, kind) for at, square, kind, _ in catches if at <= ply]
-        paid = [kind for at, kind in losses if at <= ply]
-        told = sum(PIECE_VALUES[kind] for _, kind in taken) - sum(PIECE_VALUES[kind] for kind in paid) == gain + start - sign * balance(board)
+        taken, paid, swapped = [c for c in catches if c[0] <= ply], [], []
+        for at, spot, kind in (p for p in losses if p[0] <= ply):
+            # 같은 칸에서 바로 잡고 되잡은 것만 맞바꿨다고 본다
+            same = (c for c in taken if PIECE_VALUES[c[2]] == PIECE_VALUES[kind] and abs(c[0] - at) == 1 and spots[c[0]] == spot)
+            if pair := next(same, None):
+                taken.remove(pair)
+                swapped.append((pair[2], kind))
+            else:
+                paid.append(kind)
+        net = sum(PIECE_VALUES[c[2]] for c in taken) - sum(PIECE_VALUES[kind] for kind in paid)
+        if taken and net == gain + start - sign * balance(board):
+            first = taken[0]
+        else:  # 승격이 끼면 오간 기물만으로는 이득을 다 말할 수 없다
+            taken, paid, swapped = [], [], []
         return Haul(Prize.MATERIAL, side, gain, first[1], first[2], first[0], first[3],
                     fork=first[1] in forked, pin=chess.square_name(first[1]) in pins, until=ply,
-                    prey=tuple(square for square, _ in taken) if told else (), paid=tuple(paid) if told else ())  # fmt: skip
+                    prey=tuple(c[1] for c in taken), paid=tuple(paid), swapped=tuple(swapped))  # fmt: skip
     if not calm:
         return None
     ply = max(calm)

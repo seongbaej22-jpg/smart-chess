@@ -13,7 +13,7 @@ from typing import Any
 
 import chess
 
-from app.analyzer.fact_extractor import PIECE_VALUES
+from app.analyzer.fact_extractor import PIECE_VALUES, fork_targets
 from app.analyzer.move_advice import AdviceConfig
 from app.analyzer.move_reasons import After, ContrastConfig, MoveReason, MoveReasons, ReasonForm
 from app.analyzer.position_factors import side_of
@@ -258,7 +258,7 @@ def _say_plan(e: Evidence, plan: Plan) -> Cell | None:
         names = spoils(passed, prize)
         rest = f" 이어서 {names[1]}까지 잡으려고" if len(names) == 2 else ""
         first = sent(passed, plan.move).removesuffix("잡아") + ("잡고" if rest else "잡으려고")
-        return Cell(text=f"상대는 {fresh}{first}{rest} 해요.", line=plan.line)
+        return Cell(text=f"상대는 {fresh}{first}{rest} 해요.{_sacrifice(passed, plan)}", line=plan.line)
     goal = aim(passed, prize)
     if goal is None:
         return None
@@ -267,6 +267,17 @@ def _say_plan(e: Evidence, plan: Plan) -> Cell | None:
     else:
         text = f"상대는 {fresh}{sent(passed, plan.move)} {goal} 해요."
     return Cell(text=text, line=plan.line)
+
+
+def _sacrifice(board: chess.Board, plan: Plan) -> str:
+    """더 비싼 기물로 잡는 계획이면, 내가 그 기물을 되잡았을 때 상대가 이어서 하는 일."""
+    line, step = plan.line, chess.Move.from_uci(plan.move)
+    hunter, prey = board.piece_type_at(step.from_square), board.piece_type_at(step.to_square)
+    if len(line) < 3 or line[1][2:4] != line[0][2:4] or not hunter or not prey or PIECE_VALUES[hunter] <= PIECE_VALUES[prey]:
+        return ""
+    then = after(after(board, line[0]), line[1])
+    fork = not then.is_capture(chess.Move.from_uci(line[2])) and fork_targets(after(then, line[2]), chess.parse_square(line[2][2:4]))
+    return f" 내가 되잡으면 {sent(then, line[2])} 포크를 걸어요." if fork else f" 내가 되잡으면 {acts(then, line[2])}."
 
 
 @part(Slot.IDEA, "pass", "내가 한 수 쉬면 상대가 하는 일을 아이디어로 본다", **_THREAT)
@@ -354,7 +365,7 @@ def _result(board: chess.Board, move: str, got: Haul) -> str | None:
         return f"상대가 {given(board, move)} 메이트예요"
     if got.prize is Prize.MATERIAL:
         who = piece(board, chess.Move.from_uci(move).from_square)
-        if got.at == 1 and got.target is not None:
+        if got.at == 1 and got.target is not None and not got.swapped:
             return f"{who}에게 {loses(board, got)}"
         return f"상대가 {given(board, move)} {loses(board, got)}"
     goal = aim(board, got)

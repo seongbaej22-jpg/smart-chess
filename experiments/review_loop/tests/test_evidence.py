@@ -84,6 +84,14 @@ def test_a_loss_is_told_by_the_pieces_that_come_and_go() -> None:
     assert got is not None and loses(free, got) == "f3 나이트를 잃어요"
 
 
+def test_even_trades_are_not_told_as_losses() -> None:
+    # 비숍이 나이트를 잡고 폰이 되잡은 뒤, 나이트가 폰을 거저 얻는다
+    board = chess.Board("4k3/8/4p3/3p1n2/8/2N5/2B5/4K3 w - - 0 1")
+    got = haul(board, ["c2f5", "e6f5", "c3d5", "e8d7"], chess.WHITE)
+    assert got is not None and (got.target, got.swapped) == (chess.D5, ((chess.KNIGHT, chess.BISHOP),))
+    assert loses(board, got) == "나이트와 비숍을 맞바꾸고 d5 폰을 잃어요"
+
+
 def test_a_piece_is_given_only_a_job_the_board_shows() -> None:
     assert role(chess.Board("4k3/8/8/8/8/5N2/8/6K1 w - - 0 1"), chess.F3) == "이 나이트는 중앙의 d4와 e5를 지키고 있어요"
     pinned_to_guarding = chess.Board("r3k3/8/8/8/B7/1P6/8/7K w - - 0 1")
