@@ -26,20 +26,21 @@ class Does(IntEnum):
     PIN = 4
     SHUT = 5  # 기물이 갈 길을 막는다
     BEHIND = 6  # 자기 기물 뒤에서 더 큰 기물이나 킹을 겨눈다. 앞의 기물이 비키면 공격이 된다
-    GUARD = 7  # 다른 기물을 지키던 기물을 맞바꿔 없앤다
-    BLOCKADE = 8  # 통과한 폰의 길을 막는다
-    RUN = 9  # 통과한 폰을 민다
-    STOP = 10  # 상대가 두려던 수를 못 두게 한다
-    PASS = 11  # 맞바꾼 뒤 막을 폰이 없는 폰이 생긴다
-    PAWNS = 12  # 되잡는 쪽의 폰을 겹치게 하거나 외톨이로 만든다
-    CASTLE = 13  # 캐슬링하지 못하게 한다
-    LURE = 14  # 기물을 내주고 이어서 다른 일을 한다
-    FILE = 15  # 열린 파일을 차지한다
-    POST = 16  # 쫓아낼 폰이 없는 상대 쪽 칸에 자리 잡는다
-    KING = 17  # 킹 옆 칸을 겨눈다
-    HIT_PAWN = 18
-    OPEN = 19  # 뒤에 있던 기물의 길을 연다
-    TRADE = 20  # 기물을 맞바꾼다
+    SHIELD = 7  # 킹 앞의 폰을 무너뜨린다
+    GUARD = 8  # 다른 기물을 지키던 기물을 맞바꿔 없앤다
+    BLOCKADE = 9  # 통과한 폰의 길을 막는다
+    RUN = 10  # 통과한 폰을 민다
+    STOP = 11  # 상대가 두려던 수를 못 두게 한다
+    PASS = 12  # 맞바꾼 뒤 막을 폰이 없는 폰이 생긴다
+    PAWNS = 13  # 되잡는 쪽의 폰을 겹치게 하거나 외톨이로 만든다
+    CASTLE = 14  # 캐슬링하지 못하게 한다
+    LURE = 15  # 기물을 내주고 이어서 다른 일을 한다
+    FILE = 16  # 열린 파일을 차지한다
+    POST = 17  # 쫓아낼 폰이 없는 상대 쪽 칸에 자리 잡는다
+    KING = 18  # 킹 옆 칸을 겨눈다
+    HIT_PAWN = 19
+    OPEN = 20  # 뒤에 있던 기물의 길을 연다
+    TRADE = 21  # 기물을 맞바꾼다
 
 @dataclass(frozen=True)
 class Deed:
@@ -68,10 +69,11 @@ def deeds(board: chess.Board, move: str, whose: str = "내", wanted: tuple[str, 
     then, side = after(board, move), board.turn
     found: list[Deed] = []
     if board.is_capture(step):
-        found += _swap(board, step, whose)
+        found += _swap(board, step, whose) + _torn(board, step, line, whose)
         prey = board.piece_type_at(step.to_square)
         if not found and prey not in (None, chess.PAWN):  # 기물을 얻거나 되잡는 수다. 자리의 일이 아니라 잡는 일로 말해야 한다
             return []
+    found = list({d.does: d for d in reversed(found)}.values())
     if board.is_capture(step) and found:  # 맞바꾼 다음 수가 하는 일까지 본다
         found += _lure(then, step, line, whose)
     if best_exchange(then, step.to_square) > 0:  # 둔 기물이 그냥 잡힌다면 그 기물이 한 일은 없는 셈이다
@@ -321,6 +323,26 @@ def _open(board: chess.Board, then: chess.Board, step: chess.Move, side: chess.C
     other = "상대의" if whose == "내" else "내"
     name = piece(then, best[1])
     return [Deed(Does.OPEN, (best[1],), f"{name}의 길을 열려고", f"{other} {name}의 길이 열려요", f"{other} {name}의 길이 열리지 않아요")]
+
+
+def _torn(board: chess.Board, step: chess.Move, line: tuple[str, ...], whose: str) -> list[Deed]:
+    """엔진의 수순에서 폰으로 되잡아 폰의 모양이 무너지는 것. 다른 기물로도 되잡을 수 있어, 폰으로 되잡으면 그렇다고 말한다."""
+    if len(line) < 2 or line[1][2:4] != chess.square_name(step.to_square):
+        return []
+    then, back = after(board, step.uci()), chess.Move.from_uci(line[1])
+    side = then.turn
+    king = then.king(side)
+    if then.piece_type_at(back.from_square) != chess.PAWN or king is None:
+        return []
+    with_it, file = f"{josa(piece(then, back.from_square), '으로/로')} 되잡으면", chess.square_file(step.to_square)
+    safe = king not in (chess.D1, chess.E1, chess.D8, chess.E8)  # 가운데 킹 앞의 폰은 방패라고 부르지 않는다
+    if safe and chess.square_distance(king, back.from_square) == 1 and not after(then, line[1]).pieces(chess.PAWN, side) & chess.BB_FILES[chess.square_file(back.from_square)]:
+        name = f"{whose} {piece(then, king)}"
+        return [Deed(Does.SHIELD, (king, back.from_square), f"{name} 앞의 폰을 무너뜨리려고", f"{with_it} {name} 앞이 열려요", f"{name} 앞의 폰이 그대로 남아요")]
+    if then.pieces(chess.PAWN, side) & chess.BB_FILES[file]:
+        name = f"{whose} {chess.FILE_NAMES[file]}파일"
+        return [Deed(Does.PAWNS, (step.to_square,), f"{name}의 폰을 겹치게 하려고", f"{with_it} {name}의 폰이 겹쳐요", f"{name}의 폰이 겹치지 않아요")]
+    return []
 
 
 def _swap(board: chess.Board, step: chess.Move, whose: str) -> list[Deed]:

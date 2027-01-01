@@ -66,26 +66,8 @@ def _wanted(e: Evidence, lines: tuple[str, ...]) -> tuple[str, ...]:
     return tuple(m for m in lines if m != e.mistake.mine)[:3]
 
 
-@part(
-    Slot.IDEA,
-    "told_or_place",
-    "기물을 노리는 계획이 없으면, 내 수 뒤의 손해가 몰린 상대의 수 하나가 판에서 하는 일을 아이디어로 말한다",
-    **{**{k: (v, *PARTS[Slot.IDEA]["pass_told"].space[k]) for k, v in PARTS[Slot.IDEA]["pass_told"].start.items()}, **_KEY},
-)
-async def idea_place(e: Evidence, d: Draft, p: Params) -> Cell | None:
-    cell = await PARTS[Slot.IDEA]["pass_told"].work(e, d, p)
-    if d.plan is not None:
-        return cell
-    return await _place(e, d, p) or cell
-
-
-@part(
-    Slot.IDEA,
-    "place_if_stopped",
-    "told_or_place와 같되, 기물을 노리는 계획을 내 수가 이미 막았으면 손해가 몰린 수를 먼저 본다",
-    **{**{k: (v, *PARTS[Slot.IDEA]["pass_told"].space[k]) for k, v in PARTS[Slot.IDEA]["pass_told"].start.items()}, **_KEY},
-)
-async def idea_stopped(e: Evidence, d: Draft, p: Params) -> Cell | None:
+async def _stopped(e: Evidence, d: Draft, p: Params) -> Cell | None:
+    """기물을 노리는 계획을 먼저 본다. 내 수가 그 계획을 이미 막았거나 계획이 없으면, 손해가 몰린 상대의 수를 본다."""
     cell = await PARTS[Slot.IDEA]["pass_told"].work(e, d, p)
     if d.plan is not None and d.plan.prize is not None:
         still = await _works(e, d.plan, e.mistake.mine, {"margin": 5, "max_plies": p["max_plies"], "min_factor": p["min_factor"]})
@@ -101,11 +83,12 @@ async def idea_stopped(e: Evidence, d: Draft, p: Params) -> Cell | None:
 @part(
     Slot.IDEA,
     "taken_or_place",
-    "place_if_stopped와 같되, 먼 수순 끝에 나오는 판의 모양은 아이디어로 부르지 않는다",
+    "기물을 노리는 계획이 없거나 내 수가 이미 막았으면, 내 수 뒤의 손해가 몰린 상대의 수 하나가 판에서 하는 일을 말한다",
     **{**{k: (v, *PARTS[Slot.IDEA]["pass_told"].space[k]) for k, v in PARTS[Slot.IDEA]["pass_told"].start.items()}, **_KEY},
 )
 async def idea_taken(e: Evidence, d: Draft, p: Params) -> Cell | None:
-    cell = await idea_stopped(e, d, p)
+    cell = await _stopped(e, d, p)
+    # 먼 수순 끝에 나오는 판의 모양은 상대의 뜻이라고 부르지 않는다. 이미 고립된 폰을 고립시키려 한다는 말이 나왔다
     if d.plan is not None and d.plan.prize is not None and d.plan.prize.prize is Prize.FACTOR:
         d.plan = None
         return await _place(e, d, p)
@@ -146,7 +129,7 @@ async def mistake_place(e: Evidence, d: Draft, p: Params) -> Cell | None:
     helped = planned and d.plan is not None and moved in told.squares and not any(told.same(x) for x in d.plan.deeds)
     if planned and not helped and d.plan is not None:  # 아이디어에서 한 말을 이어서 한다
         told = next((x for x in key.does if x.same(d.plan.deeds[0])), told)
-    lead = "내가 " if told.does is Does.LURE else "그러면 "
+    lead = "내가 " if told.does is Does.LURE or "되잡으면" in told.hurt else "그러면 "
     what = f"상대가 {acts(board, key.move)}. {lead}{told.hurt}."
     spot = chess.Move.from_uci(key.move).to_square
     if d.plan is not None and d.plan.prize is not None and d.plan.move == key.move and spot == d.plan.prize.target and best_exchange(after(e.board, e.mistake.mine), spot) > 0:
