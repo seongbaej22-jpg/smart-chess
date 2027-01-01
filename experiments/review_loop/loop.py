@@ -9,8 +9,9 @@ python -m experiments.review_loop.loop --exam 72.5 합격   # 봉인된 시험�
 1. 기존 구조(PR 7의 MoveReasoner)를 그대로 채점한다.
 2. 기존 구조의 수치를 연습 문항으로 조정한다.
 3. 연습에서 합격 기준을 넘으면 멈춘다. 봉인된 시험은 채점하는 쪽이 열쇠를 갖고 한 번 본다. 결과를 적으면 이어 간다.
-4. 넘지 못하면 점수를 가장 많이 잃은 칸부터 다른 부품으로 바꿔 본다. 나아지면 그 구조의 수치를 다시 조정한다(2로).
-5. 있는 부품으로 더 나아지지 않으면 멈추고, 어느 칸에 어떤 부품이 필요한지 적어 둔다. 새 부품을 더하고 다시 돌리면 이어 간다.
+4. 넘지 못하면 점수를 가장 많이 잃은 칸부터 다른 부품으로 바꿔 본다. 나아지면 새로 넣은 부품의 수치를 조정한다.
+5. 바꿀 것이 없으면 그 구조의 수치를 모두 함께 한 번 더 조정한다.
+6. 있는 부품으로 더 나아지지 않으면 멈추고, 어느 칸에 어떤 부품이 필요한지 적어 둔다. 새 부품을 더하고 다시 돌리면 이어 간다.
 
 연습 문항의 셋 중 하나는 남겨 둔다. 수치를 고를 때도, 새 부품을 만들려고 틀린 답을 읽을 때도 쓰지 않고, 후보가 정말 나은지
 확인할 때만 점수로 본다. 본 문항에만 맞춘 개선을 거르기 위해서다.
@@ -22,6 +23,7 @@ import argparse
 import hashlib
 import json
 import random
+import signal
 import sys
 from collections import Counter
 from collections.abc import Mapping, Sequence
@@ -113,8 +115,8 @@ class Stop(StrEnum):
 @dataclass
 class Ledger:
     version: str = ""
-    leader: dict[str, Any] | None = None  # {"structure", "totals", "groups", "wrong", "ready"}
-    tuned: list[str] = field(default_factory=list)  # 수치를 찾아 본 모양
+    leader: dict[str, Any] | None = None  # {"structure", "fresh", "totals", "groups", "wrong", "ready"}
+    tuned: list[str] = field(default_factory=list)  # 수치를 모두 함께 찾아 본 모양
     tried: list[str] = field(default_factory=list)  # 채점해 본 모양
     examined: list[str] = field(default_factory=list)  # 봉인된 시험에 떨어진 구조
     steps: list[dict[str, Any]] = field(default_factory=list)
@@ -200,12 +202,14 @@ class Loop:
         """할 일 하나를 한다. 더 할 일이 없으면 멈추는 까닭을 돌려준다."""
         ledger = self.ledger
         if ledger.leader is None:
-            self._lead(EXISTING, "기존 구조 그대로", None)
+            self._lead(EXISTING, "기존 구조 그대로", None, list(Slot))
             return None
         leader = Structure(**ledger.leader["structure"])
-        if leader.shape not in ledger.tuned:
-            ledger.tuned.append(leader.shape)
-            self._consider(self._tune(leader), "수치 조정")
+        if fresh := [Slot(slot) for slot in ledger.leader["fresh"]]:
+            ledger.leader["fresh"] = []
+            if len(fresh) == len(Slot):
+                ledger.tuned.append(leader.shape)
+            self._consider(self._tune(leader, fresh), "수치 조정")
             return None
         if ledger.passed:
             return Stop.PASSED
@@ -214,6 +218,9 @@ class Loop:
         if ledger.leader["ready"] and leader.key not in ledger.examined:
             return Stop.READY
         if self._swap(leader):
+            return None
+        if leader.shape not in ledger.tuned:
+            ledger.leader["fresh"] = list(Slot)
             return None
         ledger.wanted = self._request(leader)
         return Stop.NEEDS_PART
@@ -235,8 +242,8 @@ class Loop:
 
     # 후보 견주기
 
-    def _consider(self, candidate: Structure, how: str) -> bool:
-        """후보가 1위보다 나으면 1위를 바꾼다."""
+    def _consider(self, candidate: Structure, how: str, fresh: Sequence[Slot] = ()) -> bool:
+        """후보가 1위보다 나으면 1위를 바꾼다. fresh는 아직 수치를 찾아 보지 않은 칸이다."""
         assert self.ledger.leader is not None
         old: dict[str, float] = self.ledger.leader["totals"]
         found = self.marks(candidate)
@@ -254,15 +261,16 @@ class Loop:
         elif wrong > limit:
             why = f"틀린 말을 한 문항이 {wrong:.0%}로 늘어남"
         else:
-            self._lead(candidate, how, chance)
+            self._lead(candidate, how, chance, fresh)
             return True
         self._note(candidate, how, Decision.KEPT_OUT, why, chance)
         return False
 
-    def _lead(self, structure: Structure, how: str, chance: float | None) -> None:
+    def _lead(self, structure: Structure, how: str, chance: float | None, fresh: Sequence[Slot]) -> None:
         found = self.marks(structure)
         self.ledger.leader = {
             "structure": structure.model_dump(mode="json"),
+            "fresh": [str(slot) for slot in fresh],
             "totals": {k: m.total for k, m in found.items()},
             "groups": {k: m.group for k, m in found.items()},
             "wrong": fmean(m.wrong for m in found.values()),
@@ -300,10 +308,12 @@ class Loop:
 
     # 수치 조정
 
-    def _tune(self, structure: Structure) -> Structure:
+    def _tune(self, structure: Structure, slots: Sequence[Slot]) -> Structure:
         from experiments.review_loop.tune import tune
 
-        return tune(structure, self._score, self.rules.trials)
+        families = {PARTS[slot][structure.parts[slot]].family for slot in slots}
+        names = [n for n in structure.space() if "." not in n or n.split(".")[0] in families]
+        return tune(structure, self._score, self.rules.trials, names)
 
     # 부품 바꾸기
 
@@ -324,22 +334,22 @@ class Loop:
         order = [slot for slot, _ in self.losses(leader)] + [Slot.BEST]
         for slot in order:
             if fresh := self._fresh(leader.swapped(slot, name) for name in PARTS[slot]):
-                return self._try_best(fresh, f"{slot} 칸의 부품 바꿈")
+                return self._try_best(fresh, f"{slot} 칸의 부품 바꿈", [slot])
         pairs = [(a, b) for i, a in enumerate(order) for b in order[i + 1 :]]
         for a, b in pairs:
             both = (leader.swapped(a, x).swapped(b, y) for x in PARTS[a] for y in PARTS[b])
             if fresh := self._fresh(both):
-                return self._try_best(fresh, f"{a}, {b} 칸의 부품을 함께 바꿈")
+                return self._try_best(fresh, f"{a}, {b} 칸의 부품을 함께 바꿈", [a, b])
         return False
 
     def _fresh(self, found: Any) -> list[Structure]:
         return [s for s in found if s.shape not in self.ledger.tried]
 
-    def _try_best(self, candidates: Sequence[Structure], how: str) -> bool:
+    def _try_best(self, candidates: Sequence[Structure], how: str, slots: Sequence[Slot]) -> bool:
         """본 문항으로 하나를 고르고, 그 하나만 남겨 둔 문항까지 써서 1위와 견준다."""
         scored = [(self._score(s), s.key, s) for s in candidates]
         best = max(scored, key=lambda item: item[:2])[2]
-        self._consider(best, how)
+        self._consider(best, how, slots)
         self.ledger.tried += [s.shape for s in candidates if s.shape not in self.ledger.tried]
         return True
 
@@ -411,6 +421,7 @@ def main() -> int:
         from experiments.review_loop.bench import Writers
         from experiments.review_loop.judge import ReviewJudge
 
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # 끊겨도 작업자들을 남기지 않는다
         with Writers() as writers:
             try:
                 loop = Loop(ledger, ReviewJudge(), writers, rules, args.ledger)

@@ -243,7 +243,7 @@ def extra_part() -> Iterator[Callable[[Slot, str], None]]:
 
     def add(slot: Slot, name: str) -> None:
         old = next(iter(PARTS[slot].values()))
-        PARTS[slot][name] = Part(slot, name, old.work, {}, {}, "시험용")
+        PARTS[slot][name] = Part(slot, name, old.work, {}, {}, "시험용", slot.value)
         added.append((slot, name))
 
     yield add

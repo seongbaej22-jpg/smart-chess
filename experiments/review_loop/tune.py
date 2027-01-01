@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 
 import optuna
 
 from experiments.review_loop.structure import Structure
 
 
-def tune(structure: Structure, score: Callable[[Structure], float], trials: int, seed: int = 0) -> Structure:
-    """score가 가장 높은 수치. 처음 값보다 나은 것이 없으면 처음 값을 그대로 돌려준다."""
-    space, best = structure.space(), (score(structure), structure)
+def tune(
+    structure: Structure, score: Callable[[Structure], float], trials: int, names: Collection[str] | None = None, seed: int = 0
+) -> Structure:
+    """score가 가장 높은 수치. names를 주면 그 수치만 바꾼다. 처음 값보다 나은 것이 없으면 처음 값을 그대로 돌려준다."""
+    space = {name: span for name, span in structure.space().items() if names is None or name in names}
+    best = score(structure), structure
 
     def objective(trial: optuna.Trial) -> float:
         nonlocal best
@@ -21,7 +24,7 @@ def tune(structure: Structure, score: Callable[[Structure], float], trials: int,
                 params[name] = trial.suggest_int(name, int(low), int(high), step=int(step))
             else:
                 params[name] = round(trial.suggest_float(name, low, high, step=step), 3)
-        candidate = Structure(parts=structure.parts, params=params)
+        candidate = Structure(parts=structure.parts, params={**structure.params, **params})
         value = score(candidate)
         if value > best[0]:
             best = value, candidate

@@ -22,7 +22,7 @@ class Structure(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     parts: dict[Slot, str]
-    params: dict[str, float] = {}  # "칸.수치" → 값. 빠진 것은 부품의 처음 값을 쓴다
+    params: dict[str, float] = {}  # "칸.수치"나 "계산.수치" → 값. 빠진 것은 부품의 처음 값을 쓴다
 
     @property
     def key(self) -> str:
@@ -41,13 +41,13 @@ class Structure(BaseModel):
     def full(self) -> dict[str, float]:
         found: dict[str, float] = dict(COMMON_START)
         for part in self.chosen():
-            found |= {f"{part.slot}.{name}": value for name, value in part.start.items()}
+            found |= {f"{part.family}.{name}": value for name, value in part.start.items()}
         return found | self.params
 
     def space(self) -> dict[str, Range]:
         found = dict(COMMON)
         for part in self.chosen():
-            found |= {f"{part.slot}.{name}": span for name, span in part.space.items()}
+            found |= {f"{part.family}.{name}": span for name, span in part.space.items()}
         return found
 
     def swapped(self, slot: Slot, name: str) -> Structure:
@@ -67,7 +67,7 @@ async def write(structure: Structure, mistake: Mistake, engine: StockfishEngine)
     evidence = Evidence(engine, mistake, int(values["depth"]))
     draft = Draft(best=(await evidence.root())[0].move)
     for part in structure.chosen():
-        params: Mapping[str, Any] = {name: values[f"{part.slot}.{name}"] for name in part.space}
+        params: Mapping[str, Any] = {name: values[f"{part.family}.{name}"] for name in part.space}
         draft.cells[part.slot] = await part.work(evidence, draft, params)
     cells = {str(slot): draft.cells.get(slot) for slot in Slot if slot is not Slot.BEST}
     return Review(best=draft.best, **cells)

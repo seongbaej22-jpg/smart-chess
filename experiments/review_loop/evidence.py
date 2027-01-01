@@ -13,7 +13,7 @@ from enum import StrEnum
 
 import chess
 
-from app.analyzer.fact_extractor import find_pins, fork_targets
+from app.analyzer.fact_extractor import best_exchange, find_pins, fork_targets
 from app.analyzer.move_reasons import ContrastConfig, MoveReasoner, MoveReasons, balance, is_calm, track
 from app.analyzer.position_factors import Factor, FactorKind, position_factors, side_of
 from app.analyzer.stockfish_engine import StockfishEngine
@@ -168,9 +168,9 @@ def haul(board: chess.Board, line: Sequence[str], side: chess.Color, max_plies: 
             forked |= {origins.get(chess.parse_square(t.square), 64) for t in fork_targets(now, move.to_square)}
         if is_calm(now):
             calm[ply] = now.copy(stack=False)
-    if not calm:
-        return None
     won = [ply for ply in calm if min(course[later] for later in calm if later >= ply) >= min_cp]
+    if not calm and _stands(now, side, course, min_cp):
+        won = [len(course) - 1]  # 곳곳에서 잡을 것이 남아 조용해지지 않아도, 끝까지 앞서면 얻은 것이다
     if won:
         ply = won[0]
         gain = course[ply]
@@ -182,10 +182,21 @@ def haul(board: chess.Board, line: Sequence[str], side: chess.Color, max_plies: 
         pins = {p.pinned.square for p in find_pins(board) if p.pinner.side is side_of(side)}
         return Haul(Prize.MATERIAL, side, gain, first[1], first[2], first[0], first[3],
                     fork=first[1] in forked, pin=chess.square_name(first[1]) in pins)  # fmt: skip
+    if not calm:
+        return None
     ply = max(calm)
     if course[ply] <= -min_cp:
         return None
     return _shape(board, calm[ply], line[:ply], side, ply, min_factor)
+
+
+def _stands(end: chess.Board, side: chess.Color, course: Sequence[int], min_cp: int) -> bool:
+    """수순의 마지막 두 판에서 앞서 있고, 상대가 둘 차례라면 바로 되찾을 것을 빼고도 앞서나."""
+    owed = 0
+    if end.turn != side:
+        prey = end.occupied_co[side] & ~end.kings
+        owed = max((best_exchange(end, square) for square in chess.SquareSet(prey)), default=0)
+    return len(course) > 2 and course[-2] >= min_cp and course[-1] - max(0, owed) >= min_cp
 
 
 # 자리를 조금 옮기기만 해도 생겼다 사라지는 것은 "얻었다"고 말하지 않는다

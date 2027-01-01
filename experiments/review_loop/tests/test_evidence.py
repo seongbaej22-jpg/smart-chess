@@ -49,6 +49,14 @@ def test_taking_back_is_not_a_gain() -> None:
     assert got is None or got.prize is Prize.FACTOR
 
 
+def test_staying_ahead_counts_even_when_the_board_never_calms_down() -> None:
+    # b 파일의 두 룩이 서로 걸려 있어 끝까지 조용해지지 않는다
+    board = chess.Board("3qk3/1r6/8/8/3N4/8/8/1R2K3 b - - 0 1")
+    got = haul(board, ["d8d4", "e1e2"], chess.BLACK)
+    assert got is not None and (got.prize, got.target) == (Prize.MATERIAL, chess.D4)
+    assert haul(board, ["d8d4"], chess.BLACK) is None  # 다음 수에 룩을 잃으므로 아직 얻었다고 하지 않는다
+
+
 def test_mate_names_the_king() -> None:
     board = chess.Board("6k1/5ppp/8/8/8/8/8/R3K3 w Q - 0 1")
     got = haul(board, ["a1a8"], chess.WHITE)
