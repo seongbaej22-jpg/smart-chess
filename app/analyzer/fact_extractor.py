@@ -138,7 +138,7 @@ def grade_move(best: EngineLine, played: EngineLine) -> MoveGrade:
     if best_mates and not played_mates:
         return _grade_mate_swing(played.score_cp)
 
-    loss = _win_percent(best.score_cp) - _win_percent(played.score_cp)
+    loss = win_percent(best.score_cp) - win_percent(played.score_cp)
     if loss >= 15:
         return MoveGrade.BLUNDER
     if loss >= 10:
@@ -157,7 +157,7 @@ def _grade_mate_swing(already_decided_cp: int) -> MoveGrade:
     return MoveGrade.BLUNDER
 
 
-def _win_percent(cp: int) -> float:
+def win_percent(cp: int) -> float:
     clamped = max(-1000, min(1000, cp))
     return 100 / (1 + math.exp(-0.00368208 * clamped))
 

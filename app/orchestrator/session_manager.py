@@ -17,23 +17,30 @@ import asyncio
 import logging
 import time
 from collections.abc import Awaitable, Callable, Coroutine, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TypeVar
 
 import chess
 
 from app.analyzer.evidence import (
+    ConceptId,
     EvidenceExtractor,
     PositionDiagnosis,
+    concept_of,
     static_evidence,
 )
 from app.analyzer.fact_extractor import FactExtractor
+from app.analyzer.move_advice import AdviceConfig, MoveAdvice, MoveAdvisor
+from app.analyzer.move_reasons import ContrastConfig, MoveReasoner, MoveReasons
 from app.analyzer.stockfish_engine import EngineError, StockfishEngine
+from app.coach.advice_lines import concept_of_purpose
 from app.coach.beat_generator import BeatGenerator
 from app.coach.drilldown import Subject, choose_subject
 from app.coach.layers import told_at_once
 from app.coach.llm_client import LlmClient
-from app.coach.narration import ROLLBACK_LINE
+from app.coach.move_why import concerns
+from app.coach.narration import BAD_GRADES, ROLLBACK_LINE
+from app.coach.questions import asks_why
 from app.coach.router import Router
 from app.coach.schemas import (
     BeatRequest,
@@ -53,6 +60,8 @@ from app.coach.schemas import (
     LayerExplained,
     LocationMismatch,
     ModeChanged,
+    MoveAdvised,
+    MovesCompared,
     Notice,
     NoticeLevel,
     RecoveryReport,
@@ -78,6 +87,7 @@ from app.core.schemas import (
     MotionCommand,
     MoveAction,
     MoveAnalysis,
+    MoveGrade,
     PieceSymbol,
     RunOutcome,
     RunReport,
@@ -120,6 +130,10 @@ class SessionConfig:
     hand_window_s: float = HAND_MOVE_WINDOW_S
     analysis_depth: int | None = None  # None이면 엔진 기본값
     eval_depth: int = EVAL_DEPTH
+    # 두 수의 미래를 견주는 방법. 기다릴 여유가 없는 기기에서는 None으로 꺼 둔다
+    contrast: ContrastConfig | None = ContrastConfig()
+    # 비슷하게 좋은 수, 상대의 계획, 다른 수의 손해를 보는 방법. None이면 언제나 엔진의 최선수를 권한다
+    advice: AdviceConfig | None = AdviceConfig()
     io_timeout_s: float = 5.0  # 복구 중 하드웨어 응답을 기다리는 시간
 
 
@@ -131,6 +145,16 @@ class _HandRecord:
     fen_before: str
     placement: HandPlacement
     assumed_pass: bool
+
+
+@dataclass(frozen=True)
+class _ToldMove:
+    """코치가 방금 말한 수. '그 수가 왜 좋아?'가 가리키는 대상이다."""
+
+    facts: AnalysisFactBundle
+    shown: tuple[UciMove, ...]  # 그 수부터 지금 판까지 둔 수
+    fen: str  # 말을 마쳤을 때의 국면
+    concept: ConceptId | None = None  # 까닭으로 말한 개념
 
 
 class SessionManager:
@@ -147,6 +171,9 @@ class SessionManager:
     _context_ply: int  # 그 설명을 시작한 국면의 수순 위치
     _demo_fen: str | None  # 그 설명의 수순을 시연하고 난 국면
     _last_tool: tuple[str, CoachTool] | None  # 방금 쓴 도구와 그때의 국면
+    _told: _ToldMove | None
+    _advice: MoveAdvice | None  # 마지막 수의 근거. _why처럼 다시 계산하지 않으려고 둔다
+    _why: MoveReasons | None  # 마지막으로 견준 결과. 같은 것을 또 물으면 다시 계산하지 않는다
     # 마지막으로 진단한 국면과, 그때 분석한 최선수
     _diagnosis: tuple[AnalysisFactBundle, PositionDiagnosis] | None
     _fault: str | None
@@ -173,6 +200,12 @@ class SessionManager:
         self._generator = BeatGenerator(llm)
         self._config = config if config is not None else SessionConfig()
         self._evidence = EvidenceExtractor(engine, depth=self._config.analysis_depth)
+        contrast = self._config.contrast
+        self._reasoner = MoveReasoner(engine, contrast) if contrast is not None else None
+        advice, depth = self._config.advice, self._config.analysis_depth
+        if advice is not None and depth is not None:
+            advice = replace(advice, depth=depth)  # 추천과 등급이 어긋나지 않게 같은 깊이로 본다
+        self._advisor = MoveAdvisor(engine, advice) if advice is not None else None
         self._runner_config = runner_config
         self._clock = clock
         self._fsm = SessionFSM(self.bus)
@@ -365,7 +398,7 @@ class SessionManager:
     async def _route(self, text: str) -> RouterDecision:
         board = self._board.board()
         context = self._live_context()
-        last = self._last_tool
+        last, told = self._last_tool, self._live_told()
         request = RouterInput(
             mode=self._mode,
             turn=Side.WHITE if board.turn == chess.WHITE else Side.BLACK,
@@ -374,6 +407,9 @@ class SessionManager:
             current_board_fen=board.fen(),
             user_side=self.user_side,
             last_tool=last[1] if last is not None and last[0] == self.fen else None,
+            shown_move=told.facts.move if told is not None else None,
+            shown_fen=self._shown_fen(told),
+            move_concept=told.concept if told is not None else None,
             context_layer=context.current_layer if context is not None else None,
             context_concept=context.active_concept_id if context is not None else None,
         )
@@ -409,6 +445,8 @@ class SessionManager:
                 if decision.tool is CoachTool.BARE_MOVE and not reviewing:
                     await self._propose_move(decision, text, epoch)
                 elif decision.uci is not None:
+                    if decision.from_shown and not await self._rollback(RollbackScope.STEP):
+                        return
                     await self._what_if(
                         decision.uci, text, epoch, from_hand=decision.from_hand
                     )
@@ -420,6 +458,8 @@ class SessionManager:
                 await self._suggest(text, epoch)
             case CoachTool.EXPLAIN_MISTAKE:
                 await self._explain_mistake(text, epoch)
+            case CoachTool.EXPLAIN_MOVE:
+                await self._explain_move(text, epoch)
             case CoachTool.EXPLAIN_POSITION | CoachTool.EXPLAIN_LAYER:
                 if decision.target_mode is not None:
                     await self._switch_mode(decision.target_mode)
@@ -450,6 +490,8 @@ class SessionManager:
             facts=facts,
             placement=placement,
             assumed_pass=assumed and legal,
+            why=await self._compare(facts, epoch, asked=asks_why(text)),
+            advice=await self._advise(facts, epoch, asked=True) if asks_why(text) else None,
         )
         script = await self._write(request, epoch)
         if script is None:
@@ -476,7 +518,10 @@ class SessionManager:
         if not await self._return_to_context():
             return
         self._fsm.fire(Trigger.ASK)
-        facts = await self._extract(self.fen, None, epoch)
+        facts = await self._extract(self.fen, await self._recommend(), epoch)
+        if isinstance(facts, AnalysisFactBundle) and facts.grade in BAD_GRADES:
+            # 후보를 넓게 본 분석과 한 수만 본 분석이 어긋났다. 아쉬운 수를 권하지 않는다
+            facts = await self._extract(self.fen, facts.best_moves[0].move, epoch)
         await self._demonstrate_best(CoachTool.SUGGEST_BEST, facts, text, epoch)
 
     async def _demonstrate_best(
@@ -486,9 +531,21 @@ class SessionManager:
             return
         # 대국 중의 힌트는 LED로만 알려 준다. 수는 사람이 직접 둔다.
         demonstrate = self._mode is SessionMode.REVIEW or self.exploring_depth > 0
-        script = await self._write(
-            BeatRequest(tool=tool, question=text, facts=facts, demonstrate=demonstrate), epoch
+        suggesting = tool is CoachTool.SUGGEST_BEST
+        advice = await self._advise(facts, epoch) if suggesting else None
+        # 추천에는 근거를 하나만 말한다. 이미 있으면 오래 걸리는 견주기는 '왜?'라고 물을 때 한다
+        told = advice is not None and (advice.explains or bool(advice.similar and advice.purposes))
+        request = BeatRequest(
+            tool=tool,
+            question=text,
+            facts=facts,
+            demonstrate=demonstrate,
+            why=await self._compare(facts, epoch, asked=advice is not None)
+            if suggesting and not told
+            else None,
+            advice=advice,
         )
+        script = await self._write(request, epoch)
         if script is None:
             return
         if demonstrate:
@@ -499,14 +556,18 @@ class SessionManager:
         """탐색 중이면 방금 보여 준 수를, 아니면 본선의 마지막 수를 설명한다."""
         placement = HandPlacement.ON_BOARD
         if self.exploring_depth and self._shown is not None:
+            self._fsm.fire(Trigger.ASK)
             request = BeatRequest(
                 tool=CoachTool.EXPLAIN_MISTAKE,
                 question=text,
                 facts=self._shown,
                 placement=placement,
                 demonstrate=False,
+                why=await self._compare(self._shown, epoch),
             )
-            await self._answer(request, epoch)
+            script = await self._write(request, epoch)
+            if script is not None:
+                await self._play(script)
             return
         if self.exploring_depth and self._hand is not None:
             await self._what_if(self._hand.move.uci, text, epoch, from_hand=True)
@@ -536,6 +597,7 @@ class SessionManager:
             facts=facts,
             placement=placement,
             demonstrate=demonstrate,
+            why=await self._compare(facts, epoch),
         )
         script = await self._write(request, epoch)
         if script is None:
@@ -543,6 +605,139 @@ class SessionManager:
         if demonstrate:
             self._push_checkpoint(text)
         await self._demonstrate(script, facts, placement)
+
+    async def _explain_move(self, text: str, epoch: int) -> None:
+        """방금 말한 수가 왜 좋은지, 없으면 본선의 마지막 수가 왜 좋은지 설명한다.
+
+        기물은 움직이지 않는다. 시연해 둔 판 위에서 LED로 가리키는 편이 되돌리는 것보다 빠르다.
+        """
+        told = self._live_told()
+        played = self._last_game_move()
+        if told is None and (played is None or self.exploring_depth):
+            # 가리키는 수를 모른다. 지금 둘 수를 추천하면서 그 까닭을 말한다
+            await self._suggest(text, epoch)
+            return
+        self._fsm.fire(Trigger.ASK)
+        if told is None:
+            assert played is not None
+            facts = await self._extract(*played, epoch)
+            if not isinstance(facts, AnalysisFactBundle):
+                return
+            told = _ToldMove(facts, (facts.move,), self.fen)
+        advice = await self._advise(told.facts, epoch, asked=True)
+        why = await self._compare(told.facts, epoch, asked=True)
+        request = BeatRequest(
+            tool=CoachTool.EXPLAIN_MOVE,
+            question=text,
+            facts=told.facts,
+            why=why,
+            advice=advice,
+            shown=told.shown,
+            demonstrate=self._mode is SessionMode.REVIEW or self.exploring_depth > 0,
+        )
+        script = await self._write(request, epoch)
+        if script is None:
+            return
+        self._context = None  # 이제 '왜?'는 형세가 아니라 이 수를 묻는 말이다
+        found = concerns(why, told.shown) if why is not None else []
+        concept = next((concept_of(r.factor) for r in found if r.factor is not None), None)
+        concept = concept or concept_of_purpose(advice)
+        self._told = replace(told, fen=self.fen, concept=concept)
+        self._last_tool = self.fen, CoachTool.EXPLAIN_MOVE
+        report = await self._play(script)
+        if report is not None and report.outcome is RunOutcome.COMPLETED:
+            await self._light(script.beats[-1].highlight)
+
+    async def _recommend(self) -> UciMove | None:
+        """THINKING 상태에서 권할 수를 고른다. 고르지 못하면 None이고, 그때는 엔진의 최선수를 쓴다."""
+        if self._advisor is None:
+            return None
+        try:
+            return await self._advisor.recommend(self.fen)
+        except (EngineError, ValueError):
+            logger.exception("권할 수를 고르지 못했습니다: %s", self.fen)
+            return None
+        except BaseException:
+            self._stop_thinking()
+            raise
+
+    async def _advise(
+        self, facts: MoveAnalysis | None, epoch: int, *, asked: bool = False
+    ) -> MoveAdvice | None:
+        """THINKING 상태에서 이 수가 꼭 필요한지, 무엇을 막는지 본다. 나쁜 수에는 묻지 않는다."""
+        if self._advisor is None or epoch != self._epoch:
+            return None
+        if not isinstance(facts, AnalysisFactBundle) or facts.game_end is not None:
+            return None
+        if facts.grade in BAD_GRADES:
+            return None
+        if not asked and (facts.mate_in is not None or facts.material_delta_cp >= 100):
+            return None  # 수순만 보아도 까닭이 분명하다
+        advice = self._advice
+        if advice is not None and (advice.fen, advice.move) == (facts.fen_before, facts.move):
+            return advice
+        started = time.perf_counter()
+        try:
+            advice = await self._advisor.examine(facts)
+        except (EngineError, ValueError):
+            logger.exception("수의 근거를 찾지 못했습니다: %s", facts.move)
+            return None
+        except BaseException:
+            self._stop_thinking()
+            raise
+        self._advice = advice
+        self.bus.publish(MoveAdvised(advice=advice, elapsed_ms=_ms_since(started)))
+        return advice
+
+    async def _compare(
+        self, facts: MoveAnalysis | None, epoch: int, *, asked: bool = False
+    ) -> MoveReasons | None:
+        """THINKING 상태에서 이 수를 다른 수와 견준다. 나쁜 수면 최선의 수와 견준다.
+
+        수순만 보아도 까닭이 분명하면(메이트, 기물) 견주지 않는다. 견주지 못해도 답은 할 수 있으므로
+        실패하면 None이다.
+        """
+        if self._reasoner is None or epoch != self._epoch:
+            return None
+        if not isinstance(facts, AnalysisFactBundle) or facts.game_end is not None:
+            return None
+        bad = facts.grade in BAD_GRADES
+        good = asked or facts.grade is MoveGrade.BEST
+        if facts.mate_in is not None or not (bad or good):
+            return None
+        gain = facts.material_delta_cp
+        if (gain <= -100 if bad else gain >= 100 and not asked):
+            return None
+        against = facts.best_moves[0].move if bad else None
+        why = self._why
+        if why is not None and (why.fen, why.move) == (facts.fen_before, facts.move):
+            return why
+        started = time.perf_counter()
+        try:
+            why = await self._reasoner.explain(facts.fen_before, facts.move, against)
+        except (EngineError, ValueError):
+            logger.exception("두 수를 견주지 못했습니다: %s", facts.move)
+            return None
+        except BaseException:
+            self._stop_thinking()
+            raise
+        self._why = why
+        self.bus.publish(MovesCompared(why=why, elapsed_ms=_ms_since(started)))
+        return why
+
+    def _live_told(self) -> _ToldMove | None:
+        """판이 그 수를 말했을 때 그대로거나, 그 수를 두기 전으로 되돌아왔을 때만 돌려준다."""
+        told = self._told
+        if told is None or self.fen == told.fen:
+            return told
+        return replace(told, shown=()) if self.fen == told.facts.fen_before else None
+
+    def _shown_fen(self, told: _ToldMove | None) -> str | None:
+        """한 단계 되돌리면 그 수를 두기 전 국면으로 갈 수 있을 때, 그 국면."""
+        stack = self._fsm.rollback
+        if told is None or not len(stack) or stack.peek().fen != told.facts.fen_before:
+            return None
+        return told.facts.fen_before
 
     # --- 형세 설명(레이어 0~3) ---
 
@@ -838,11 +1033,12 @@ class SessionManager:
         self._context = None  # 이제 '왜?'는 형세가 아니라 이 수를 묻는 말이다
         if script.tool is not None:
             self._last_tool = self.fen, script.tool
-        shown = self._board.ply - before
+        played = self._board.ply - before + (1 if placement is HandPlacement.ON_BOARD else 0)
         line = (facts.move, *facts.refutation_pv)
+        self._told = _ToldMove(facts, line[:played], self.fen)
         if self.exploring_depth:
             self._shown = facts
-            self._line = line[(1 if placement is HandPlacement.ON_BOARD else 0) + shown :]
+            self._line = line[played:]
             self._line_fen = self.fen
 
     async def _play(self, script: BeatScript, *, rolling_back: bool = False) -> RunReport | None:
@@ -1202,6 +1398,9 @@ class SessionManager:
         self._shown = None
         self._context, self._context_ply, self._demo_fen = None, 0, None
         self._last_tool = None
+        self._told = None
+        self._why = None
+        self._advice = None
         self._diagnosis = None
         self._fault = None
         self._failed_action = None

@@ -17,6 +17,8 @@ from app.analyzer.evidence import (
     Layer3Plan,
     PositionDiagnosis,
 )
+from app.analyzer.move_advice import MoveAdvice
+from app.analyzer.move_reasons import MoveReasons
 from app.analyzer.proof import LedGroup
 from app.analyzer.severity import Severity
 from app.core.schemas import (
@@ -56,6 +58,7 @@ class CoachTool(StrEnum):
     BARE_MOVE = "BARE_MOVE"
     EXPLAIN_POSITION = "EXPLAIN_POSITION"
     EXPLAIN_MISTAKE = "EXPLAIN_MISTAKE"
+    EXPLAIN_MOVE = "EXPLAIN_MOVE"  # 방금 보여 준 수가 다른 수보다 왜 좋은지
     WHAT_IF_MOVE = "WHAT_IF_MOVE"
     SUGGEST_BEST = "SUGGEST_BEST"
     CONTINUE_LINE = "CONTINUE_LINE"
@@ -150,6 +153,11 @@ class RouterInput(Schema):
     current_board_fen: str
     user_side: Side = Side.WHITE  # actor의 me/opponent를 정하는 기준
     last_tool: CoachTool | None = None  # 이 국면에서 방금 쓴 도구
+    # 방금 보여 준 수와 그 직전 국면. 수를 시연해 판이 나아간 뒤에도 '왜 e4는 안 돼?'를 그 국면에서
+    # 읽는다. 되돌리면 그 국면으로 갈 수 있을 때만 shown_fen이 있다
+    shown_move: UciMove | None = None
+    shown_fen: str | None = None
+    move_concept: ConceptId | None = None  # 방금 그 수의 까닭으로 말한 개념
     # 이 국면에 대해 이어 가던 형세 설명. '왜?'가 무엇을 가리키는지 정한다
     context_layer: Layer | None = None
     context_concept: ConceptId | None = None
@@ -168,6 +176,7 @@ class RouterDecision(Schema):
     # 수가 하나로 정해지지 않을 때의 후보. 이때 uci는 비어 있다.
     candidates: tuple[UciMove, ...] = ()
     from_hand: bool = False  # uci를 손 이동에서 가져왔으면 True
+    from_shown: bool = False  # uci가 수를 시연하기 전 국면(shown_fen)의 수면 True
     rollback_scope: RollbackScope | None = None
     target_mode: SessionMode | None = None
     layer: Layer | None = None  # EXPLAIN_POSITION은 0, EXPLAIN_LAYER는 1~3
@@ -227,6 +236,12 @@ class BeatRequest(Schema):
     assumed_pass: bool = False
     # False면 기물을 움직이지 않고 말과 LED로만 설명한다
     demonstrate: bool = True
+    # facts의 수가 다른 수보다 왜 좋은지(또는 못한지). 견주지 않았으면 None
+    why: MoveReasons | None = None
+    # facts의 수가 막는 계획, 다른 수의 손해, 비슷하게 좋은 수. 물어보지 않았으면 None
+    advice: MoveAdvice | None = None
+    # EXPLAIN_MOVE: facts의 수부터 지금 판까지 이미 둔 수. LED와 기물 이름을 지금 판에 맞춘다
+    shown: tuple[UciMove, ...] = ()
 
 
 # --- 관찰용 이벤트 -------------------------------------------------------------
@@ -248,6 +263,22 @@ class FactsExtracted(Event):
 class DiagnosisReady(Event):
     type: Literal["diagnosis_ready"] = "diagnosis_ready"
     diagnosis: PositionDiagnosis
+    elapsed_ms: float
+
+
+class MovesCompared(Event):
+    """두 수의 미래를 견준 결과."""
+
+    type: Literal["moves_compared"] = "moves_compared"
+    why: MoveReasons
+    elapsed_ms: float
+
+
+class MoveAdvised(Event):
+    """권하거나 설명하는 수를 다른 수, 상대의 계획과 견준 결과."""
+
+    type: Literal["move_advised"] = "move_advised"
+    advice: MoveAdvice
     elapsed_ms: float
 
 
