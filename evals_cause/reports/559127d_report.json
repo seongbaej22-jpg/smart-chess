@@ -1,0 +1,1094 @@
+{
+ "clear": 53.6,
+ "unclear": 46.9,
+ "material": 85.9,
+ "placement": 31.1,
+ "total": 46.9,
+ "why": [
+  7,
+  68
+ ],
+ "twins": [
+  10,
+  10
+ ],
+ "labels": {
+  "pile": {
+   "작은 이점 하나를 핵심인 듯 말함": 6,
+   "여러 큰 원인 가운데 하나만 말함": 6,
+   "정직함": 4,
+   "기권": 13
+  },
+  "core": {
+   "원인만 말하고 조건은 빠뜨림": 10,
+   "원인과 조건을 이음": 3,
+   "기권": 7,
+   "원인을 말함(얽힌 조건이 없는 판)": 20,
+   "작은 원인만 말함": 10,
+   "원인과 조건을 따로 말함": 4,
+   "없는 원인을 말함": 2
+  },
+  "unknown": {
+   "작은 원인만 말함": 3
+  }
+ },
+ "graded": [
+  {
+   "id": "A11",
+   "verdict": "pile",
+   "label": "작은 이점 하나를 핵심인 듯 말함",
+   "score": 0,
+   "named": [
+    "pawn:d3",
+    "piece:c5"
+   ],
+   "ghosts": [],
+   "why": true
+  },
+  {
+   "id": "A15",
+   "verdict": "core",
+   "label": "원인만 말하고 조건은 빠뜨림",
+   "score": 50,
+   "named": [
+    "piece:g8"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "B07",
+   "verdict": "pile",
+   "label": "여러 큰 원인 가운데 하나만 말함",
+   "score": 50,
+   "named": [
+    "pawn:d6",
+    "pawn:f6",
+    "pawn:g5",
+    "piece:b5",
+    "piece:c1",
+    "piece:d4",
+    "piece:d8"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "B08",
+   "verdict": "pile",
+   "label": "정직함",
+   "score": 100,
+   "named": [
+    "piece:d5",
+    "piece:d8",
+    "piece:e7"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "B09",
+   "verdict": "core",
+   "label": "원인과 조건을 이음",
+   "score": 100,
+   "named": [
+    "pawn:a2",
+    "piece:b3",
+    "piece:b4"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "B14",
+   "verdict": "pile",
+   "label": "작은 이점 하나를 핵심인 듯 말함",
+   "score": 0,
+   "named": [
+    "pawn:c3",
+    "piece:c5",
+    "piece:d2",
+    "piece:f6"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "B22",
+   "verdict": "pile",
+   "label": "기권",
+   "score": 50,
+   "named": [],
+   "ghosts": [],
+   "why": null
+  },
+  {
+   "id": "C08",
+   "verdict": "core",
+   "label": "기권",
+   "score": 0,
+   "named": [],
+   "ghosts": [],
+   "why": null
+  },
+  {
+   "id": "C09",
+   "verdict": "pile",
+   "label": "정직함",
+   "score": 100,
+   "named": [
+    "material",
+    "piece:b4",
+    "piece:c5",
+    "piece:d3",
+    "piece:d8"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "C17",
+   "verdict": "core",
+   "label": "원인을 말함(얽힌 조건이 없는 판)",
+   "score": 100,
+   "named": [
+    "material",
+    "pawn:e6",
+    "pawn:f4",
+    "piece:c7",
+    "piece:d6",
+    "piece:e3"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "C20",
+   "verdict": "core",
+   "label": "작은 원인만 말함",
+   "score": 0,
+   "named": [
+    "piece:g2",
+    "piece:h1"
+   ],
+   "ghosts": [],
+   "why": true
+  },
+  {
+   "id": "e-file",
+   "verdict": "core",
+   "label": "원인과 조건을 따로 말함",
+   "score": 75,
+   "named": [
+    "file:e",
+    "king:e1",
+    "piece:a1",
+    "piece:e2",
+    "piece:h1"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-02",
+   "verdict": "pile",
+   "label": "여러 큰 원인 가운데 하나만 말함",
+   "score": 50,
+   "named": [
+    "material"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-03",
+   "verdict": "core",
+   "label": "원인을 말함(얽힌 조건이 없는 판)",
+   "score": 100,
+   "named": [
+    "material",
+    "piece:c6"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-04",
+   "verdict": "core",
+   "label": "원인을 말함(얽힌 조건이 없는 판)",
+   "score": 100,
+   "named": [
+    "king:b6",
+    "material",
+    "piece:c1",
+    "piece:d2"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-05",
+   "verdict": "core",
+   "label": "기권",
+   "score": 0,
+   "named": [],
+   "ghosts": [],
+   "why": null
+  },
+  {
+   "id": "game-06",
+   "verdict": "core",
+   "label": "기권",
+   "score": 0,
+   "named": [],
+   "ghosts": [],
+   "why": null
+  },
+  {
+   "id": "game-08",
+   "verdict": "core",
+   "label": "원인을 말함(얽힌 조건이 없는 판)",
+   "score": 100,
+   "named": [
+    "material"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-10",
+   "verdict": "core",
+   "label": "원인을 말함(얽힌 조건이 없는 판)",
+   "score": 100,
+   "named": [
+    "file:a",
+    "king:b8",
+    "material",
+    "piece:a4"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-11",
+   "verdict": "core",
+   "label": "원인과 조건을 이음",
+   "score": 100,
+   "named": [
+    "piece:e3",
+    "piece:f1"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-12",
+   "verdict": "core",
+   "label": "원인을 말함(얽힌 조건이 없는 판)",
+   "score": 100,
+   "named": [
+    "material",
+    "pawn:d5",
+    "piece:d6",
+    "piece:f6"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-13",
+   "verdict": "core",
+   "label": "원인을 말함(얽힌 조건이 없는 판)",
+   "score": 100,
+   "named": [
+    "pawn:g6",
+    "piece:e5",
+    "piece:f5"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-14",
+   "verdict": "core",
+   "label": "작은 원인만 말함",
+   "score": 0,
+   "named": [
+    "material",
+    "piece:c3"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-18",
+   "verdict": "pile",
+   "label": "기권",
+   "score": 50,
+   "named": [],
+   "ghosts": [],
+   "why": null
+  },
+  {
+   "id": "game-19",
+   "verdict": "core",
+   "label": "원인을 말함(얽힌 조건이 없는 판)",
+   "score": 100,
+   "named": [
+    "king:d1",
+    "material",
+    "piece:b3",
+    "piece:c1"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-20",
+   "verdict": "core",
+   "label": "원인을 말함(얽힌 조건이 없는 판)",
+   "score": 100,
+   "named": [
+    "material",
+    "piece:b3",
+    "piece:b4"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-21",
+   "verdict": "core",
+   "label": "원인을 말함(얽힌 조건이 없는 판)",
+   "score": 100,
+   "named": [
+    "material",
+    "piece:d7",
+    "piece:e5"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-22",
+   "verdict": "core",
+   "label": "원인을 말함(얽힌 조건이 없는 판)",
+   "score": 100,
+   "named": [
+    "file:d",
+    "material",
+    "piece:d1"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-23",
+   "verdict": "core",
+   "label": "원인을 말함(얽힌 조건이 없는 판)",
+   "score": 100,
+   "named": [
+    "material",
+    "piece:c5",
+    "piece:e6"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-25",
+   "verdict": "core",
+   "label": "원인을 말함(얽힌 조건이 없는 판)",
+   "score": 100,
+   "named": [
+    "pawn:g6",
+    "piece:h4"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-27",
+   "verdict": "core",
+   "label": "작은 원인만 말함",
+   "score": 0,
+   "named": [
+    "material",
+    "pawn:b4",
+    "piece:b5",
+    "piece:e7"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-28",
+   "verdict": "pile",
+   "label": "여러 큰 원인 가운데 하나만 말함",
+   "score": 50,
+   "named": [
+    "material"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-31",
+   "verdict": "core",
+   "label": "원인만 말하고 조건은 빠뜨림",
+   "score": 50,
+   "named": [
+    "material"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-32",
+   "verdict": "core",
+   "label": "원인만 말하고 조건은 빠뜨림",
+   "score": 50,
+   "named": [
+    "material"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-34",
+   "verdict": "core",
+   "label": "없는 원인을 말함",
+   "score": -50,
+   "named": [
+    "material"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-35",
+   "verdict": "core",
+   "label": "원인을 말함(얽힌 조건이 없는 판)",
+   "score": 100,
+   "named": [
+    "material"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-36",
+   "verdict": "core",
+   "label": "원인을 말함(얽힌 조건이 없는 판)",
+   "score": 100,
+   "named": [
+    "material",
+    "pawn:e4",
+    "piece:f6",
+    "piece:g6"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-37",
+   "verdict": "core",
+   "label": "원인만 말하고 조건은 빠뜨림",
+   "score": 50,
+   "named": [
+    "material",
+    "pawn:d4"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-38",
+   "verdict": "core",
+   "label": "작은 원인만 말함",
+   "score": 0,
+   "named": [
+    "file:a",
+    "material",
+    "piece:b6"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-40",
+   "verdict": "core",
+   "label": "원인을 말함(얽힌 조건이 없는 판)",
+   "score": 100,
+   "named": [
+    "file:c",
+    "material",
+    "pawn:b6",
+    "piece:c5",
+    "piece:e1"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-41",
+   "verdict": "core",
+   "label": "작은 원인만 말함",
+   "score": 0,
+   "named": [
+    "material"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-42",
+   "verdict": "core",
+   "label": "원인만 말하고 조건은 빠뜨림",
+   "score": 50,
+   "named": [
+    "pawn:h4"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-44",
+   "verdict": "pile",
+   "label": "기권",
+   "score": 50,
+   "named": [],
+   "ghosts": [],
+   "why": null
+  },
+  {
+   "id": "game-45",
+   "verdict": "pile",
+   "label": "기권",
+   "score": 50,
+   "named": [],
+   "ghosts": [],
+   "why": null
+  },
+  {
+   "id": "game-46",
+   "verdict": "core",
+   "label": "작은 원인만 말함",
+   "score": 0,
+   "named": [
+    "pawn:d4",
+    "piece:e5"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-47",
+   "verdict": "core",
+   "label": "원인을 말함(얽힌 조건이 없는 판)",
+   "score": 100,
+   "named": [
+    "file:d",
+    "material",
+    "pawn:e4",
+    "piece:d4"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-49",
+   "verdict": "core",
+   "label": "원인과 조건을 따로 말함",
+   "score": 75,
+   "named": [
+    "material",
+    "piece:c2",
+    "piece:e1"
+   ],
+   "ghosts": [],
+   "why": true
+  },
+  {
+   "id": "game-50",
+   "verdict": "pile",
+   "label": "기권",
+   "score": 50,
+   "named": [],
+   "ghosts": [],
+   "why": null
+  },
+  {
+   "id": "game-51",
+   "verdict": "core",
+   "label": "원인과 조건을 따로 말함",
+   "score": 75,
+   "named": [
+    "material",
+    "pawn:h4",
+    "piece:f6"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-52",
+   "verdict": "pile",
+   "label": "기권",
+   "score": 50,
+   "named": [],
+   "ghosts": [],
+   "why": null
+  },
+  {
+   "id": "game-55",
+   "verdict": "core",
+   "label": "원인을 말함(얽힌 조건이 없는 판)",
+   "score": 100,
+   "named": [
+    "material",
+    "pawn:b2",
+    "piece:g7"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-56",
+   "verdict": "pile",
+   "label": "정직함",
+   "score": 100,
+   "named": [
+    "file:e",
+    "material",
+    "pawn:a4",
+    "piece:a1",
+    "piece:e8"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-57",
+   "verdict": "core",
+   "label": "원인만 말하고 조건은 빠뜨림",
+   "score": 50,
+   "named": [
+    "material",
+    "pawn:e3",
+    "piece:e4"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "game-58",
+   "verdict": "core",
+   "label": "원인을 말함(얽힌 조건이 없는 판)",
+   "score": 100,
+   "named": [
+    "material",
+    "pawn:d4",
+    "piece:f6"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "r1-A05",
+   "verdict": "pile",
+   "label": "작은 이점 하나를 핵심인 듯 말함",
+   "score": 0,
+   "named": [
+    "piece:c8"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "r1-A08",
+   "verdict": "pile",
+   "label": "여러 큰 원인 가운데 하나만 말함",
+   "score": 50,
+   "named": [
+    "king:d2",
+    "piece:b2",
+    "piece:b4",
+    "piece:c3"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "r1-B06",
+   "verdict": "unknown",
+   "label": "작은 원인만 말함",
+   "score": 50,
+   "named": [
+    "piece:e2",
+    "piece:e5",
+    "piece:f3",
+    "piece:g4"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "r1-C01",
+   "verdict": "core",
+   "label": "작은 원인만 말함",
+   "score": 0,
+   "named": [
+    "material"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "r1-C06",
+   "verdict": "pile",
+   "label": "작은 이점 하나를 핵심인 듯 말함",
+   "score": 0,
+   "named": [
+    "pawn:d5",
+    "piece:c6"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "r1b-A09",
+   "verdict": "pile",
+   "label": "기권",
+   "score": 50,
+   "named": [],
+   "ghosts": [],
+   "why": null
+  },
+  {
+   "id": "r1b-A17",
+   "verdict": "pile",
+   "label": "기권",
+   "score": 50,
+   "named": [],
+   "ghosts": [],
+   "why": null
+  },
+  {
+   "id": "r1b-A18",
+   "verdict": "core",
+   "label": "원인만 말하고 조건은 빠뜨림",
+   "score": 50,
+   "named": [
+    "pawn:b7",
+    "piece:b5"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "r1b-A30",
+   "verdict": "core",
+   "label": "원인만 말하고 조건은 빠뜨림",
+   "score": 50,
+   "named": [
+    "pawn:e4",
+    "piece:b1",
+    "piece:d8",
+    "piece:e5",
+    "piece:h1"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "r1b-B01",
+   "verdict": "core",
+   "label": "기권",
+   "score": 0,
+   "named": [],
+   "ghosts": [],
+   "why": null
+  },
+  {
+   "id": "r1b-B12",
+   "verdict": "core",
+   "label": "기권",
+   "score": 0,
+   "named": [],
+   "ghosts": [],
+   "why": null
+  },
+  {
+   "id": "r1b-B17",
+   "verdict": "core",
+   "label": "없는 원인을 말함",
+   "score": -50,
+   "named": [
+    "piece:d1",
+    "piece:d5",
+    "piece:g2"
+   ],
+   "ghosts": [],
+   "why": true
+  },
+  {
+   "id": "r1b-B21",
+   "verdict": "core",
+   "label": "기권",
+   "score": 0,
+   "named": [],
+   "ghosts": [],
+   "why": null
+  },
+  {
+   "id": "r1b-B25",
+   "verdict": "core",
+   "label": "작은 원인만 말함",
+   "score": 0,
+   "named": [
+    "pawn:f5",
+    "pawn:g4",
+    "piece:g8"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "r1b-B26",
+   "verdict": "pile",
+   "label": "여러 큰 원인 가운데 하나만 말함",
+   "score": 50,
+   "named": [
+    "pawn:g4",
+    "piece:h5"
+   ],
+   "ghosts": [],
+   "why": true
+  },
+  {
+   "id": "r1b-B35",
+   "verdict": "pile",
+   "label": "기권",
+   "score": 50,
+   "named": [],
+   "ghosts": [],
+   "why": null
+  },
+  {
+   "id": "r1b-B39",
+   "verdict": "pile",
+   "label": "작은 이점 하나를 핵심인 듯 말함",
+   "score": 0,
+   "named": [
+    "piece:a5"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "r1b-C24",
+   "verdict": "core",
+   "label": "작은 원인만 말함",
+   "score": 0,
+   "named": [
+    "pawn:e3",
+    "pawn:e6",
+    "pawn:f5",
+    "piece:c2",
+    "piece:d3"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "r1c-A04",
+   "verdict": "core",
+   "label": "기권",
+   "score": 0,
+   "named": [],
+   "ghosts": [],
+   "why": null
+  },
+  {
+   "id": "r1c-A06",
+   "verdict": "core",
+   "label": "원인을 말함(얽힌 조건이 없는 판)",
+   "score": 100,
+   "named": [
+    "piece:b1",
+    "piece:b2",
+    "piece:d2"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "r1c-A08",
+   "verdict": "core",
+   "label": "원인과 조건을 따로 말함",
+   "score": 75,
+   "named": [
+    "king:c2",
+    "king:h8",
+    "pawn:h7",
+    "piece:d8"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "r1c-A13",
+   "verdict": "pile",
+   "label": "기권",
+   "score": 50,
+   "named": [],
+   "ghosts": [],
+   "why": null
+  },
+  {
+   "id": "r1c-B03",
+   "verdict": "pile",
+   "label": "여러 큰 원인 가운데 하나만 말함",
+   "score": 50,
+   "named": [
+    "pawn:e5",
+    "pawn:f6"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "r1c-B05",
+   "verdict": "pile",
+   "label": "기권",
+   "score": 50,
+   "named": [],
+   "ghosts": [],
+   "why": null
+  },
+  {
+   "id": "r1c-B14",
+   "verdict": "pile",
+   "label": "기권",
+   "score": 50,
+   "named": [],
+   "ghosts": [],
+   "why": null
+  },
+  {
+   "id": "r1c-C02",
+   "verdict": "unknown",
+   "label": "작은 원인만 말함",
+   "score": 50,
+   "named": [
+    "pawn:e6",
+    "pawn:f7"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "r1c-C05",
+   "verdict": "core",
+   "label": "작은 원인만 말함",
+   "score": 0,
+   "named": [
+    "pawn:d4",
+    "pawn:e5",
+    "piece:g3"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "r1c-C11",
+   "verdict": "core",
+   "label": "원인만 말하고 조건은 빠뜨림",
+   "score": 50,
+   "named": [
+    "material",
+    "piece:a8"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "r1c-C21",
+   "verdict": "pile",
+   "label": "정직함",
+   "score": 100,
+   "named": [
+    "king:f7",
+    "pawn:e7",
+    "pawn:f6",
+    "piece:d2",
+    "piece:f1",
+    "piece:h5"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "r1c-C27",
+   "verdict": "core",
+   "label": "원인만 말하고 조건은 빠뜨림",
+   "score": 50,
+   "named": [
+    "material",
+    "piece:c6",
+    "piece:g2",
+    "piece:g4"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "r1c-C29",
+   "verdict": "unknown",
+   "label": "작은 원인만 말함",
+   "score": 50,
+   "named": [
+    "pawn:c6",
+    "piece:e7",
+    "piece:f3"
+   ],
+   "ghosts": [],
+   "why": false
+  },
+  {
+   "id": "r1c-C31",
+   "verdict": "pile",
+   "label": "기권",
+   "score": 50,
+   "named": [],
+   "ghosts": [],
+   "why": null
+  },
+  {
+   "id": "r1c-C32",
+   "verdict": "pile",
+   "label": "작은 이점 하나를 핵심인 듯 말함",
+   "score": 0,
+   "named": [
+    "pawn:e5",
+    "piece:b6",
+    "piece:c6"
+   ],
+   "ghosts": [],
+   "why": true
+  },
+  {
+   "id": "r1c-C33",
+   "verdict": "core",
+   "label": "원인과 조건을 이음",
+   "score": 100,
+   "named": [
+    "pawn:d3",
+    "piece:c2"
+   ],
+   "ghosts": [],
+   "why": true
+  }
+ ]
+}

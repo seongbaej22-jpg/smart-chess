@@ -1,0 +1,145 @@
+{
+ "value": "king_file",
+ "condition": "king_center",
+ "unit": "cp",
+ "combos": [
+  {
+   "name": "킹이 그 줄에 있음",
+   "when": {
+    "king_on_file": true
+   },
+   "holds": true,
+   "found": {
+    "positions": 44,
+    "games": 38,
+    "worth_if_castling": 100,
+    "worth_if_stuck": 127,
+    "added_cp": 38,
+    "added_low": 20,
+    "added_high": 59,
+    "grew": 0.73
+   },
+   "unseen": {
+    "positions": 57,
+    "games": 48,
+    "worth_if_castling": 88,
+    "worth_if_stuck": 125,
+    "added_cp": 38,
+    "added_low": 24,
+    "added_high": 55,
+    "grew": 0.72
+   }
+  },
+  {
+   "name": "킹이 바로 옆 줄에 있음",
+   "when": {
+    "king_near_file": true
+   },
+   "holds": false,
+   "found": {
+    "positions": 51,
+    "games": 37,
+    "worth_if_castling": 45,
+    "worth_if_stuck": 56,
+    "added_cp": 15,
+    "added_low": 3,
+    "added_high": 28,
+    "grew": 0.63
+   },
+   "unseen": {
+    "positions": 51,
+    "games": 37,
+    "worth_if_castling": 6,
+    "worth_if_stuck": 15,
+    "added_cp": 7,
+    "added_low": -6,
+    "added_high": 23,
+    "grew": 0.49
+   }
+  },
+  {
+   "name": "킹이 먼 줄에 있음",
+   "when": {
+    "king_on_file": false,
+    "king_near_file": false
+   },
+   "holds": false,
+   "found": {
+    "positions": 35,
+    "games": 27,
+    "worth_if_castling": 28,
+    "worth_if_stuck": 34,
+    "added_cp": 5,
+    "added_low": -10,
+    "added_high": 21,
+    "grew": 0.51
+   },
+   "unseen": {
+    "positions": 51,
+    "games": 37,
+    "worth_if_castling": 46,
+    "worth_if_stuck": 45,
+    "added_cp": -2,
+    "added_low": -13,
+    "added_high": 8,
+    "grew": 0.49
+   }
+  },
+  {
+   "name": "킹이 그 줄, 상대가 줄을 다투지 않음",
+   "when": {
+    "king_on_file": true,
+    "contested": false
+   },
+   "holds": true,
+   "found": {
+    "positions": 36,
+    "games": 34,
+    "worth_if_castling": 115,
+    "worth_if_stuck": 145,
+    "added_cp": 45,
+    "added_low": 23,
+    "added_high": 69,
+    "grew": 0.78
+   },
+   "unseen": {
+    "positions": 43,
+    "games": 40,
+    "worth_if_castling": 102,
+    "worth_if_stuck": 147,
+    "added_cp": 45,
+    "added_low": 28,
+    "added_high": 63,
+    "grew": 0.72
+   }
+  },
+  {
+   "name": "킹이 그 줄, 줄 가진 쪽에 퀸이 있음",
+   "when": {
+    "king_on_file": true,
+    "queens_on": true
+   },
+   "holds": true,
+   "found": {
+    "positions": 39,
+    "games": 34,
+    "worth_if_castling": 105,
+    "worth_if_stuck": 134,
+    "added_cp": 43,
+    "added_low": 22,
+    "added_high": 67,
+    "grew": 0.74
+   },
+   "unseen": {
+    "positions": 55,
+    "games": 46,
+    "worth_if_castling": 86,
+    "worth_if_stuck": 124,
+    "added_cp": 38,
+    "added_low": 23,
+    "added_high": 55,
+    "grew": 0.71
+   }
+  }
+ ]
+}
