@@ -3,79 +3,73 @@
  "leader": {
   "structure": {
    "parts": {
-    "idea": "contrast",
+    "idea": "pass_linked",
     "best": "engine",
-    "mistake": "contrast",
-    "answer": "contrast",
-    "gain": "contrast"
+    "mistake": "replay_any",
+    "answer": "classify_or_avoid",
+    "gain": "line_kept_or_avoid"
    },
    "params": {}
   },
-  "fresh": [
-   "idea",
-   "best",
-   "mistake",
-   "answer",
-   "gain"
-  ],
+  "fresh": [],
   "totals": {
-   "rv-nv2iQdzQ": 10,
-   "rv-XAN5mH61": 35,
-   "rv-VyZYLN0c": 10,
-   "rv-ygm1uBSp": 0,
+   "rv-nv2iQdzQ": 45,
+   "rv-XAN5mH61": 100,
+   "rv-VyZYLN0c": 100,
+   "rv-ygm1uBSp": 75,
    "rv-TWVvmYl3": 25,
-   "rv-bJ4apYNM": 60,
-   "rv-a9iHVt25": 0,
-   "rv-Q2sOcooC": 25,
-   "rv-7Ecugtct": 25,
-   "rv-Ntb1YpN4": 25,
-   "rv-rWvg5rqQ": 25,
-   "rv-stDaCEHU": 25,
-   "rv-TQ6KCw1I": 25,
-   "rv-yzUxVbHD": 25,
-   "rv-1aHVdSYJ": 35,
-   "rv-JDIC7NgK": 35,
-   "rv-lLHJEPs6": 35,
-   "rv-svlToVmX": 0,
-   "rv-k6AcWtD8": 0,
-   "rv-BwlrNG3P": 0,
-   "rv-lKK1qcFo": 25,
-   "rv-JNC7FN14": 25,
-   "rv-NpgLrcHN": 0,
-   "rv-0BrDaHdh": 25,
-   "rv-mMDYvJOb": 35,
-   "rv-KYYDinN3": 25,
-   "rv-vOyT1P1e": 35,
-   "rv-uADAxn9I": 0,
-   "rv-QpEr44Mt": 0,
-   "rv-1cym8EKg": 25,
-   "rv-zMDA9ubE": 25,
-   "rv-AQDheJq7": 35,
-   "rv-lFZ2Sd16": 0,
-   "rv-O9TIoCdv": 25,
-   "rv-e2geig2n": 35,
-   "rv-S6GF2QJ3": 25,
-   "rv-MxgP7AYr": 25,
-   "rv-V8d76QZn": 0,
-   "rv-JUX2tneI": 0,
+   "rv-bJ4apYNM": 100,
+   "rv-a9iHVt25": 100,
+   "rv-Q2sOcooC": 100,
+   "rv-7Ecugtct": 85,
+   "rv-Ntb1YpN4": 100,
+   "rv-rWvg5rqQ": 100,
+   "rv-stDaCEHU": 100,
+   "rv-TQ6KCw1I": 100,
+   "rv-yzUxVbHD": 100,
+   "rv-1aHVdSYJ": 100,
+   "rv-JDIC7NgK": 85,
+   "rv-lLHJEPs6": 85,
+   "rv-svlToVmX": 85,
+   "rv-k6AcWtD8": 85,
+   "rv-BwlrNG3P": 100,
+   "rv-lKK1qcFo": 100,
+   "rv-JNC7FN14": 100,
+   "rv-NpgLrcHN": 60,
+   "rv-0BrDaHdh": 100,
+   "rv-mMDYvJOb": 100,
+   "rv-KYYDinN3": 100,
+   "rv-vOyT1P1e": 100,
+   "rv-uADAxn9I": 60,
+   "rv-QpEr44Mt": 100,
+   "rv-1cym8EKg": 100,
+   "rv-zMDA9ubE": 100,
+   "rv-AQDheJq7": 100,
+   "rv-lFZ2Sd16": 100,
+   "rv-O9TIoCdv": 100,
+   "rv-e2geig2n": 60,
+   "rv-S6GF2QJ3": 45,
+   "rv-MxgP7AYr": 50,
+   "rv-V8d76QZn": 100,
+   "rv-JUX2tneI": 100,
    "rv-3BEYAP05": 0,
-   "rv-g1ItwgK7": 35,
-   "rv-e5Zzhj0j": 50,
-   "rv-JZJEvNnB": 0,
-   "rv-c9Sat7V3": 0,
-   "rv-VZp5BypI": 0,
-   "rv-A4HwfAhe": 0,
-   "rv-9MzZZ0bf": 0,
-   "rv-0SAh5Rps": 0,
-   "rv-EFFS3Hkr": 0,
-   "rv-yBsNiVqB": 25,
-   "rv-dkeRRfHW": 25,
-   "rv-AUYOjiRT": 35,
-   "rv-dEn7TR6M": 25,
-   "rv-P4DyQN8B": 50,
-   "rv-AK6vS9OY": 0,
-   "rv-PYmN7CeM": 35,
-   "rv-N0aPSTgo": 25
+   "rv-g1ItwgK7": 85,
+   "rv-e5Zzhj0j": 100,
+   "rv-JZJEvNnB": 100,
+   "rv-c9Sat7V3": 25,
+   "rv-VZp5BypI": 100,
+   "rv-A4HwfAhe": 45,
+   "rv-9MzZZ0bf": 75,
+   "rv-0SAh5Rps": 85,
+   "rv-EFFS3Hkr": 100,
+   "rv-yBsNiVqB": 60,
+   "rv-dkeRRfHW": 100,
+   "rv-AUYOjiRT": 50,
+   "rv-dEn7TR6M": 100,
+   "rv-P4DyQN8B": 100,
+   "rv-AK6vS9OY": 45,
+   "rv-PYmN7CeM": 100,
+   "rv-N0aPSTgo": 50
   },
   "groups": {
    "rv-nv2iQdzQ": "아이디어가 있던 판",
@@ -136,12 +130,28 @@
    "rv-PYmN7CeM": "아이디어가 있던 판",
    "rv-N0aPSTgo": "아이디어가 없던 판"
   },
-  "wrong": 0.0,
-  "ready": false
+  "wrong": 0.017543859649122806,
+  "ready": true
  },
- "tuned": [],
- "tried": [
+ "tuned": [
   "idea=contrast best=engine mistake=contrast answer=contrast gain=contrast"
+ ],
+ "tried": [
+  "idea=contrast best=engine mistake=contrast answer=contrast gain=contrast",
+  "idea=contrast best=engine mistake=contrast answer=contrast gain=line_kept_or_avoid",
+  "idea=contrast best=engine mistake=contrast answer=contrast gain=line",
+  "idea=contrast best=engine mistake=contrast answer=contrast gain=line_or_kept",
+  "idea=contrast best=engine mistake=contrast answer=classify_or_avoid gain=line_kept_or_avoid",
+  "idea=contrast best=engine mistake=contrast answer=classify gain=line_kept_or_avoid",
+  "idea=contrast best=engine mistake=contrast answer=classify_or_own gain=line_kept_or_avoid",
+  "idea=contrast best=engine mistake=replay_any answer=classify_or_avoid gain=line_kept_or_avoid",
+  "idea=contrast best=engine mistake=replay answer=classify_or_avoid gain=line_kept_or_avoid",
+  "idea=contrast best=engine mistake=replay_or_refuted answer=classify_or_avoid gain=line_kept_or_avoid",
+  "idea=contrast best=engine mistake=replay_any answer=classify_or_own gain=line_kept_or_avoid",
+  "idea=contrast best=engine mistake=replay_any answer=contrast gain=line_kept_or_avoid",
+  "idea=contrast best=engine mistake=replay_any answer=classify gain=line_kept_or_avoid",
+  "idea=pass_linked best=engine mistake=replay_any answer=classify_or_avoid gain=line_kept_or_avoid",
+  "idea=pass best=engine mistake=replay_any answer=classify_or_avoid gain=line_kept_or_avoid"
  ],
  "examined": [],
  "steps": [
@@ -164,10 +174,240 @@
    "chance_better": null,
    "decision": "1위",
    "why": "연습에서 아직 합격 기준 아래"
+  },
+  {
+   "how": "수치 조정",
+   "structure": {
+    "parts": {
+     "idea": "contrast",
+     "best": "engine",
+     "mistake": "contrast",
+     "answer": "contrast",
+     "gain": "contrast"
+    },
+    "params": {
+     "depth": 10.0,
+     "contrast.fan_depth": 10.0,
+     "contrast.window_cp": 105.0,
+     "contrast.max_plies": 13.0,
+     "contrast.min_split": 0.7,
+     "contrast.min_split_lasting": 0.55
+    }
+   },
+   "total": 23.6,
+   "study": 28.6,
+   "check": 15.8,
+   "wrong": 0.035,
+   "chance_better": 1.0,
+   "decision": "탈락",
+   "why": "남겨 둔 문항에서는 문항당 0.4점 내려감"
+  },
+  {
+   "how": "gain 칸의 부품 바꿈",
+   "structure": {
+    "parts": {
+     "idea": "contrast",
+     "best": "engine",
+     "mistake": "contrast",
+     "answer": "contrast",
+     "gain": "line_kept_or_avoid"
+    },
+    "params": {}
+   },
+   "total": 36.6,
+   "study": 37.7,
+   "check": 35.0,
+   "wrong": 0.0,
+   "chance_better": 1.0,
+   "decision": "1위",
+   "why": "연습에서 아직 합격 기준 아래"
+  },
+  {
+   "how": "수치 조정",
+   "structure": {
+    "parts": {
+     "idea": "contrast",
+     "best": "engine",
+     "mistake": "contrast",
+     "answer": "contrast",
+     "gain": "line_kept_or_avoid"
+    },
+    "params": {
+     "depth": 10.0,
+     "gain.margin": 13.0,
+     "gain.max_plies": 9.0,
+     "gain.min_factor": 110.0
+    }
+   },
+   "total": 38.2,
+   "study": 40.7,
+   "check": 34.2,
+   "wrong": 0.018,
+   "chance_better": 0.651,
+   "decision": "탈락",
+   "why": "1위를 앞선다고 보기 어려움(65%)"
+  },
+  {
+   "how": "answer 칸의 부품 바꿈",
+   "structure": {
+    "parts": {
+     "idea": "contrast",
+     "best": "engine",
+     "mistake": "contrast",
+     "answer": "classify_or_avoid",
+     "gain": "line_kept_or_avoid"
+    },
+    "params": {}
+   },
+   "total": 47.4,
+   "study": 47.1,
+   "check": 47.8,
+   "wrong": 0.0,
+   "chance_better": 0.999,
+   "decision": "1위",
+   "why": "연습에서 아직 합격 기준 아래"
+  },
+  {
+   "how": "수치 조정",
+   "structure": {
+    "parts": {
+     "idea": "contrast",
+     "best": "engine",
+     "mistake": "contrast",
+     "answer": "classify_or_avoid",
+     "gain": "line_kept_or_avoid"
+    },
+    "params": {
+     "depth": 10.0,
+     "answer.margin": 13.0,
+     "answer.max_plies": 9.0,
+     "answer.min_factor": 110.0
+    }
+   },
+   "total": 47.9,
+   "study": 49.8,
+   "check": 45.0,
+   "wrong": 0.035,
+   "chance_better": 0.441,
+   "decision": "탈락",
+   "why": "1위를 앞선다고 보기 어려움(44%)"
+  },
+  {
+   "how": "mistake 칸의 부품 바꿈",
+   "structure": {
+    "parts": {
+     "idea": "contrast",
+     "best": "engine",
+     "mistake": "replay_any",
+     "answer": "classify_or_avoid",
+     "gain": "line_kept_or_avoid"
+    },
+    "params": {}
+   },
+   "total": 58.3,
+   "study": 57.5,
+   "check": 59.4,
+   "wrong": 0.0,
+   "chance_better": 1.0,
+   "decision": "1위",
+   "why": "연습에서 아직 합격 기준 아래"
+  },
+  {
+   "how": "수치 조정",
+   "structure": {
+    "parts": {
+     "idea": "contrast",
+     "best": "engine",
+     "mistake": "replay_any",
+     "answer": "classify_or_avoid",
+     "gain": "line_kept_or_avoid"
+    },
+    "params": {
+     "depth": 11.0,
+     "mistake.margin": 12.0,
+     "mistake.helped": 11.0,
+     "mistake.max_plies": 7.0,
+     "mistake.min_factor": 20.0,
+     "mistake.missed": 14.0
+    }
+   },
+   "total": 60.9,
+   "study": 60.7,
+   "check": 61.1,
+   "wrong": 0.018,
+   "chance_better": 0.844,
+   "decision": "탈락",
+   "why": "1위를 앞선다고 보기 어려움(84%)"
+  },
+  {
+   "how": "answer 칸의 부품 바꿈",
+   "structure": {
+    "parts": {
+     "idea": "contrast",
+     "best": "engine",
+     "mistake": "replay_any",
+     "answer": "classify_or_own",
+     "gain": "line_kept_or_avoid"
+    },
+    "params": {}
+   },
+   "total": 54.8,
+   "study": 53.9,
+   "check": 56.1,
+   "wrong": 0.0,
+   "chance_better": 0.0,
+   "decision": "탈락",
+   "why": "1위를 앞선다고 보기 어려움(0%)"
+  },
+  {
+   "how": "idea 칸의 부품 바꿈",
+   "structure": {
+    "parts": {
+     "idea": "pass_linked",
+     "best": "engine",
+     "mistake": "replay_any",
+     "answer": "classify_or_avoid",
+     "gain": "line_kept_or_avoid"
+    },
+    "params": {}
+   },
+   "total": 79.5,
+   "study": 75.0,
+   "check": 83.3,
+   "wrong": 0.018,
+   "chance_better": 0.998,
+   "decision": "1위",
+   "why": "연습에서 합격 기준을 넘음"
+  },
+  {
+   "how": "수치 조정",
+   "structure": {
+    "parts": {
+     "idea": "pass_linked",
+     "best": "engine",
+     "mistake": "replay_any",
+     "answer": "classify_or_avoid",
+     "gain": "line_kept_or_avoid"
+    },
+    "params": {
+     "depth": 14.0,
+     "idea.min_threat": 21.0,
+     "idea.max_plies": 7.0,
+     "idea.min_factor": 100.0,
+     "idea.margin": 3.0
+    }
+   },
+   "total": 82.7,
+   "study": 82.0,
+   "check": 83.3,
+   "wrong": 0.0,
+   "chance_better": 0.699,
+   "decision": "탈락",
+   "why": "1위를 앞선다고 보기 어려움(70%)"
   }
  ],
  "exams": 0,
  "passed": false,
- "stop": null,
+ "stop": "연습에서 합격 기준을 넘음. 봉인된 시험을 볼 차례",
  "wanted": null
 }
