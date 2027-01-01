@@ -382,8 +382,12 @@ def fixed_reason(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str | None]
     return calls
 
 
-async def test_suggestion_gives_its_reason_and_why_goes_on(fixed_reason: list[Any]) -> None:
+async def test_suggestion_gives_its_reason_and_why_goes_on(
+    fixed_reason: list[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
     async with open_table(mode=SessionMode.REVIEW) as table:
+        # 목적이 뚜렷하면 견주지 않고 목적을 말한다. 여기서는 견준 까닭만 말하는 길을 본다
+        monkeypatch.setattr(table.session, "_advisor", None)
         await table.say("뭐가 제일 좋아?")
         spoken = [beat.speak for beat in table.last_script().beats]
         assert "이 수 뒤에는 백이 중앙을 넓게 쓰기 쉬워요." in spoken

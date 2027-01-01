@@ -91,9 +91,13 @@ def why_beats(
         return [Beat(speak=close_line(why))]
     beats = reason_beats(why, shown, len(why.reasons), skip_material=skip_material)
     if not beats:
-        line = ONLY_GOOD_LINE if why.gap_cp >= _ONLY_GOOD_CP else UNCLEAR_LINE
+        line = ONLY_GOOD_LINE if is_only_good(why) else UNCLEAR_LINE
         return [Beat(speak=line)] if why.gap_cp > 0 else []
     return [comparison_beat(why, shown), *beats]
+
+
+def is_only_good(why: MoveReasons) -> bool:
+    return why.gap_cp >= _ONLY_GOOD_CP
 
 
 def close_line(why: MoveReasons) -> str:
@@ -113,7 +117,7 @@ def _reason_beat(why: MoveReasons, reason: MoveReason, shown: Sequence[UciMove])
         assert reason.piece is not None
         hunter = f"{SIDE_KO[reason.side]} {here} {KIND_KO[reason.piece.kind]}에게 잡히기 쉬워요."
         rival = view_move(chess.Board(why.fen), why.against)
-        speak = fit(f"{_if_played(rival)} {hunter}", f"그 수라면 {hunter}")
+        speak = fit(f"{if_played(rival)} {hunter}", f"그 수라면 {hunter}")
     elif prevented:
         # 견준 수를 두면 생기는 나쁜 일이다. 이 수의 좋은 점은 그것을 막는 데 있다
         verb = "피해요" if reason.side is mover else "막아요"
@@ -126,7 +130,7 @@ def _reason_beat(why: MoveReasons, reason: MoveReason, shown: Sequence[UciMove])
         else:
             assert why.against is not None
             rival = view_move(chess.Board(why.fen), why.against)
-            speak = fit(f"{_if_played(rival)} {text}", f"그 수라면 {text}", text)
+            speak = fit(f"{if_played(rival)} {text}", f"그 수라면 {text}", text)
     lit = [s for s in (here, reason.to) if s]
     if not lit and reason.kind in _KING_KINDS:
         king = chess.Board(why.fen).king(reason.side is Side.WHITE)
@@ -136,7 +140,7 @@ def _reason_beat(why: MoveReasons, reason: MoveReason, shown: Sequence[UciMove])
     return Beat(speak=speak, highlight=leds(lit, tone) if lit else None)
 
 
-def _if_played(view: MoveView) -> str:
+def if_played(view: MoveView) -> str:
     kind = KIND_KO[view.kind]
     if view.castling:
         return f"{view.castling} 캐슬링이면"

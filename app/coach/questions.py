@@ -114,6 +114,14 @@ _WHY_THAT = re.compile(
     r"(?:뭐|뭘|어디)가?\s?(?:더\s?)?(?:나은|낫|나아|다르|다른|달라)|"
     r"^(?:그럼|근데|그런데|아니)?\s?(?:그|이)(?:게|건|거)\s?왜\s?(?:더\s?)?(?:좋|나은|낫|나아)"
 )
+# 꼭 그 수를 둬야 하는지, 다른 수도 되는지 묻는 말. 방금 수를 말한 뒤에만 그 수를 묻는 말로 본다
+_ONLY_THAT = re.compile(
+    r"꼭.*(?:해야|여야|둬야|두어야|가야|이어야|필요)|(?:해야|여야|둬야|두어야|가야)만|"
+    r"(?:이|그|저)\s?(?:수|거|것)(?:밖에|뿐)|무조건.*(?:해야|여야|둬야|가야)|"
+    r"(?:딴|다른)\s?(?:좋은\s?|괜찮은\s?)?(?:수|거|건|것|방법)(?:들)?(?:은|는|도|이|가|로|로는|를|을)?\s?"
+    r"(?:안\s?돼|안\s?되|없|있|괜찮|좋|둬도|두면\s?안)"
+)
+_INSTEAD = re.compile(r"(?:은|는|도)\s?안\s?(?:돼|되)")
 _DOUBT = re.compile(r"안\s?돼|안\s?되|안\s?좋|별로|나빠|나쁜|나쁘")
 _WHY_BAD = re.compile(r"나빠|나쁜|나쁘|안\s?좋|별로|실수|잘못|블런더|문제")
 _POINTING = re.compile(rf"^{_LEAD}(?:그|이)(?:게|거|건|것|점)|^(?:그|이)(?:게|거|건|것|점)")
@@ -176,6 +184,16 @@ def doubts_move(text: str) -> bool:
     return asks_why(text) and _DOUBT.search(text) is not None
 
 
+def asks_if_only(text: str) -> bool:
+    """'꼭 이 수여야 해?', '다른 수는 안 돼?'처럼 다른 수도 되는지 묻는 말. 까닭을 묻는 말은 아니다."""
+    return _ONLY_THAT.search(text) is not None and not asks_why(text)
+
+
+def asks_about_told_move(text: str) -> bool:
+    """수를 보여 준 뒤, 좌표로 말한 수를 그 수를 두기 전 판에서 읽어야 하는 말: '왜 d4는 안 돼?', 'd4는 안 돼?'"""
+    return asks_why(text) or asks_if_only(text) or _INSTEAD.search(text) is not None
+
+
 def asks_about_shown_move(request: RouterInput) -> bool:
     """방금 말한(또는 둔) 수가 왜 좋은지 묻는 말인가. 왜 나쁜지는 EXPLAIN_MISTAKE가 답한다."""
     text = request.utterance_text.strip()
@@ -186,6 +204,8 @@ def asks_about_shown_move(request: RouterInput) -> bool:
         return request.last_tool is not CoachTool.EXPLAIN_MOVE or request.move_concept is None
     if request.mode is SessionMode.PLAY and not (just_told or speech.is_direct_question(text)):
         return False
+    if just_told and asks_if_only(text):
+        return True
     if _WHY_BAD.search(text) or find_concept(text) is not None:
         return False
     if _WHY_MOVE.search(text):

@@ -30,8 +30,10 @@ from app.analyzer.evidence import (
     static_evidence,
 )
 from app.analyzer.fact_extractor import FactExtractor
+from app.analyzer.move_advice import AdviceConfig, MoveAdvice, MoveAdvisor
 from app.analyzer.move_reasons import ContrastConfig, MoveReasoner, MoveReasons
 from app.analyzer.stockfish_engine import EngineError, StockfishEngine
+from app.coach.advice_lines import concept_of_purpose
 from app.coach.beat_generator import BeatGenerator
 from app.coach.drilldown import Subject, choose_subject
 from app.coach.layers import told_at_once
@@ -58,6 +60,7 @@ from app.coach.schemas import (
     LayerExplained,
     LocationMismatch,
     ModeChanged,
+    MoveAdvised,
     MovesCompared,
     Notice,
     NoticeLevel,
@@ -129,6 +132,8 @@ class SessionConfig:
     eval_depth: int = EVAL_DEPTH
     # 두 수의 미래를 견주는 방법. 기다릴 여유가 없는 기기에서는 None으로 꺼 둔다
     contrast: ContrastConfig | None = ContrastConfig()
+    # 비슷하게 좋은 수, 상대의 계획, 다른 수의 손해를 보는 방법. None이면 언제나 엔진의 최선수를 권한다
+    advice: AdviceConfig | None = AdviceConfig()
     io_timeout_s: float = 5.0  # 복구 중 하드웨어 응답을 기다리는 시간
 
 
@@ -167,6 +172,7 @@ class SessionManager:
     _demo_fen: str | None  # 그 설명의 수순을 시연하고 난 국면
     _last_tool: tuple[str, CoachTool] | None  # 방금 쓴 도구와 그때의 국면
     _told: _ToldMove | None
+    _advice: MoveAdvice | None  # 마지막 수의 근거. _why처럼 다시 계산하지 않으려고 둔다
     _why: MoveReasons | None  # 마지막으로 견준 결과. 같은 것을 또 물으면 다시 계산하지 않는다
     # 마지막으로 진단한 국면과, 그때 분석한 최선수
     _diagnosis: tuple[AnalysisFactBundle, PositionDiagnosis] | None
@@ -196,6 +202,10 @@ class SessionManager:
         self._evidence = EvidenceExtractor(engine, depth=self._config.analysis_depth)
         contrast = self._config.contrast
         self._reasoner = MoveReasoner(engine, contrast) if contrast is not None else None
+        advice, depth = self._config.advice, self._config.analysis_depth
+        if advice is not None and depth is not None:
+            advice = replace(advice, depth=depth)  # 추천과 등급이 어긋나지 않게 같은 깊이로 본다
+        self._advisor = MoveAdvisor(engine, advice) if advice is not None else None
         self._runner_config = runner_config
         self._clock = clock
         self._fsm = SessionFSM(self.bus)
@@ -481,6 +491,7 @@ class SessionManager:
             placement=placement,
             assumed_pass=assumed and legal,
             why=await self._compare(facts, epoch, asked=asks_why(text)),
+            advice=await self._advise(facts, epoch, asked=True) if asks_why(text) else None,
         )
         script = await self._write(request, epoch)
         if script is None:
@@ -507,7 +518,10 @@ class SessionManager:
         if not await self._return_to_context():
             return
         self._fsm.fire(Trigger.ASK)
-        facts = await self._extract(self.fen, None, epoch)
+        facts = await self._extract(self.fen, await self._recommend(), epoch)
+        if isinstance(facts, AnalysisFactBundle) and facts.grade in BAD_GRADES:
+            # 후보를 넓게 본 분석과 한 수만 본 분석이 어긋났다. 아쉬운 수를 권하지 않는다
+            facts = await self._extract(self.fen, facts.best_moves[0].move, epoch)
         await self._demonstrate_best(CoachTool.SUGGEST_BEST, facts, text, epoch)
 
     async def _demonstrate_best(
@@ -518,12 +532,18 @@ class SessionManager:
         # 대국 중의 힌트는 LED로만 알려 준다. 수는 사람이 직접 둔다.
         demonstrate = self._mode is SessionMode.REVIEW or self.exploring_depth > 0
         suggesting = tool is CoachTool.SUGGEST_BEST
+        advice = await self._advise(facts, epoch) if suggesting else None
+        # 추천에는 근거를 하나만 말한다. 이미 있으면 오래 걸리는 견주기는 '왜?'라고 물을 때 한다
+        told = advice is not None and (advice.explains or bool(advice.similar and advice.purposes))
         request = BeatRequest(
             tool=tool,
             question=text,
             facts=facts,
             demonstrate=demonstrate,
-            why=await self._compare(facts, epoch) if suggesting else None,
+            why=await self._compare(facts, epoch, asked=advice is not None)
+            if suggesting and not told
+            else None,
+            advice=advice,
         )
         script = await self._write(request, epoch)
         if script is None:
@@ -604,12 +624,14 @@ class SessionManager:
             if not isinstance(facts, AnalysisFactBundle):
                 return
             told = _ToldMove(facts, (facts.move,), self.fen)
+        advice = await self._advise(told.facts, epoch, asked=True)
         why = await self._compare(told.facts, epoch, asked=True)
         request = BeatRequest(
             tool=CoachTool.EXPLAIN_MOVE,
             question=text,
             facts=told.facts,
             why=why,
+            advice=advice,
             shown=told.shown,
             demonstrate=self._mode is SessionMode.REVIEW or self.exploring_depth > 0,
         )
@@ -619,11 +641,53 @@ class SessionManager:
         self._context = None  # 이제 '왜?'는 형세가 아니라 이 수를 묻는 말이다
         found = concerns(why, told.shown) if why is not None else []
         concept = next((concept_of(r.factor) for r in found if r.factor is not None), None)
+        concept = concept or concept_of_purpose(advice)
         self._told = replace(told, fen=self.fen, concept=concept)
         self._last_tool = self.fen, CoachTool.EXPLAIN_MOVE
         report = await self._play(script)
         if report is not None and report.outcome is RunOutcome.COMPLETED:
             await self._light(script.beats[-1].highlight)
+
+    async def _recommend(self) -> UciMove | None:
+        """THINKING 상태에서 권할 수를 고른다. 고르지 못하면 None이고, 그때는 엔진의 최선수를 쓴다."""
+        if self._advisor is None:
+            return None
+        try:
+            return await self._advisor.recommend(self.fen)
+        except (EngineError, ValueError):
+            logger.exception("권할 수를 고르지 못했습니다: %s", self.fen)
+            return None
+        except BaseException:
+            self._stop_thinking()
+            raise
+
+    async def _advise(
+        self, facts: MoveAnalysis | None, epoch: int, *, asked: bool = False
+    ) -> MoveAdvice | None:
+        """THINKING 상태에서 이 수가 꼭 필요한지, 무엇을 막는지 본다. 나쁜 수에는 묻지 않는다."""
+        if self._advisor is None or epoch != self._epoch:
+            return None
+        if not isinstance(facts, AnalysisFactBundle) or facts.game_end is not None:
+            return None
+        if facts.grade in BAD_GRADES:
+            return None
+        if not asked and (facts.mate_in is not None or facts.material_delta_cp >= 100):
+            return None  # 수순만 보아도 까닭이 분명하다
+        advice = self._advice
+        if advice is not None and (advice.fen, advice.move) == (facts.fen_before, facts.move):
+            return advice
+        started = time.perf_counter()
+        try:
+            advice = await self._advisor.examine(facts)
+        except (EngineError, ValueError):
+            logger.exception("수의 근거를 찾지 못했습니다: %s", facts.move)
+            return None
+        except BaseException:
+            self._stop_thinking()
+            raise
+        self._advice = advice
+        self.bus.publish(MoveAdvised(advice=advice, elapsed_ms=_ms_since(started)))
+        return advice
 
     async def _compare(
         self, facts: MoveAnalysis | None, epoch: int, *, asked: bool = False
@@ -1336,6 +1400,7 @@ class SessionManager:
         self._last_tool = None
         self._told = None
         self._why = None
+        self._advice = None
         self._diagnosis = None
         self._fault = None
         self._failed_action = None

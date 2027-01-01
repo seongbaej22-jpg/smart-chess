@@ -11,6 +11,12 @@ import chess
 from app.analyzer.move_reasons import MoveReasons, Verdict, track
 from app.analyzer.position_factors import Factor, FactorKind, position_factors
 from app.analyzer.pressure import TargetPressure
+from app.coach.advice_lines import (
+    BETTER_LINE,
+    must_beats,
+    suggestion_beats,
+    why_this_beats,
+)
 from app.coach.korean import KIND_KO, SIDE_KO, fit, josa, other
 from app.analyzer.proof import prove
 from app.coach.layers import explain_layer, standing_line
@@ -25,7 +31,7 @@ from app.coach.move_why import (
     why_beats,
 )
 from app.coach.moves import MoveView, as_event, as_noun, leds, move_beat, tactic_at, view_move
-from app.coach.questions import asks_why, doubts_move
+from app.coach.questions import asks_if_only, asks_why, doubts_move
 from app.coach.schemas import BeatRequest, CoachTool, HandPlacement
 from app.core.schemas import (
     AnalysisFactBundle,
@@ -170,7 +176,7 @@ def _what_if(facts: AnalysisFactBundle, request: BeatRequest) -> tuple[Beat, ...
     elif fine:
         beats.append(Beat(speak=_evaluation(facts)))
     elif facts.game_end is None and asks_why(request.question):
-        beats += _benefits(facts, request.why, shown)
+        beats += _benefits(facts, request, shown)
     else:
         beats += reason_beats(request.why, shown)
     return tuple(beats)
@@ -185,19 +191,24 @@ def _move_why(facts: AnalysisFactBundle, request: BeatRequest) -> tuple[Beat, ..
         if beats[0].speak == _evaluation(facts):  # 형세만으로는 '왜?'의 답이 되지 않는다
             beats = [Beat(speak=UNCLEAR_BAD_LINE)]
         return (*beats, _alternative(facts))
-    beats = _benefits(facts, request.why, request.shown)
+    if asks_if_only(request.question) and request.advice is not None:
+        beats = must_beats(request.advice, request.why, request.shown)
+        return (*beats, *([_alternative(facts)] if beats[-1].speak == BETTER_LINE else []))
+    beats = _benefits(facts, request, request.shown)
     if beats[-1].speak == UNCLEAR_LINE and request.demonstrate:
         beats.append(Beat(speak=SHOW_LINE_HINT))
     return tuple(beats)
 
 
 def _benefits(
-    facts: AnalysisFactBundle, why: MoveReasons | None, shown: tuple[UciMove, ...]
+    facts: AnalysisFactBundle, request: BeatRequest, shown: tuple[UciMove, ...]
 ) -> list[Beat]:
     """좋은 수의 까닭. 수순으로 확인한 이득을 먼저 말하고, 그다음에 다른 수와 견준 까닭을 말한다."""
-    beats = _winnings(facts)
+    beats, why = _winnings(facts), request.why
     if facts.mate_in is not None:
         return beats or [Beat(speak=_evaluation(facts))]
+    if request.advice is not None:
+        return beats + why_this_beats(request.advice, why, shown, won=bool(beats))
     more = why_beats(why, shown, skip_material=bool(beats)) if why is not None else []
     if beats and len(more) == 1:
         return beats  # 이득을 이미 말했으니, 까닭이 없다거나 비슷하다는 말은 군더더기다
@@ -359,10 +370,14 @@ def _alternative(facts: AnalysisFactBundle) -> Beat:
 
 
 def _suggestion(facts: AnalysisFactBundle, request: BeatRequest) -> tuple[Beat, ...]:
-    demonstrate, why = request.demonstrate, request.why
+    demonstrate, why, advice = request.demonstrate, request.why, request.advice
     view = view_move(chess.Board(facts.fen_before), facts.move)
-    noun = josa(as_noun(view), "이/가")
-    text = fit(f"지금은 {noun} 가장 좋아요.", f"{noun} 가장 좋아요.")
+    if advice is not None and advice.similar:
+        noun = josa(as_noun(view), "을/를")
+        text = fit(f"지금은 {noun} 권해요.", f"{noun} 권해요.")
+    else:
+        noun = josa(as_noun(view), "이/가")
+        text = fit(f"지금은 {noun} 가장 좋아요.", f"{noun} 가장 좋아요.")
     beats = [move_beat(view, text, HighlightTone.GOOD, demonstrate=demonstrate)]
     if facts.game_end is not None:
         return (*beats, Beat(speak=_verdict(facts)))
@@ -374,10 +389,10 @@ def _suggestion(facts: AnalysisFactBundle, request: BeatRequest) -> tuple[Beat, 
                 highlight=leds([view.dst, *targets], HighlightTone.GOOD),
             )
         )
-    if why is not None and why.verdict is Verdict.CLOSE:
+    if advice is None and why is not None and why.verdict is Verdict.CLOSE:
         beats.append(Beat(speak=close_line(why)))
     # 가장 뚜렷한 까닭 하나만 덧붙인다. 나머지는 '왜?'라고 물으면 말한다
-    beats += reason_beats(why, (facts.move,) if demonstrate else ())
+    beats += suggestion_beats(advice, why, (facts.move,) if demonstrate else ())
     if demonstrate:
         beats += _demonstration(facts, view.after, demonstrate)
     if facts.material_delta_cp >= 100 and facts.mate_in is None:
