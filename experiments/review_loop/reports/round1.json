@@ -1,26 +1,26 @@
 {
-  "parts": {
-    "idea": "pass_far",
-    "best": "responding",
-    "mistake": "replay_any",
-    "answer": "classify_or_avoid",
-    "gain": "kept_with_role"
-  },
-  "params": {
-    "depth": 14.0,
-    "idea.min_threat": 18.0,
-    "idea.max_plies": 7.0,
-    "idea.min_factor": 120.0,
-    "mistake.margin": 12.0,
-    "mistake.helped": 7.0,
-    "mistake.max_plies": 5.0,
-    "mistake.min_factor": 70.0,
-    "mistake.missed": 3.0,
-    "answer.margin": 4.0,
-    "answer.max_plies": 7.0,
-    "answer.min_factor": 60.0,
-    "gain.margin": 8.0,
-    "gain.max_plies": 5.0,
-    "gain.min_factor": 80.0
-  }
+ "parts": {
+  "idea": "pass_told",
+  "best": "responding",
+  "mistake": "replay_why",
+  "answer": "classify_or_avoid",
+  "gain": "kept_both"
+ },
+ "params": {
+  "depth": 14.0,
+  "idea.min_threat": 18.0,
+  "idea.max_plies": 7.0,
+  "idea.min_factor": 120.0,
+  "mistake.margin": 12.0,
+  "mistake.helped": 7.0,
+  "mistake.max_plies": 5.0,
+  "mistake.min_factor": 70.0,
+  "mistake.missed": 3.0,
+  "answer.margin": 4.0,
+  "answer.max_plies": 7.0,
+  "answer.min_factor": 60.0,
+  "gain.margin": 8.0,
+  "gain.max_plies": 5.0,
+  "gain.min_factor": 80.0
+ }
 }

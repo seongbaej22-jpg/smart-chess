@@ -99,6 +99,72 @@ def loses(board: chess.Board, haul: Haul) -> str:
     return f"{both} 잃고 {back[0] if len(back) == 1 else josa(back[0], '과/와') + ' ' + back[1]}만 얻어요"
 
 
+def told(board: chess.Board, move: str) -> str:
+    """지난 일로: 'f7 폰으로 e6 비숍을 잡았어요'. 잡은 수에만 쓴다."""
+    return sent(board, move).removesuffix("잡아") + "잡았어요"
+
+
+def hit_together(board: chess.Board, move: str, haul: Haul) -> str | None:
+    """조용한 수 하나로 내 기물 둘이 한꺼번에 걸렸을 때: 'c4 퀸과 d4 룩이 이중 공격을 받아'. 그중 하나를 잃을 때만 말한다.
+
+    옮긴 기물 하나가 둘을 노리면 포크, 둘을 노리는 기물이 서로 다르면 이중 공격이다."""
+    step = chess.Move.from_uci(move)
+    if board.is_capture(step) or haul.target is None:
+        return None
+    then = board.copy(stack=False)
+    then.push(step)
+    mine, hit = then.turn, []
+    for square in chess.SquareSet(then.occupied_co[mine] & ~then.pawns & ~then.kings):
+        by = [s for s in then.attackers(not mine, square) if not then.is_pinned(not mine, s) or square in then.pin(not mine, s)]
+        value = PIECE_VALUES[then.piece_type_at(square) or chess.PAWN]
+        if by and (not then.is_attacked_by(mine, square) or min(PIECE_VALUES[then.piece_type_at(s) or chess.PAWN] or 10_000 for s in by) < value):
+            hit.append((square, by))
+    if len(hit) != 2 or haul.target not in (square for square, _ in hit):
+        return None
+    if not any(step.to_square in by for _, by in hit):
+        return None
+    hit.sort(key=lambda h: -PIECE_VALUES[then.piece_type_at(h[0]) or chess.PAWN])
+    names = f"{josa(piece(then, hit[0][0]), '과/와')} {josa(piece(then, hit[1][0]), '이/가')}"
+    return f"{names} {'포크에 걸려' if all(step.to_square in by for _, by in hit) else '이중 공격을 받아'}"
+
+
+def ways_out(board: chess.Board, square: chess.Square) -> set[chess.Square]:
+    """그 칸의 기물이 잃지 않고 갈 수 있는 칸. 판에서 바로 보이는 것만 센다."""
+    kind, side = board.piece_type_at(square), board.color_at(square)
+    if kind is None or side is None:
+        return set()
+    now, found = board.copy(stack=False), set()
+    now.turn, now.ep_square = side, None
+    for move in now.legal_moves:
+        if move.from_square != square:
+            continue
+        then = now.copy(stack=False)
+        then.push(move)
+        by = then.attackers(not side, move.to_square)
+        cheap = any(0 < PIECE_VALUES[then.piece_type_at(s) or chess.PAWN] < PIECE_VALUES[kind] for s in by)
+        if not by or (not cheap and then.is_attacked_by(side, move.to_square)):
+            found.add(move.to_square)
+    return found
+
+
+def shut_in(board: chess.Board, move: str) -> list[tuple[chess.Square, str]]:
+    """상대의 조용한 수가 갈 길을 막아, 이제 갈 곳이 많아야 하나인 내 기물과 그것을 부르는 말: 'h7 비숍의 퇴로를 끊고'.
+
+    체크는 다른 까닭으로 수가 줄므로 세지 않는다. 정말 잡으러 오는지는 부르는 쪽이 확인한다."""
+    step = chess.Move.from_uci(move)
+    if board.is_capture(step) or board.gives_check(step):
+        return []
+    then = board.copy(stack=False)
+    then.push(step)
+    found: list[tuple[int, chess.Square, str]] = []
+    for square in chess.SquareSet(board.occupied_co[not board.turn] & ~board.pawns & ~board.kings):
+        left = ways_out(then, square)
+        if len(left) <= 1 and ways_out(board, square) - left:
+            name = piece(board, square)
+            found.append((len(left), square, f"{josa(name, '을/를')} 가두고" if not left else f"{name}의 퇴로를 끊고"))
+    return [(square, text) for _, square, text in sorted(found)]
+
+
 _CENTER = (chess.D4, chess.E4, chess.D5, chess.E5)
 
 

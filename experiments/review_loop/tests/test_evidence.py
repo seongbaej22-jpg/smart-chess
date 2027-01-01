@@ -14,7 +14,7 @@ from experiments.review_loop.engine import RememberingEngine
 from experiments.review_loop.evidence import Prize, haul
 from experiments.review_loop.parts import Slot
 from experiments.review_loop.structure import EXISTING, Structure, write
-from experiments.review_loop.words import acts, aim, can, given, loses, role, sent, worth
+from experiments.review_loop.words import acts, aim, can, given, hit_together, loses, role, sent, shut_in, worth
 
 ENGINE = os.environ.get("STOCKFISH_PATH") or shutil.which("stockfish") or shutil.which("stockfish", path="/usr/games")
 
@@ -199,3 +199,38 @@ async def test_a_bad_capture_is_told_as_it_is(fen: str, theirs: str, mine: str, 
     async with RememberingEngine(tmp_path / "e.sqlite") as engine:
         review = await write(Structure(parts=parts, params={"mistake.missed": 3}), Mistake(id="t", fen=fen, theirs=theirs, mine=mine), engine)
     assert review.mistake is not None and expected in review.mistake.text
+
+
+@pytest.mark.skipif(ENGINE is None, reason="Stockfish가 없음")
+@pytest.mark.asyncio
+async def test_the_obvious_questions_are_answered(tmp_path: Path) -> None:
+    """사용자가 물은 세 가지: 왜 룩으로 잡아야 하나, 되잡으면 안 되나, 둘이 걸린 것을 뭐라고 하나."""
+    parts = {Slot.IDEA: "pass_told", Slot.BEST: "engine", Slot.MISTAKE: "replay_why", Slot.ANSWER: "classify_or_avoid", Slot.GAIN: "kept_both"}
+    async with RememberingEngine(tmp_path / "e.sqlite") as engine:
+
+        async def texts(fen: str, theirs: str, mine: str) -> tuple[str, str, str]:
+            r = await write(Structure(parts=parts), Mistake(id="t", fen=fen, theirs=theirs, mine=mine), engine)
+            return r.idea.text if r.idea else "", r.mistake.text if r.mistake else "", r.gain.text if r.gain else ""
+
+        both = await texts("r1bq1rk1/1p1n1pp1/p3pn1p/4N3/3PN3/6P1/PP1Q1PBP/R3R1K1 b - - 0 14", "f6e4", "g2e4")
+        assert "d4 폰으로 되잡으면 d2 퀸을 잃어요" in both[1]
+        assert "d2 퀸도 e5 나이트도 잃지 않아요" in both[2] and "e4 룩으로 되잡아요" in both[2]
+        traded = await texts("r4rk1/pp2ppbp/4Bnp1/2q5/8/2N5/PPP2PPP/R1BQR1K1 b - - 0 14", "f7e6", "c3e4")
+        assert traded[0] == "상대는 f7 폰으로 e6 비숍을 잡았어요."
+        assert "e1 룩으로 되잡으면 메이트를 당해요" in traded[1]
+
+
+def test_double_attacks_and_forks_are_named() -> None:
+    board = chess.Board("6k1/6p1/2p1p1p1/R4p2/1Pqrp3/2P3PP/2Q2P2/6K1 w - - 0 28")
+    line = ["a5c5", "d4d1", "c2d1", "c4c5", "b4c5"]
+    got = haul(board, line, chess.WHITE)
+    assert got is not None and hit_together(board, line[0], got) == "c4 퀸과 d4 룩이 이중 공격을 받아"
+    board = chess.Board("7k/8/2q1r3/8/8/1N6/8/4K3 w - - 0 1")
+    got = haul(board, ["b3d4", "h8h7", "d4c6", "e6c6"], chess.WHITE)
+    assert got is not None and hit_together(board, "b3d4", got) == "c6 퀸과 e6 룩이 포크에 걸려"
+
+
+def test_a_piece_losing_its_way_out_is_named() -> None:
+    board = chess.Board("r4r1k/pb1nbppB/1pq1p2p/2pp4/3P1B2/1PP1P2P/P1QN1PP1/R4RK1 b - - 0 15")
+    assert (chess.H7, "h7 비숍의 퇴로를 끊고") in shut_in(board, "f7f5")
+    assert chess.H7 not in dict(shut_in(board, "a7a6"))

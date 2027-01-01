@@ -21,7 +21,7 @@ from app.coach.korean import josa
 from app.coach.move_why import reason_beats
 from evals_cause.review.contract import Cell
 from experiments.review_loop.evidence import Evidence, Haul, Prize, Reply, after, haul, same_prize, skip, win
-from experiments.review_loop.words import acts, aim, can, done, given, kind_name, loses, piece, role, sent, spoils, worth
+from experiments.review_loop.words import acts, aim, can, done, given, hit_together, kind_name, loses, piece, role, sent, shut_in, spoils, told, worth
 
 Params = Mapping[str, Any]
 Range = tuple[float, float, float]  # 아래, 위, 간격. 셋 다 정수면 정수로 찾는다
@@ -301,6 +301,41 @@ async def idea_far(e: Evidence, d: Draft, p: Params) -> Cell | None:
     return cell
 
 
+async def _trap(e: Evidence, plan: Plan) -> tuple[chess.Board, str] | None:
+    """계획의 첫 수가 내 기물의 갈 곳을 없애고, 내가 또 쉬면 정말 그 기물을 잡을 때, 그것을 부르는 말."""
+    passed = skip(e.board)
+    if passed is None or not (shut := shut_in(passed, plan.move)):
+        return None
+    again = skip(after(passed, plan.move))
+    found = None if again is None else await e.reply(again)
+    if again is None or found is None:
+        return None
+    for square, text in shut:
+        # 방금 옮긴 기물이 바로 잡는 것은 가둔 것이 아니라 그냥 노리는 것이다
+        takes = [uci for uci in found.line[:5:2] if uci[2:4] == chess.square_name(square)]
+        if takes and found.move[:2] != plan.move[2:4]:
+            return passed, text
+    return None
+
+
+@part(
+    Slot.IDEA,
+    "pass_told",
+    "pass_far와 같되, 기물을 가두는 계획이면 그것을 말하고, 노리는 것이 없고 상대가 방금 잡았으면 잡았다고만 말한다",
+    **{**_THREAT, "max_plies": (11, 7, 13, 2)},
+)
+async def idea_told(e: Evidence, d: Draft, p: Params) -> Cell | None:
+    cell = await idea_far(e, d, p)
+    move = chess.Move.from_uci(e.mistake.theirs)
+    if cell is not None and d.plan is not None:
+        shut = await _trap(e, d.plan)
+        if shut is not None and cell.text.count(way := sent(shut[0], d.plan.move)) == 1:
+            return Cell(text=cell.text.replace(way, f"{way} 내 {shut[1]}"), line=cell.line)
+    if cell is not None or not e.before.is_capture(move) or e.board.is_check():
+        return cell
+    return Cell(text=f"상대는 {told(e.before, e.mistake.theirs)}.")
+
+
 @part(
     Slot.IDEA,
     "pass_linked",
@@ -352,14 +387,14 @@ async def mistake_replay(e: Evidence, d: Draft, p: Params) -> Cell | None:
     tried, passed = await e.reply(board, d.plan.move), await e.threat()
     assert tried is not None and passed is not None
     mine = done(e.board, e.mistake.mine)
-    result = _result(board, d.plan.move, got)
+    result = _result(board, d.plan.move, got, bool(p.get("named")))
     if result is None:
         return None
     did = "오히려 도왔어요" if tried.win - passed.win >= p["helped"] else "그대로 뒀어요"
     return Cell(text=f"{josa(mine, '은/는')} 그 계획을 {did}. 그래서 {result}.", line=_shown(tried.line, got))
 
 
-def _result(board: chess.Board, move: str, got: Haul) -> str | None:
+def _result(board: chess.Board, move: str, got: Haul, named: bool = False) -> str | None:
     """상대가 move로 시작해 얻는 것을 내 쪽에서 본 말로. 첫 수에 잡히면 누구에게 잡히는지, 아니면 어떤 수부터인지 댄다."""
     if got.prize is Prize.MATE:
         return f"상대가 {given(board, move)} 메이트예요"
@@ -367,7 +402,8 @@ def _result(board: chess.Board, move: str, got: Haul) -> str | None:
         who = piece(board, chess.Move.from_uci(move).from_square)
         if got.at == 1 and got.target is not None and got.alone and not got.swapped:
             return f"{who}에게 {loses(board, got)}"
-        return f"상대가 {given(board, move)} {loses(board, got)}"
+        both = hit_together(board, move, got) if named else None
+        return f"상대가 {given(board, move)} {'' if both is None else both + ' '}{loses(board, got)}"
     goal = aim(board, got)
     return None if goal is None else f"상대가 {sent(board, move)} {can(goal)}"
 
@@ -418,7 +454,7 @@ async def mistake_any(e: Evidence, d: Draft, p: Params) -> Cell | None:
     got = haul(board, found.line, not e.me, **spans)
     if got is not None and (left := await _left_behind(e, got)) is not None:
         return Cell(text=left, line=found.line[:3])
-    how = None if got is None else _result(board, found.move, got)
+    how = None if got is None else _result(board, found.move, got, bool(p.get("named")))
     if got is not None and how is not None:
         line = _shown(found.line, got)
         if d.plan is None or d.plan.prize is None:
@@ -450,6 +486,55 @@ async def _left_behind(e: Evidence, got: Haul) -> str | None:
     if lost is None or got.prize is not Prize.MATERIAL or got.target is not None or e.mistake.mine[2:4] == e.mistake.theirs[2:4]:
         return None
     return f"{done(e.board, e.mistake.mine)} 때문에 방금 잡힌 {josa(kind_name(lost), '을/를')} 되찾지 못해요."
+
+
+@part(
+    Slot.MISTAKE,
+    "replay_why",
+    "replay_any에 더해, 되잡을 수 있어 보이면 왜 안 되는지와 이중 공격, 포크의 이름까지 말한다",
+    margin=(5, 2, 15, 1),
+    helped=(8, 3, 20, 1),
+    max_plies=(7, 3, 11, 2),
+    min_factor=(60, 20, 120, 10),
+    missed=(8, 3, 20, 1),
+)
+async def mistake_why(e: Evidence, d: Draft, p: Params) -> Cell | None:
+    cell = await mistake_any(e, d, {**p, "named": 1})
+    if cell is None or not cell.line:
+        return cell
+    found = await _no_way_back(e, cell.line, p)
+    return cell if found is None else Cell(text=f"{cell.text} {found[0]}", line=found[1])
+
+
+async def _no_way_back(e: Evidence, line: tuple[str, ...], p: Params) -> tuple[str, tuple[str, ...]] | None:
+    """상대가 첫 수에 잡은 기물을 내가 되잡을 수 있는데도 되잡으면 안 될 때, 되잡은 뒤에 생기는 일."""
+    board = after(e.board, e.mistake.mine)
+    spot = chess.parse_square(line[0][2:4])
+    takes, now = [], board.copy(stack=False)
+    for uci in line:
+        takes.append(now.is_capture(chess.Move.from_uci(uci)))
+        now.push_uci(uci)
+    if not takes[0] or sum(takes) > 1:  # 기물이 더 오가면 그 말만으로도 길고, 수순도 그것을 보여 줘야 한다
+        return None
+    taken = after(board, line[0])
+    backs = [m for m in taken.legal_moves if m.to_square == spot and m.promotion is None]
+    if not backs:
+        return None
+    # 가장 싼 기물로 되잡는 것이 사람이 먼저 떠올리는 수다
+    back = min(backs, key=lambda m: (PIECE_VALUES[taken.piece_type_at(m.from_square) or chess.KING] or 10_000, m.uci()))
+    tried = await e.reply(taken, back.uci())
+    if tried is None or len(tried.line) < 2:
+        return None
+    then = after(taken, back.uci())
+    got = haul(then, tried.line[1:], not e.me, max(7, int(p["max_plies"])))
+    if got is None or got.prize is Prize.FACTOR or got.target is None:
+        return None
+    who = josa(piece(taken, back.from_square), "으로/로")
+    if got.at == 1 and got.target == spot:
+        again = piece(then, chess.Move.from_uci(tried.line[1]).from_square)
+        return f"{who} 되잡아도 상대가 {josa(again, '으로/로')} 다시 잡아요.", (line[0], *tried.line[:2])
+    told = "메이트를 당해요" if got.prize is Prize.MATE else loses(then, got)
+    return f"{who} 되잡으면 {told}.", (line[0], *tried.line[: 1 + max(got.at, got.until)])
 
 
 def _only_traded(e: Evidence, mine: str, step: chess.Move, line: tuple[str, ...]) -> Cell | None:
@@ -777,6 +862,38 @@ async def gain_role(e: Evidence, d: Draft, p: Params) -> Cell | None:
     if square is None or e.board.color_at(square) != e.me:
         return await gain_line(e, d, p)
     return await _kept(e, d, square, with_role=True)
+
+
+@part(
+    Slot.GAIN,
+    "kept_both",
+    "kept_with_role과 같되, 내 수도 계획을 막았으면 추천 수만 지켜 내는 다른 기물까지 말한다",
+    margin=(5, 2, 15, 1),
+    max_plies=(7, 3, 11, 2),
+    min_factor=(60, 20, 120, 10),
+)
+async def gain_both(e: Evidence, d: Draft, p: Params) -> Cell | None:
+    cell = await gain_role(e, d, p)
+    prize = None if d.plan is None else d.plan.prize
+    if cell is None or d.plan is None or prize is None or prize.prize is not Prize.MATERIAL or prize.target is None:
+        return cell
+    if await _works(e, d.plan, d.best, p) is not None or await _works(e, d.plan, e.mistake.mine, p) is not None:
+        return cell
+    found = await _avoided(e, d, p)
+    if found is None or found[0].prize is Prize.MATE or e.board.color_at(prize.target) != e.me:
+        return cell
+    lost, name = found
+    kept = piece(e.board, prize.target)
+    if name == kept or lost.hunter is None:
+        return cell
+    text = f"그래서 나는 {kept}도 {name}도 잃지 않아요."
+    best, square = after(e.board, d.best), chess.parse_square(name[:2])
+    hunt = chess.Move(lost.hunter, square)
+    tried = await e.reply(best, hunt.uci()) if best.color_at(square) == e.me else None
+    if tried is None or len(tried.line) < 2 or tried.line[1][2:4] != name[:2]:
+        return Cell(text=text, line=cell.line)
+    back = piece(after(best, hunt.uci()), chess.Move.from_uci(tried.line[1]).from_square)
+    return Cell(text=f"{text} 상대가 {josa(name, '을/를')} 잡으면 {josa(back, '으로/로')} 되잡아요.", line=(d.best, *tried.line[:2]))
 
 
 async def _kept(e: Evidence, d: Draft, square: chess.Square, with_role: bool = False) -> Cell:
