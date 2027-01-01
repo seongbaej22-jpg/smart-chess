@@ -33,6 +33,10 @@ _AIM = re.compile(
 )
 
 
+_FORKER = re.compile(r"([a-h][1-8]) [가-힣]+의 포크")
+_CAUGHT = re.compile(r"포크(?:에 (?:걸|당)|를 당)")
+
+
 def falsehoods(said: Said) -> tuple[str, ...]:
     if said.moved:
         return ()
@@ -98,6 +102,8 @@ def _stands(
     takes = re.search(r"잡[으고아]", said.text)
     spots = {s for s in named if takes or board.piece_at(s) is None} | {chess.parse_square(s) for s in said.lit}
     subjects = [chess.parse_square(s) for s in _SUBJECT.findall(said.text)]
+    if _CAUGHT.search(said.text):
+        subjects = [chess.parse_square(s) for s in _FORKER.findall(said.text)]  # "d6 퀸과 h8 룩이 f7 나이트의 포크에 걸려요"의 주어는 당하는 쪽이다
     for actor in [only] if only is not None else subjects or named:
         side = board.color_at(actor)
         if side is None:
