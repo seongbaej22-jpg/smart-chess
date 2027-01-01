@@ -172,9 +172,10 @@ async def _handled(e: Evidence, d: Draft, p: Params, move: str, hurt: tuple[Deed
     hurts = 0.0 if idle is None else top - (100 - idle.win)
     if top - (100 - tried.win) > max(p["margin"], hurts / 2):  # 추천 수 뒤에도 거의 그대로 아프다
         return None
-    if len(tried.line) > 1 and tried.line[1][2:4] == there:
+    torn = main.does in (Does.SHIELD, Does.PAWNS) and any(main.same(x) for x in deeds(best, move, line=tried.line))
+    if len(tried.line) > 1 and tried.line[1][2:4] == there and not torn:  # 폰으로 되잡아 모양이 무너지면 막은 것이 아니다
         return f"{how} 미리 막아요. 상대가 {josa(there, '으로/로')} 오면 {acts(then, tried.line[1])}.", (d.best, *tried.line[:2])
-    left = deeds(best, move)
+    left = deeds(best, move, line=tried.line)
     if not any(main.same(x) for x in left):
         return f"{how} 미리 막아요. 상대가 {josa(there, '으로/로')} 와도 {main.spared}.", (d.best, *tried.line[:2])
     for back in sorted((m for m in then.legal_moves if m.to_square == step.to_square), key=lambda m: m.uci()):
@@ -231,7 +232,8 @@ async def gain_place(e: Evidence, d: Draft, p: Params) -> Cell | None:
         move, hurt = key.move, key.does
     line, step = await _best_line(e, d), chess.Move.from_uci(d.best)
     best = after(e.board, d.best)
-    left = deeds(best, move) if move is not None and chess.Move.from_uci(move) in best.legal_moves else []
+    tried = None if move is None else await e.reply(best, move)
+    left = [] if move is None or tried is None else deeds(best, move, line=tried.line)
     gone = [x for x in hurt[:1] if not any(x.same(y) for y in left)]
     if gone and gone[0].does in (Does.GUARD, Does.STOP) and step.from_square in gone[0].squares:  # 그 기물은 자리를 떠났다
         gone = []

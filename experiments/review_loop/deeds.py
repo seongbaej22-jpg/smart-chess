@@ -10,7 +10,7 @@ from enum import IntEnum
 
 import chess
 
-from app.analyzer.fact_extractor import PIECE_VALUES, best_exchange, find_pins, fork_targets
+from app.analyzer.fact_extractor import PIECE_VALUES, best_exchange, exchange_gain, find_pins, fork_targets
 from app.analyzer.position_factors import is_passed
 from app.coach.korean import josa
 from experiments.review_loop.evidence import after, skip
@@ -23,24 +23,25 @@ class Does(IntEnum):
     MATE = 1  # 다음 수에 메이트를 노린다
     FORK = 2
     CHASE = 3  # 그대로 두면 손해를 보는 기물을 만든다
-    PIN = 4
-    SHUT = 5  # 기물이 갈 길을 막는다
-    BEHIND = 6  # 자기 기물 뒤에서 더 큰 기물이나 킹을 겨눈다. 앞의 기물이 비키면 공격이 된다
-    SHIELD = 7  # 킹 앞의 폰을 무너뜨린다
-    GUARD = 8  # 다른 기물을 지키던 기물을 맞바꿔 없앤다
-    BLOCKADE = 9  # 통과한 폰의 길을 막는다
-    RUN = 10  # 통과한 폰을 민다
-    STOP = 11  # 상대가 두려던 수를 못 두게 한다
-    PASS = 12  # 맞바꾼 뒤 막을 폰이 없는 폰이 생긴다
-    PAWNS = 13  # 되잡는 쪽의 폰을 겹치게 하거나 외톨이로 만든다
-    CASTLE = 14  # 캐슬링하지 못하게 한다
-    LURE = 15  # 기물을 내주고 이어서 다른 일을 한다
-    FILE = 16  # 열린 파일을 차지한다
-    POST = 17  # 쫓아낼 폰이 없는 상대 쪽 칸에 자리 잡는다
-    KING = 18  # 킹 옆 칸을 겨눈다
-    HIT_PAWN = 19
-    OPEN = 20  # 뒤에 있던 기물의 길을 연다
-    TRADE = 21  # 기물을 맞바꾼다
+    WIN_PAWN = 4  # 폰 하나를 거저 잡는다
+    PIN = 5
+    SHUT = 6  # 기물이 갈 길을 막는다
+    BEHIND = 7  # 자기 기물 뒤에서 더 큰 기물이나 킹을 겨눈다. 앞의 기물이 비키면 공격이 된다
+    SHIELD = 8  # 킹 앞의 폰을 무너뜨린다
+    GUARD = 9  # 다른 기물을 지키던 기물을 맞바꿔 없앤다
+    BLOCKADE = 10  # 통과한 폰의 길을 막는다
+    RUN = 11  # 통과한 폰을 민다
+    STOP = 12  # 상대가 두려던 수를 못 두게 한다
+    PASS = 13  # 맞바꾼 뒤 막을 폰이 없는 폰이 생긴다
+    PAWNS = 14  # 되잡는 쪽의 폰을 겹치게 하거나 외톨이로 만든다
+    CASTLE = 15  # 캐슬링하지 못하게 한다
+    LURE = 16  # 기물을 내주고 이어서 다른 일을 한다
+    FILE = 17  # 열린 파일을 차지한다
+    POST = 18  # 쫓아낼 폰이 없는 상대 쪽 칸에 자리 잡는다
+    KING = 19  # 킹 옆 칸을 겨눈다
+    HIT_PAWN = 20
+    OPEN = 21  # 뒤에 있던 기물의 길을 연다
+    TRADE = 22  # 기물을 맞바꾼다
 
 @dataclass(frozen=True)
 class Deed:
@@ -71,6 +72,9 @@ def deeds(board: chess.Board, move: str, whose: str = "내", wanted: tuple[str, 
     if board.is_capture(step):
         found += _swap(board, step, whose) + _torn(board, step, line, whose)
         prey = board.piece_type_at(step.to_square)
+        if prey == chess.PAWN and exchange_gain(board, step) >= 80:
+            name = f"{whose} {piece(board, step.to_square)}"
+            found.append(Deed(Does.WIN_PAWN, (step.to_square,), "폰 하나를 벌려고", f"{josa(name, '이/가')} 거저 잡혀요", f"{josa(name, '이/가')} 거저 잡히지 않아요"))
         if not found and prey not in (None, chess.PAWN):  # 기물을 얻거나 되잡는 수다. 자리의 일이 아니라 잡는 일로 말해야 한다
             return []
     found = list({d.does: d for d in reversed(found)}.values())
