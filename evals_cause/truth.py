@@ -61,7 +61,7 @@ def falsehoods(said: Said) -> tuple[str, ...]:
 
 
 def _is_stuck(board: chess.Board, square: chess.Square) -> bool:
-    if any(front == square and _worth(board, back) > _worth(board, front) for _, front, back in _lines(board)):
+    if any(front == square and _worth(board, back) > _worth(board, front) for _, front, back in lines(board)):
         return True
     side, kind = board.color_at(square), board.piece_type_at(square)
     steps = board.attacks(square) if kind != chess.PAWN else chess.SquareSet()
@@ -113,7 +113,7 @@ def _stands(
                 yield actor, after, move.to_square
 
 
-def _lines(board: chess.Board) -> Iterator[tuple[chess.Square, chess.Square, chess.Square]]:
+def lines(board: chess.Board) -> Iterator[tuple[chess.Square, chess.Square, chess.Square]]:
     """줄을 타는 기물과, 그 줄에 차례로 선 상대 기물 둘."""
     for actor in chess.SquareSet(board.rooks | board.bishops | board.queens):
         side = board.color_at(actor)
@@ -134,7 +134,7 @@ def _worth(board: chess.Board, square: chess.Square) -> int:
 def _is_pinned(board: chess.Board, said: Said, named: list[chess.Square]) -> bool:
     for _, after, spot in _stands(board, said, named):
         pieces = {s for s in named if after.piece_at(s) and s != spot} | {spot}
-        for actor, front, back in _lines(after):
+        for actor, front, back in lines(after):
             if _worth(after, back) > _worth(after, front) and front in pieces and pieces <= {actor, front, back}:
                 return True
     return False
@@ -144,7 +144,7 @@ def _is_skewer(board: chess.Board, said: Said, named: list[chess.Square]) -> boo
     for actor, after, spot in _stands(board, said, named):
         side = board.color_at(actor)
         told = {s for s in named if s not in (actor, spot) and board.color_at(s) == (not side)}
-        for start, front, back in _lines(after):
+        for start, front, back in lines(after):
             if start == spot and told <= {front, back} and _worth(after, front) >= _worth(after, back):
                 return True
     return False
@@ -155,7 +155,7 @@ def _reaches(board: chess.Board, hunter: chess.Square, prey: chess.Square) -> bo
     side = board.color_at(hunter)
     if board.color_at(prey) == side:
         return False
-    if prey in board.attacks(hunter) or any(a == hunter and back == prey for a, _, back in _lines(board)):
+    if prey in board.attacks(hunter) or any(a == hunter and back == prey for a, _, back in lines(board)):
         return True
     view = board.copy(stack=False)
     for square in chess.SquareSet(board.occupied_co[bool(side)] & (board.rooks | board.bishops | board.queens)):

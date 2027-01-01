@@ -5,6 +5,8 @@
     python -m evals_cause.review.run --writer 모듈:함수 --config 설정.json
     python -m evals_cause.review.run --writer 모듈:함수 --config 설정.json --sealed-key 열쇠 --note "왜 지금 쓰는지"
 
+--round 2를 주면 자리의 아이디어까지 묻는 둘째 라운드의 문항(round2.py)을 쓴다. 나머지는 같다.
+
 --writer의 함수는 (Mistake, 설정 dict)를 받아 Review를 돌려준다. 문항을 하나씩 넘긴다. 봉인용은 총점과 합격 여부만
 알려 주고 쓴 기록을 sealed_runs.jsonl에 남기며, 한 벌은 한 번만 쓴다.
 """
@@ -24,6 +26,7 @@ from typing import Any
 
 from pydantic import TypeAdapter
 
+from evals_cause.review import round2
 from evals_cause.review.contract import Mistake, Review
 from evals_cause.review.grade import Report, score
 from evals_cause.review.items import HERE, SEALED, practice, unlock
@@ -62,12 +65,17 @@ def show(got: Report) -> str:
 
 
 def _sealed(args: argparse.Namespace, config: Mapping[str, Any]) -> None:
-    sha = hashlib.sha256(SEALED.read_bytes()).hexdigest()
+    sha = hashlib.sha256((SEALED if args.round == 1 else round2.SEALED).read_bytes()).hexdigest()
     used = [json.loads(row) for row in LEDGER.read_text(encoding="utf-8").splitlines()] if LEDGER.exists() else []
     if any(run["sha"] == sha for run in used):
         raise SystemExit("이 봉인용은 이미 썼습니다. 새 실수로 다시 만들어 주세요.")
-    items = unlock(args.sealed_key)
-    got = score(items, ask(args.writer, config, [f.mistake for f in items], args.workers))
+    got: Report | round2.Report
+    if args.round == 1:
+        items = unlock(args.sealed_key)
+        got = score(items, ask(args.writer, config, [f.mistake for f in items], args.workers))
+    else:
+        bank = round2.unlock(args.sealed_key)
+        got = round2.score(bank, ask(args.writer, config, bank.mistakes, args.workers))
     totals = {"total": got.total, "passed": got.passed}
     run = {"sha": sha, "at": datetime.now(UTC).isoformat(timespec="seconds"), "note": args.note, **totals}
     with LEDGER.open("a", encoding="utf-8") as out:
@@ -77,6 +85,7 @@ def _sealed(args: argparse.Namespace, config: Mapping[str, Any]) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--round", type=int, choices=(1, 2), default=1)
     parser.add_argument("--writer", default="evals_cause.review.coach:write")
     parser.add_argument("--config", type=Path, help="함수에 넘길 설정(JSON)")
     parser.add_argument("--answers", type=Path)
@@ -92,17 +101,17 @@ def main() -> None:
             parser.error("봉인용은 --note를 적고, 답이나 문항별 결과를 남기지 않고 써야 합니다.")
         _sealed(args, config)
         return
-    items = practice()
+    mistakes = [f.mistake for f in practice()] if args.round == 1 else round2.questions()
     if args.answers:
         reviews = REVIEWS.validate_json(args.answers.read_bytes())
     else:
-        reviews = ask(args.writer, config, [f.mistake for f in items], args.workers)
+        reviews = ask(args.writer, config, mistakes, args.workers)
     if args.save:
         args.save.write_bytes(REVIEWS.dump_json(reviews, indent=1))
-    got = score(items, reviews)
+    got = score(practice(), reviews) if args.round == 1 else round2.score(round2.load_practice(), reviews)
     if args.out:
         args.out.write_text(got.model_dump_json(indent=1) + "\n", encoding="utf-8")
-    print(show(got))
+    print(show(got) if isinstance(got, Report) else round2.show(got))
 
 
 if __name__ == "__main__":
