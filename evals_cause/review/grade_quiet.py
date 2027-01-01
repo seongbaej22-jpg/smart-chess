@@ -62,7 +62,7 @@ SAYS: dict[Does, re.Pattern[str]] = {
     Does.CHASE: re.compile(r"공격|노[리려린]|겨[누눠눈]|위협|쫓|몰아|옮겨야|피해야|비켜야|도망|물러|잡[으히힐혀]|위험|건드"),
     Does.PIN: re.compile(r"묶|핀|꿰|못 움직|비키면|비킬|움직이면|스큐어"),
     Does.CRAMP: re.compile(r"갇|가[두둬]|갈 (?:곳|칸|데)|못 나|못 움직|나갈|움직일 (?:곳|칸)|막[아혀히]|좁"),
-    Does.STOP: re.compile(r"못 |막[아는히혀]|빼앗|차지|뺏|없[게어]"),
+    Does.STOP: re.compile(r"못(?: |하게)|막[아으는고히혀]|빼앗|차지|뺏|없[게어]"),
     Does.FILE: re.compile(r"파일|열린 줄|줄을"),
     Does.OPEN: re.compile(r"열[어려리린]|길|트[여이]|닿|힘|살아"),
     Does.KING: re.compile(r"공격|겨[누눠]|노[리려]|위협|위험|몰[려아]|드러|체크|약[해한]|압박"),
@@ -74,6 +74,9 @@ SAYS: dict[Does, re.Pattern[str]] = {
 _GOES = re.compile(r"보내|옮[기겨]|밀|[두놓가오]려|놓|들어|뛰|올려|내려|나[가와]")
 _ON_KING = re.compile(r"(?<![a-h][1-8] )킹[을이의]? ?(?:쪽을 |둘레를 |주변을 )?(?:공격|겨[누눠]|위협|압박|노[리려]|위험)")
 _HUNTS = re.compile(r"쫓(?![을기]? ?(?:수|지) ?(?:없|않))|공격|노[리려]|겨[누눠]|위협|압박")
+_ADVANCES = re.compile(r"나아가|전진|앞으로|밀[고지려어]")
+_MATES_ON = re.compile(r"([a-h][1-8])(?:에서|에|로) (?:바로 )?메이트")
+_WEAKENED = re.compile(r"([a-h][1-8]) 폰(?:을|[이은도] (?:고립|홀로|외톨이|겹|약|뒤처))")
 _FREE = re.compile(r"(?:둘|갈|쓸|나올|움직일) 수 있|남[아습는]|자유|그대로|편하|풀[려리]|안 묶|안 쫓")
 
 
@@ -94,6 +97,10 @@ class _Line:
             return "킹" in self.text
         if effect.does is Does.FILE and re.search(rf"(?<![a-z0-9]){effect.squares[0][0]} ?(?:파일|줄)", self.text):
             return True
+        if effect.does is Does.PAWN and (weak := set(_WEAKENED.findall(self.text))):
+            return bool(weak & set(effect.squares))  # 이미 약하던 다른 폰을 약하게 한다고 하면 틀리다
+        if effect.does is Does.STOP and not _ADVANCES.search(self.text):
+            return effect.squares[0] in self.squares  # 내 기물이 막힌다고 하려면 가려던 칸이나 나아간다는 말이 있어야 한다
         targets = (effect.squares[0], *effect.squares[2:]) if effect.does is Does.PIN else effect.squares
         if self.squares & set(targets):
             return True
@@ -160,12 +167,19 @@ def grade_quiet(facts: Quiet, review: Review) -> Graded:
 
 
 def _by_old_name(facts: Quiet) -> Quiet:
-    """내 수로 옮겨 간 기물이 당하는 쪽이면, 옮기기 전의 자리로 불러도 맞다."""
-    start, goal = facts.mistake.mine[:2], facts.mistake.mine[2:4]
-    effects = tuple(
-        e.model_copy(update={"squares": (*e.squares, start)}) if goal in e.squares and e.does is not Does.STOP else e
-        for e in facts.plan.effects
-    )
+    """일이 벌어지는 칸 대신 그리로 가는 기물의 지금 자리로 불러도 맞다.
+
+    내 수로 옮겨 간 기물, 막힌 수를 두려던 내 기물("d3 폰이 나아가지 못하게"), 밀려는 통과한 폰이 그렇다.
+    """
+    mine, plan = facts.mistake.mine, facts.plan.move
+
+    def named(effect: Effect) -> Effect:
+        moves = [mine] if effect.does is not Does.STOP else [r.move for r in facts.replies]
+        moves += [plan] if effect.does is Does.PASS else []
+        starts = [m[:2] for m in moves if m[2:4] in effect.squares and m[:2] not in effect.squares]
+        return effect.model_copy(update={"squares": (*effect.squares, *starts)})
+
+    effects = tuple(named(e) for e in facts.plan.effects)
     return facts.model_copy(update={"plan": facts.plan.model_copy(update={"effects": effects})})
 
 
@@ -292,7 +306,9 @@ def _falsehoods(facts: Quiet, review: Review, reply: Answer | None, now: chess.B
                 found.append(f"{name}: 잡히지 않는 기물을 잡힌다고 함")
         if name in ("idea", "mistake") and _ON_KING.search(cell.text) and not any(presses(b, now.turn) for b in boards):
             found.append(f"{name}: 킹을 겨누지 않음")
-        if MATE.search(cell.text):
+        sides = (not now.turn,) if name in ("idea", "mistake") else chess.COLORS
+        near_mate = [b for board, line in scripts for b in walk(board, line[:1])[0]]
+        if any(MATE.search(t) and not any(threatens_mate(b, t, sides) for b in near_mate) for t in SENTENCE.split(cell.text)):
             found.append(f"{name}: 없는 메이트")
         if name == "answer" and reply is not None and not after(now, reply.move).is_check():
             if any(CHECK_FIRST.search(t) for t in SENTENCE.split(cell.text) if reply.move[2:4] in SQUARE.findall(t)):
@@ -301,6 +317,20 @@ def _falsehoods(facts: Quiet, review: Review, reply: Answer | None, now: chess.B
     if review.answer is not None and reply is None and review.best not in facts.fair:
         found.append("answer: 더 좋은 수가 있는 수를 추천")
     return list(dict.fromkeys(found))
+
+
+def threatens_mate(board: chess.Board, text: str, sides: Sequence[chess.Color]) -> bool:
+    """sides 가운데 한쪽이 지금, 또는 상대가 한 수 쉬면 바로 메이트인 위협이 있나. 칸을 적었으면 메이트하는 기물이나 칸이어야 한다."""
+    squares, spots = set(SQUARE.findall(text)), set(_MATES_ON.findall(text))
+    for view in (board, passed(board)) if not board.is_check() else (board,):
+        if view.turn not in sides:
+            continue
+        for move in view.legal_moves:
+            if after(view, move.uci()).is_checkmate():
+                start, goal = chess.square_name(move.from_square), chess.square_name(move.to_square)
+                if goal in spots if spots else not squares or squares & {start, goal}:
+                    return True
+    return False
 
 
 def _chased(effects: Iterable[Effect], boards: Sequence[chess.Board]) -> set[str]:

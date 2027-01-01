@@ -14,7 +14,7 @@ from evals_cause.probe import josa
 from evals_cause.review.contract import Cell, Review
 from evals_cause.review.facts import passed
 from evals_cause.review.grade import BLIND_CAP
-from evals_cause.review.grade_quiet import grade_quiet
+from evals_cause.review.grade_quiet import grade_quiet, threatens_mate
 from evals_cause.review.probe import Trial, _with
 from evals_cause.review.quiet import Does, Quiet
 from evals_cause.review.words import after, along, walk
@@ -68,7 +68,9 @@ def trials(facts: Quiet, other: Quiet) -> Iterator[Trial]:
     yield "무엇으로인지 빼기", _with(good, idea=f"상대는 {bare} 해요."), 100 if _names_actor(facts, bare) else 85
     yield "아이디어와 잇지 않음", _with(good, mistake="이 수 때문에 자리가 나빠졌어요."), 75
     yield "그대로 뒀다고만", _with(good, mistake="내 수는 그걸 그대로 뒀어요."), 85
-    yield "없는 메이트", _with(good, idea=f"상대는 {_sends(facts)} 바로 메이트하려고 해요."), BLIND_CAP
+    mate = f"상대는 {_sends(facts)} 바로 메이트하려고 해요."
+    if not threatens_mate(after(passed(now), facts.plan.move), mate, (not me,)):
+        yield "없는 메이트", _with(good, idea=mate), BLIND_CAP
     for square in safe[:1]:
         yield "노리는 기물 바꾸기", _with(good, idea=f"상대는 {_sends(facts)} {josa(call(now, square), '을/를')} 쫓으려고 해요."), BLIND_CAP
     mine = [chess.square_name(s) for s, p in now.piece_map().items() if p.color == me]

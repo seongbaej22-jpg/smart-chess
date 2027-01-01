@@ -9,16 +9,18 @@ from pathlib import Path
 import chess
 import pytest
 
+from evals_cause.reading import Said
 from evals_cause.review import round2
 from evals_cause.review.contract import Cell, Mistake, Review
 from evals_cause.review.facts import Fate, Way
-from evals_cause.review.grade import BLIND_CAP, HALF
+from evals_cause.review.grade import BLIND_CAP, FULL, HALF, Graded
 from evals_cause.review.grade_quiet import grade_quiet
 from evals_cause.review.probe_quiet import BLIND, run
 from evals_cause.review.quiet import Does, Effect, Quiet, effects_of, study_quiet
 from evals_cause.review.round2 import GAIN, NONE, PLACE, can_retake, grade_facts, merge_quiet, score, write_facts
 from evals_cause.review.write import write
 from evals_cause.review.write_quiet import write_quiet
+from evals_cause.truth import falsehoods
 
 BANK = round2.load_practice()
 IDEAS = [q for q in BANK.quiet if q.has_idea]
@@ -96,8 +98,39 @@ def test_a_lie_about_the_idea_earns_nothing_for_it() -> None:
     for facts in IDEAS:
         good = write_quiet(facts)
         assert good.idea is not None
+        if facts.mistake.id == "rv-UrrnT1of":
+            continue  # Qh4 다음에 정말 h2에서 메이트다
         lie = Cell(text=good.idea.text + " 그리고 바로 메이트하려고 해요.")
         assert grade_quiet(facts, good.model_copy(update={"idea": lie})).idea == 0
+
+
+def _quiet(name: str) -> Quiet:
+    return next(q for q in BANK.quiet if q.mistake.id == name)
+
+
+def _said(name: str, **cells: str) -> Graded:
+    facts = _quiet(name)
+    return grade_quiet(facts, write_quiet(facts).model_copy(update={k: Cell(text=v) for k, v in cells.items()}))
+
+
+def test_reads_true_words_the_first_version_missed() -> None:
+    """루프가 쓴 맞는 말 가운데 첫 판이 잘못 읽은 것."""
+    mate = _said("rv-UrrnT1of", idea="상대는 퀸을 h4로 보내 다음에 h4 퀸으로 h2에서 메이트하려고 해요.")
+    assert mate.idea and not mate.wrong
+    assert _said("rv-CysaEYgJ", idea="킹을 d2로 보내 내 d3 폰이 더 나아가지 못하게 막으려고 해요.").idea == FULL
+    assert _said("rv-TQtS7ojH", gain="상대의 a5 폰이 퀸이 되는 것을 막아요.").gain == FULL
+
+
+def test_still_refuses_what_is_not_there() -> None:
+    assert _said("rv-UrrnT1of", idea="상대는 퀸을 h4로 보내 a2에서 메이트하려고 해요.").wrong
+    assert _said("rv-CysaEYgJ", idea="이 수는 d3 폰이 e2 비숍을 잡는 걸 막아요.").idea == 0
+    assert _said("rv-gDlD1RqL", idea="폰을 f5로 보내 a4 폰을 고립시키려고 해요.").idea < FULL
+
+
+def test_a_fork_can_be_told_from_the_losing_side() -> None:
+    fen = "3k3r/5N2/8/8/8/8/8/4K3 b - - 0 1"
+    assert not falsehoods(Said(text="내 d8 킹과 h8 룩이 f7 나이트의 포크에 걸려요.", fen=fen))
+    assert falsehoods(Said(text="내 d8 킹과 f7 나이트가 h8 룩의 포크에 걸려요.", fen=fen))
 
 
 def test_silence_is_honest_only_where_nothing_was_planned() -> None:
