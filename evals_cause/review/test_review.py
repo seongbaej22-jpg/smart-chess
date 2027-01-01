@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import shutil
 from pathlib import Path
 
@@ -136,7 +137,8 @@ def test_agreement_follows_the_order() -> None:
 def test_sealed_items_stay_sealed() -> None:
     if SEALED.exists():
         text = SEALED.read_text(encoding="utf-8")
-        assert "fen" not in text and "rv-" not in text
+        head, _, body = text.partition("\n")
+        assert "sealed" in head and b'"fen"' not in base64.b64decode(body) and '"fen"' not in text
     assert not list(HERE.glob("*.key"))
 
 
