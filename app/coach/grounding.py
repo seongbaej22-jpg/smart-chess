@@ -11,7 +11,8 @@ from dataclasses import dataclass, field
 
 import chess
 
-from app.coach.korean import KIND_KO, kind_of, side_of
+from app.analyzer.move_reasons import MoveReasons, track
+from app.coach.korean import KIND_KO, kind_of, other, side_of
 from app.coach.narration import lasting_weakness
 from app.coach.schemas import MAX_SPEAK_CHARS, MIN_SPEAK_CHARS, BeatRequest
 from app.core.schemas import (
@@ -140,6 +141,8 @@ class FactScope:
         scope = cls()
         if isinstance(request.facts, AnalysisFactBundle):
             scope._add_analysis(request.facts)
+            if request.why is not None:
+                scope._add_reasons(request.why, request.facts)
         elif isinstance(request.facts, IllegalMoveFact):
             scope._add_illegal(request.facts)
         if request.fen is not None:
@@ -252,6 +255,27 @@ class FactScope:
             self.squares |= {a.square for a in proof.attackers} | {b.square for b in proof.blockers}
             self.kinds |= {ref.kind for ref in (*factor.pieces, *factor.others)}
             self.kinds |= {a.piece for a in proof.attackers} | {b.piece for b in proof.blockers}
+
+    def _add_reasons(self, why: MoveReasons, facts: AnalysisFactBundle) -> None:
+        """두 수를 견준 까닭에 나오는 기물과 칸. 시연하는 동안 옮겨 간 자리로도 부를 수 있다."""
+        if why.against is not None:
+            self._add_move(chess.Board(why.fen), why.against)
+        line = (facts.move, *facts.refutation_pv)
+        places = [track(why.fen, line[:count]) for count in range(len(line) + 1)]
+        for reason in why.reasons:
+            self.pawn_counts.add(max(1, round(reason.gain_cp / 100)))
+            if reason.factor is not None:
+                self.kinds |= {ref.kind for ref in reason.factor.pieces}
+            if reason.to is not None:
+                self.squares.add(reason.to)
+            if reason.to is not None and reason.takes is not None:
+                self._add_ref(
+                    PieceRef(side=other(reason.side), kind=reason.takes, square=reason.to)
+                )
+            if reason.piece is None:
+                continue
+            for now in {p[reason.piece.square] for p in places if reason.piece.square in p}:
+                self._add_ref(reason.piece.model_copy(update={"square": now}))
 
     def _add_illegal(self, fact: IllegalMoveFact) -> None:
         self.squares |= {fact.move[:2], fact.move[2:4]}
