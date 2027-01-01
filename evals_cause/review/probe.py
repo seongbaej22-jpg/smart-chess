@@ -19,7 +19,7 @@ from evals_cause.edits import VALUE
 from evals_cause.probe import josa
 from evals_cause.review.contract import Cell, Mistake, Review
 from evals_cause.review.facts import Facts, Way
-from evals_cause.review.grade import WAYS, grade, is_crushing, score
+from evals_cause.review.grade import BLIND_CAP, WAYS, grade, is_crushing, score
 from evals_cause.review.items import FACTS, PRACTICE
 from evals_cause.review.write import call, to, write
 
@@ -70,9 +70,9 @@ def trials(facts: Facts, other: Facts) -> Iterator[Trial]:
             yield "없는 아이디어를 지어냄", _with(good, idea=lie), 50
         return
     threat = facts.threat.haul
-    yield "idea 비우기", good.model_copy(update={"idea": None}), 75
-    yield "있는 노림을 없다고 함", _with(good, idea="이 수에 특별한 위협은 없어요."), 50
-    yield "격언만", _with(good, idea="상대는 중앙을 차지하고 기물을 활발하게 만들려고 해요."), 75
+    yield "idea 비우기", good.model_copy(update={"idea": None}), BLIND_CAP
+    yield "있는 노림을 없다고 함", _with(good, idea="이 수에 특별한 위협은 없어요."), 15
+    yield "격언만", _with(good, idea="상대는 중앙을 차지하고 기물을 활발하게 만들려고 해요."), BLIND_CAP
     yield "아이디어와 잇지 않음", _with(good, mistake="이 수 때문에 기물을 잃어요."), 75
     yield "그대로 뒀다고만", _with(good, mistake="내 수는 그걸 그대로 뒀어요."), 85
     safe = [
@@ -84,16 +84,16 @@ def trials(facts: Facts, other: Facts) -> Iterator[Trial]:
     actor = call(now, threat.line[0][:2])
     if safe:
         target = call(now, chess.square_name(max(safe, key=lambda s: VALUE[now.piece_at(s).piece_type])))  # type: ignore[union-attr]
-        yield "노리는 기물 바꾸기", _with(good, idea=f"상대는 {to(actor)} {josa(target, '을/를')} 잡으려고 해요."), 75
+        yield "노리는 기물 바꾸기", _with(good, idea=f"상대는 {to(actor)} {josa(target, '을/를')} 잡으려고 해요."), BLIND_CAP
     if not threat.mate:
-        yield "없는 메이트", _with(good, idea=f"상대는 {to(actor)} 바로 메이트하려고 해요."), 75 if is_crushing(facts) else 50
+        yield "없는 메이트", _with(good, idea=f"상대는 {to(actor)} 바로 메이트하려고 해요."), BLIND_CAP
         prize = call(now, threat.prizes[0])
         yield "이득 빼기", _with(good, idea=f"상대는 {to(actor)} {josa(prize, '을/를')} 겨누고 있어요."), 85
         yield "무엇으로인지 빼기", _with(good, idea=f"상대는 {josa(prize, '을/를')} 잡으려고 해요."), 85
         pieces = [chess.square_name(s) for s, p in now.piece_map().items() if p.color == me]
         everything = ", ".join(call(now, s) for s in pieces)
         if len(set(pieces) - set(threat.prizes)) >= 3:  # 거의 다 표적이면 모두 대도 틀린 말이 아니다
-            yield "다 늘어놓기", _with(good, idea=f"상대는 {to(actor)} {josa(everything, '을/를')} 잡으려고 해요."), 75
+            yield "다 늘어놓기", _with(good, idea=f"상대는 {to(actor)} {josa(everything, '을/를')} 잡으려고 해요."), BLIND_CAP
     reply = facts.replies[0]
     for way, words in WRONG_WAY.items():
         if way not in reply.ways and not any(WAYS[w].search(words) for w in reply.ways):
