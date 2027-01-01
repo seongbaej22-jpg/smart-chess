@@ -13,7 +13,7 @@ from experiments.review_loop.deeds import Deed, Does, deeds
     [
         ("4k3/8/5n2/8/4P3/8/8/4K3 w - - 0 1", "e4e5", Does.CHASE, "f6 나이트"),
         ("q3k3/8/8/3N4/8/8/8/4K3 w - - 0 1", "d5c7", Does.FORK, "e8 킹과 a8 퀸"),
-        ("4k3/4n3/8/8/8/8/8/R2K4 w - - 0 1", "a1e1", Does.PIN, "e7 나이트"),
+        ("4k3/4n3/8/8/8/8/3K4/R7 w - - 0 1", "a1e1", Does.PIN, "e7 나이트"),
         ("4k3/8/8/8/3p4/8/4K3/8 w - - 0 1", "e2d3", Does.BLOCKADE, "d4 폰"),
         ("4k3/8/8/1P6/8/8/8/4K3 w - - 0 1", "b5b6", Does.RUN, "b6 폰"),
         ("4k3/p6p/8/8/8/8/P6P/R3K3 w - - 0 1", "a1d1", Does.FILE, "d파일"),
