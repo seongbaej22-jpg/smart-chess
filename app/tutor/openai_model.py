@@ -1,0 +1,113 @@
+"""OpenAI 호환 주소(/chat/completions)에 잇는다. ChatGPT, Gemini, Ollama와 llama.cpp가 모두 이 모양을 받는다."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Sequence
+from typing import Any
+
+import httpx
+
+from app.tutor.models import History, ModelTurn, ToolCall, ToolResult, ToolSpec, TutorError, Usage
+
+
+class OpenAiModel:
+    def __init__(
+        self,
+        model: str,
+        base_url: str,
+        api_key: str = "",
+        *,
+        timeout_s: float = 60.0,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
+        self.name = model
+        self._http = httpx.AsyncClient(
+            base_url=base_url.rstrip("/") + "/",
+            headers={"Authorization": f"Bearer {api_key}"} if api_key else {},
+            timeout=httpx.Timeout(timeout_s, connect=5.0),
+            transport=transport,
+        )
+
+    def open(self, system: str, tools: Sequence[ToolSpec]) -> OpenAiTalk:
+        return OpenAiTalk(self._http, self.name, system, tools)
+
+    async def close(self) -> None:
+        await self._http.aclose()
+
+
+class OpenAiTalk(History):
+    def __init__(
+        self, http: httpx.AsyncClient, model: str, system: str, tools: Sequence[ToolSpec]
+    ) -> None:
+        super().__init__()
+        self._http = http
+        self._system = {"role": "system", "content": system}
+        self._request: dict[str, Any] = {
+            "model": model,
+            "tools": [
+                {
+                    "type": "function",
+                    "function": {
+                        "name": tool.name, "description": tool.about, "parameters": tool.schema,
+                    },
+                }
+                for tool in tools
+            ],
+        }  # fmt: skip
+
+    async def send(self, text: str = "", results: Sequence[ToolResult] = ()) -> ModelTurn:
+        asked: list[dict[str, Any]] = [
+            {"role": "tool", "tool_call_id": result.call.id, "content": result.content}
+            for result in results
+        ]
+        if text:
+            asked.append({"role": "user", "content": text})
+        body = await self._ask([self._system, *self.messages, *asked])
+        try:
+            answer = body["choices"][0]["message"]
+            calls = tuple(
+                ToolCall(call["id"], call["function"]["name"], _arguments(call["function"]["arguments"]))
+                for call in answer.get("tool_calls") or ()
+            )
+            used = body.get("usage") or {}
+            usage = Usage(
+                used.get("prompt_tokens") or 0,
+                used.get("completion_tokens") or 0,
+                (used.get("prompt_tokens_details") or {}).get("cached_tokens") or 0,
+            )
+        except (KeyError, IndexError, TypeError, AttributeError) as exc:
+            raise TutorError("모델의 답을 읽지 못했습니다.") from exc
+        self.messages += [*asked, answer]
+        return ModelTurn(answer.get("content") or "", calls, usage)
+
+    async def _ask(self, messages: list[Any]) -> Any:
+        try:
+            response = await self._http.post(
+                "chat/completions", json={**self._request, "messages": messages}
+            )
+            response.raise_for_status()
+            return response.json()
+        except httpx.HTTPStatusError as exc:
+            raise TutorError(_problem(exc.response.status_code)) from exc
+        except (httpx.HTTPError, ValueError) as exc:
+            raise TutorError("모델에 연결하지 못했습니다. 인터넷과 주소를 확인하세요.") from exc
+
+
+def _arguments(text: str) -> dict[str, Any]:
+    """깨진 JSON이면 빈 값을 준다. 도구가 무엇이 빠졌는지 모델에게 알려 다시 부르게 한다."""
+    try:
+        found = json.loads(text or "{}")
+    except ValueError:
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
+def _problem(status: int) -> str:
+    if status in (401, 403):
+        return "모델의 키가 없거나 맞지 않습니다."
+    if status == 404:
+        return "모델 이름이나 주소가 맞지 않습니다."
+    if status == 429:
+        return "모델의 사용 한도를 넘었습니다. 잠시 뒤에 다시 물어보세요."
+    return f"모델이 요청을 거절했습니다({status})."

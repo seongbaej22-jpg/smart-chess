@@ -15,6 +15,10 @@
   - 처음 한 번은 `python -m pip install -e ".[dev]"`로 fastapi, uvicorn, httpx를 설치
   - Windows에서 `--reload`를 붙이면 Stockfish를 실행할 수 없음(uvicorn이 SelectorEventLoop를 씀)
 - 코치 환경변수: `LLM_BASE_URL`(기본 `http://localhost:11434/v1`), `LLM_MODEL`(기본 `qwen2.5:3b`), `LLM_MODE=mock`(LLM 없이 규칙 코치만 사용), `LLM_REWRITE=on`(LLM이 해설 문장도 다듬음. 기본은 꺼짐), `HW_TIME_SCALE`(가상 로봇 속도, 기본 0.5)
+- 2층(프론티어 모델) 환경변수: `TUTOR`(`off` 기본, `fake`, `claude`, `openai`, `gemini`, `compatible`), `TUTOR_MODEL`, `TUTOR_BASE_URL`, `TUTOR_EFFORT`(Claude만, 기본 `low`)
+  - `fake`는 키와 사용료 없이 화면과 흐름을 확인하는 가짜 모델. 질문을 이해하지 못함
+  - 키는 각 회사의 환경변수(`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, 그 밖은 `TUTOR_API_KEY`)에만 둠. Claude는 `ant auth login`도 되고, `pip install -e ".[claude]"`가 필요함. 코드와 로그에 키를 남기지 않음
+- 복기 설명 생성기 바꾸기: `REVIEW_STRUCTURE`(루프가 만든 구조의 JSON, 기본 `experiments/review_loop/reports/round1.json`) 또는 `REVIEW_WRITER=모듈:만드는함수`
 - 라이선스: 대학 캡스톤 프로젝트 용도 (python-chess, Stockfish GPL-3.0 사용 무방)
 
 ## 3. 절대 지켜야 할 아키텍처 원칙
@@ -43,5 +47,12 @@
   - 목적은 나쁜 수에도 있으므로 수의 아이디어로만 말함("~하는 수예요"). 그래서 더 좋다고는 말하지 않음
   - "꼭 이 수여야 해?", "다른 수는 안 돼?"에는 비슷한 수를 하나 들거나, 다른 수가 나빠지는 까닭을 말함. 끄려면 `SessionConfig(advice=None)`
   - 느린 기기에서는 `SessionConfig(contrast=None)`으로 끄거나 `ContrastConfig`의 `fan_nodes`, `max_rivals`를 줄임. 라즈베리 파이 5에서는 아직 재지 않음
+- [시제품] 두 레이어 대화: 답을 미리 준비할 수 있으면 1층(체스판), 아니면 2층(프론티어 모델)
+  - 1층: `app/coach/prepare.py`가 본선의 실수를 찾아 복기 글과 그 장면의 모든 수를 미리 계산하고, `app/analyzer/remembered_engine.py`가 기억함. 장면은 `review_scenes.py`, 복기를 묻는 말은 `review.py`
+  - 나누는 규칙: `app/coach/gate.py`. 일반론, 비교, 자기 생각, 맞춘 설명, 규칙이 뜻을 확신하지 못한 질문만 2층으로 감. 대국 중에는 2층을 닫아 둠
+  - 2층: `app/tutor/`. 모델은 `models.py`의 약속만 지키면 바꿔 끼울 수 있음. 체스 사실은 `desk.py`의 도구로 엔진에 물음
+  - 문지기(`Desk.admit`): 둘 수 없는 수, 엔진이 보지 않은 수순, 그 칸에 없던 기물을 말한 문장은 모델에게 돌려보냄. 통과한 답만 판으로 감. 뜻이 틀린 문장까지 모두 걸러내지는 못함
+  - 2층이 실패하면 1층이 대신 답함. 기다리는 동안 관련된 칸을 LED로 짚고, 새로 말하면 바로 그만둠
+  - 여러 수를 한꺼번에 되돌리거나 둘 때는 기물을 최종 위치로 바로 옮김(`hand_board.shortcut`)
 - [완료] 병렬 트랙: `motion_optimizer.py`, `physics_profile.py` CoreXY 경로 최적화와 리플레이 뷰어 (아직 `motion_planner.py`에 연결하지 않음)
 - [예정] 4단계: 음성(`whisper.cpp` + 1.5초 소프트 커밋), 로컬 TTS, Lichess/Chess.com 플러그인

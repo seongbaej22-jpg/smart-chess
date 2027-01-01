@@ -174,6 +174,11 @@ def read_question(request: RouterInput) -> LayerQuestion | None:
     return replace(asked, file=file) if asked is not None else None
 
 
+def is_bare(text: str) -> bool:
+    """'왜?', '더 자세히'처럼 뜻이 직전 설명으로만 정해지는 말."""
+    return _BARE.match(text.strip()) is not None
+
+
 def asks_why(text: str) -> bool:
     """'왜 비숍을 e7로 둬야 해?'처럼 까닭을 묻는 말."""
     return _WHY.search(text) is not None or "까닭" in text

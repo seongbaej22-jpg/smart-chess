@@ -9,20 +9,34 @@ BeatRunner와 PhysicalBoard를 고치지 않고 다음 세 가지를 표현한�
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
 import chess
 
 from app.core.schemas import (
+    BoardAction,
     Location,
+    MotionCommand,
     MoveAction,
     PieceSymbol,
     PieceTransfer,
     SensorEvent,
     Square,
+    UciMove,
 )
-from app.hardware.motion_planner import MotionPlanningError, PhysicalBoard
+from app.hardware.motion_planner import (
+    SLOTS_PER_COLOR,
+    MotionPlan,
+    MotionPlanningError,
+    PhysicalBoard,
+)
+
+
+class LineAction(MoveAction):
+    """여러 수를 한 번에 둔다. 중간 국면을 보여 줄 필요가 없을 때 기물을 최종 위치로 바로 옮긴다."""
+
+    then: tuple[UciMove, ...] = ()
 
 
 class HandBoard(PhysicalBoard):
@@ -131,6 +145,16 @@ class HandBoard(PhysicalBoard):
 
     # --- PhysicalBoard 확장 ---
 
+    def plan(self, action: BoardAction) -> MotionPlan:
+        if not isinstance(action, LineAction):
+            return super().plan(action)
+        result = self.copy()
+        transfers: list[PieceTransfer] = []
+        for uci in (action.uci, *action.then):
+            transfers += result._apply_move(uci)
+        command = MotionCommand(transfers=shortcut(transfers, self.placement()))
+        return MotionPlan(command, result, self._version)
+
     def _assign(self, other: PhysicalBoard) -> None:
         super()._assign(other)
         self._displaced = other._displaced if isinstance(other, HandBoard) else ()
@@ -141,11 +165,11 @@ class HandBoard(PhysicalBoard):
         return super()._apply_move(uci)
 
     def _apply_undo(self, count: int) -> tuple[PieceTransfer, ...]:
-        restored = self._restoring()
+        restored, before = self._restoring(), self.placement()
         if restored:
             self._displaced = ()
             count -= 1
-        return restored + (super()._apply_undo(count) if count else ())
+        return shortcut(restored + (super()._apply_undo(count) if count else ()), before)
 
     def _restoring(self) -> tuple[PieceTransfer, ...]:
         return reverse_transfers(self._displaced)
@@ -155,6 +179,35 @@ def reverse_transfers(transfers: Sequence[PieceTransfer]) -> tuple[PieceTransfer
     return tuple(
         PieceTransfer(piece=t.piece, src=t.dst, dst=t.src) for t in reversed(transfers)
     )
+
+
+def shortcut(
+    transfers: Sequence[PieceTransfer], placement: Mapping[Location, PieceSymbol]
+) -> tuple[PieceTransfer, ...]:
+    """끝난 모습은 같으면서, 여러 번 움직인 기물을 한 번에 옮기는 순서. 줄일 것이 없으면 그대로 둔다."""
+    now: dict[Location, Location] = {}  # 기물이 지금 있는 곳 → 처음 있던 곳
+    for transfer in transfers:
+        now[transfer.dst] = now.pop(transfer.src, transfer.src)
+    waiting = {start: end for end, start in now.items() if start != end}
+    pieces, found = dict(placement), []
+    while waiting:
+        # 갈 곳이 비어 있는 기물부터. 서로 자리를 바꾸는 중이면 하나를 잠시 빈 곳에 둔다
+        src = next((start for start, end in waiting.items() if end not in pieces), None)
+        if src is None:
+            src = next(iter(waiting))
+            dst = _spare(pieces, waiting.values())
+            waiting[dst] = waiting.pop(src)
+        else:
+            dst = waiting.pop(src)
+        pieces[dst] = pieces.pop(src)
+        found.append(PieceTransfer(piece=pieces[dst], src=src, dst=dst))
+    return tuple(found) if 0 < len(found) < len(transfers) else tuple(transfers)
+
+
+def _spare(pieces: Mapping[Location, PieceSymbol], wanted: Iterable[Location]) -> Location:
+    taken = {*pieces, *wanted}
+    slots = (f"{color}{n:02d}" for color in "WB" for n in range(SLOTS_PER_COLOR))
+    return next(loc for loc in (*slots, *chess.SQUARE_NAMES) if loc not in taken)
 
 
 @dataclass(frozen=True)
