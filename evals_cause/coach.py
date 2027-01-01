@@ -1,17 +1,11 @@
-"""제품 코치에게 사용자처럼 물어 답을 받아 온다. 제품 코드를 부르는 곳은 이 파일뿐이다.
-
-    python -m evals_cause.coach --items evals_cause/items.json --out answers.json --workers 4
-"""
+"""제품 코치에게 사용자처럼 물어 답을 받아 온다. 제품 코드를 부르는 곳은 이 파일뿐이다."""
 
 from __future__ import annotations
 
-import argparse
 import asyncio
-import json
 import os
 from collections.abc import Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
-from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, TypeAdapter
@@ -100,18 +94,3 @@ def collect(fens: Mapping[str, str], workers: int) -> dict[str, Answer]:
     os.environ.setdefault("STOCKFISH_PATH", engine_path())
     with ProcessPoolExecutor(workers) as pool:
         return dict(zip(fens, pool.map(_ask, fens.values()), strict=True))
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--items", type=Path, required=True)
-    parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--workers", type=int, default=4)
-    args = parser.parse_args()
-    fens = {item["id"]: item["fen"] for item in json.loads(args.items.read_text(encoding="utf-8"))}
-    answers = collect(fens, args.workers)
-    args.out.write_bytes(ANSWERS.dump_json(answers, indent=1))
-
-
-if __name__ == "__main__":
-    main()

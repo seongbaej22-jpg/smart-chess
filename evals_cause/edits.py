@@ -86,9 +86,17 @@ def features(board: chess.Board, leader: chess.Color) -> list[Feature]:
 
 def is_fair(before: chess.Board, after: chess.Board, moved: Iterable[chess.Square]) -> bool:
     """규칙에 맞고, 새로 잡힐 위험에 놓인 기물이 없고, 옮긴 기물이 새로 무엇을 노리지 않는 판."""
-    if not after.is_valid() or after.is_check() != before.is_check():
+    return after.is_check() == before.is_check() and is_calm(before, after, moved)
+
+
+def is_calm(
+    before: chess.Board, after: chess.Board, moved: Iterable[chess.Square], target: chess.Square | None = None
+) -> bool:
+    """is_fair와 같되 체크가 풀리는 것은 허락하고, 전술이 노리던 target이 드러나는 것은 위험으로 세지 않는다."""
+    if not after.is_valid():
         return False
-    if any(is_loose(after, s) and not is_loose(before, s) for s in chess.SquareSet(before.occupied & after.occupied)):
+    stayed = chess.SquareSet(before.occupied & after.occupied)
+    if any(s != target and is_loose(after, s) and not is_loose(before, s) for s in stayed):
         return False
     for square in moved:
         piece = after.piece_at(square)

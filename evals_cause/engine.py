@@ -32,7 +32,7 @@ class Engine:
         self._engine = chess.engine.SimpleEngine.popen_uci(engine_path())
         self._engine.configure({"Threads": 1, "Hash": 64})
         self.name = str(self._engine.id.get("name", "Stockfish"))
-        self._seen: dict[tuple[str, int], int] = {}
+        self._seen: dict[tuple[str, int, chess.Move | None], int] = {}
 
     def __enter__(self) -> Self:
         return self
@@ -45,12 +45,18 @@ class Engine:
     ) -> None:
         self._engine.quit()
 
-    def white_cp(self, board: chess.Board, nodes: int) -> int:
-        """백이 볼 때의 점수(cp). 메이트는 ±(10000 - 남은 수)."""
-        key = (board.fen(), nodes)
+    def white_cp(self, board: chess.Board, nodes: int, barred: chess.Move | None = None) -> int:
+        """백이 볼 때의 점수(cp). 메이트는 ±(10000 - 남은 수). barred는 둘 수 없다고 치는 수."""
+        key = (board.fen(), nodes, barred)
         if key not in self._seen:
-            info = self._engine.analyse(board, chess.engine.Limit(nodes=nodes), game=object())
+            allowed = [m for m in board.legal_moves if m != barred] if barred else None
+            limit = chess.engine.Limit(nodes=nodes)
+            info = self._engine.analyse(board, limit, game=object(), root_moves=allowed)
             score = info["score"].white().score(mate_score=MATE_CP)
             assert score is not None
             self._seen[key] = score
         return self._seen[key]
+
+    def best_line(self, board: chess.Board, nodes: int) -> list[chess.Move]:
+        info = self._engine.analyse(board, chess.engine.Limit(nodes=nodes), game=object())
+        return list(info.get("pv", []))
