@@ -365,7 +365,7 @@ def _result(board: chess.Board, move: str, got: Haul) -> str | None:
         return f"상대가 {given(board, move)} 메이트예요"
     if got.prize is Prize.MATERIAL:
         who = piece(board, chess.Move.from_uci(move).from_square)
-        if got.at == 1 and got.target is not None and not got.swapped:
+        if got.at == 1 and got.target is not None and got.alone and not got.swapped:
             return f"{who}에게 {loses(board, got)}"
         return f"상대가 {given(board, move)} {loses(board, got)}"
     goal = aim(board, got)

@@ -51,6 +51,7 @@ class Haul:
     prey: tuple[chess.Square, ...] = ()  # 맞바꾼 것을 빼고 잡는 기물이 지금 선 칸. 차례대로
     paid: tuple[chess.PieceType, ...] = ()  # 맞바꾼 것을 빼고 대신 내주는 기물
     swapped: tuple[tuple[chess.PieceType, chess.PieceType], ...] = ()  # 값이 같은 것끼리 맞바꾼 쌍(잡은 것, 내준 것)
+    alone: bool = False  # 잡는 기물이 모두 hunter 하나에게 잡히는가
 
     @property
     def settled(self) -> bool:
@@ -218,7 +219,7 @@ def haul(board: chess.Board, line: Sequence[str], side: chess.Color, max_plies: 
             taken, paid, swapped = [], [], []
         return Haul(Prize.MATERIAL, side, gain, first[1], first[2], first[0], first[3],
                     fork=first[1] in forked, pin=chess.square_name(first[1]) in pins, until=ply,
-                    prey=tuple(c[1] for c in taken), paid=tuple(paid), swapped=tuple(swapped))  # fmt: skip
+                    prey=tuple(c[1] for c in taken), paid=tuple(paid), swapped=tuple(swapped), alone={c[3] for c in taken} == {first[3]})  # fmt: skip
     if not calm:
         return None
     ply = max(calm)

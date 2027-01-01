@@ -92,6 +92,16 @@ def test_even_trades_are_not_told_as_losses() -> None:
     assert loses(board, got) == "나이트와 비숍을 맞바꾸고 d5 폰을 잃어요"
 
 
+def test_two_catchers_are_not_told_as_one() -> None:
+    # 룩이 나이트를 잡고, 그 룩을 잡은 폰을 퀸이 잡는다
+    board = chess.Board("6k1/8/8/5p2/8/5Rn1/8/3Q2K1 w - - 0 1")
+    got = haul(board, ["f3g3", "f5f4", "g3g4", "g8h8"], chess.WHITE)
+    assert got is not None and got.alone
+    board = chess.Board("6k1/8/8/5p2/6n1/5N2/8/3Q2K1 w - - 0 1")
+    got = haul(board, ["f3h2", "g4h2", "d1d5", "g8h8", "d5f5", "h2f1", "g1f1", "h8g8"], chess.WHITE)
+    assert got is not None and not got.alone
+
+
 def test_a_piece_is_given_only_a_job_the_board_shows() -> None:
     assert role(chess.Board("4k3/8/8/8/8/5N2/8/6K1 w - - 0 1"), chess.F3) == "이 나이트는 중앙의 d4와 e5를 지키고 있어요"
     pinned_to_guarding = chess.Board("r3k3/8/8/8/B7/1P6/8/7K w - - 0 1")
