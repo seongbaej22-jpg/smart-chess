@@ -154,3 +154,15 @@ def test_the_sealed_writer_leaves_no_trace_on_disk(tmp_path: Path, monkeypatch: 
     review = bench.write_one(Mistake(id="t", fen=fen, theirs="g8h6", mine="b1c3"), config)
     assert review.idea is not None and "g5 나이트" in review.idea.text
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.skipif(ENGINE is None, reason="Stockfish가 없습니다")
+async def test_a_piece_that_can_still_be_taken_is_not_called_safe(tmp_path: Path) -> None:
+    """퀸이 노리던 나이트를 폰으로 지킨 판. 상대가 잡을 수는 있으므로 잡으면 어떻게 되는지까지 말한다."""
+    fen = "r3kb1r/pbq1n1pp/1p2pp2/3p3n/3P1P2/2PB1NPP/PP2Q2K/RNB2R2 w kq - 0 15"
+    parts = {Slot.IDEA: "pass", Slot.BEST: "engine", Slot.MISTAKE: "replay", Slot.ANSWER: "classify", Slot.GAIN: "kept_with_role"}
+    async with RememberingEngine(tmp_path / "asked.sqlite", ENGINE) as engine:
+        review = await write(Structure(parts=parts), Mistake(id="t", fen=fen, theirs="f3e1", mine="b7c8"), engine)
+    assert review.best == "g7g6" and review.gain is not None
+    assert review.gain.text == "그래서 나는 h5 나이트를 그냥 잃지 않아요. 상대가 잡으면 퀸을 내주게 돼요."
+    assert review.gain.line == ("g7g6", "e2h5", "g6h5")  # 말한 것을 수순으로도 보여 준다
