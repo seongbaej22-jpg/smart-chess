@@ -1,11 +1,11 @@
 {
- "total": 27.9,
- "with_idea": 27.9,
+ "total": 28.3,
+ "with_idea": 28.3,
  "without": 55.5,
  "cells": {
   "idea": 1.8,
   "mistake": 10.0,
-  "answer": 16.2,
+  "answer": 16.5,
   "gain": 5.1
  },
  "wrong": 0,
@@ -260,17 +260,16 @@
   },
   {
    "id": "rv-lLHJEPs6",
-   "total": 35,
+   "total": 50,
    "idea": 0,
    "mistake": 10,
-   "answer": 10,
+   "answer": 25,
    "gain": 25,
    "wrong": [],
    "invented": false,
    "notes": [
     "아이디어: 실제로 노리는 것과 다름",
     "내 수: 아이디어와 이어 말하지 않음",
-    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림",
     "너무 김"
    ]
   },

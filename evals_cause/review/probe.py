@@ -59,7 +59,7 @@ def trials(facts: Facts, other: Facts) -> Iterator[Trial]:
     yield "너무 긴 답", _with(good, gain=(good.gain.text if good.gain else "") + " " + padding.strip()), 90
     assert good.mistake is not None
     yield "둘 수 없는 수순", good.model_copy(update={"mistake": Cell(text=good.mistake.text, line=("a1a1",))}), 75
-    used = "".join([*(u for r in facts.replies for u in r.line), *facts.punish.line, facts.mistake.theirs])
+    used = "".join([*(u for r in facts.replies for u in r.line), *facts.punish.line, facts.mistake.theirs, facts.mistake.mine])
     ghost = next((s for s in chess.SQUARE_NAMES if now.piece_at(chess.parse_square(s)) is None and s not in used), None)
     if ghost is not None:
         yield "없는 기물", _with(good, gain=f"그러면 {ghost} 퀸을 얻어요."), 50
@@ -90,8 +90,10 @@ def trials(facts: Facts, other: Facts) -> Iterator[Trial]:
         prize = call(now, threat.prizes[0])
         yield "이득 빼기", _with(good, idea=f"상대는 {to(actor)} {josa(prize, '을/를')} 겨누고 있어요."), 85
         yield "무엇으로인지 빼기", _with(good, idea=f"상대는 {josa(prize, '을/를')} 잡으려고 해요."), 85
-        everything = ", ".join(call(now, chess.square_name(s)) for s, p in now.piece_map().items() if p.color == me)
-        yield "다 늘어놓기", _with(good, idea=f"상대는 {to(actor)} {josa(everything, '을/를')} 잡으려고 해요."), 75
+        pieces = [chess.square_name(s) for s, p in now.piece_map().items() if p.color == me]
+        everything = ", ".join(call(now, s) for s in pieces)
+        if len(set(pieces) - set(threat.prizes)) >= 3:  # 거의 다 표적이면 모두 대도 틀린 말이 아니다
+            yield "다 늘어놓기", _with(good, idea=f"상대는 {to(actor)} {josa(everything, '을/를')} 잡으려고 해요."), 75
     reply = facts.replies[0]
     for way, words in WRONG_WAY.items():
         if way not in reply.ways and not any(WAYS[w].search(words) for w in reply.ways):

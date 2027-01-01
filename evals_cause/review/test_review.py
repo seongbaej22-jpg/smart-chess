@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import shutil
 from pathlib import Path
 
@@ -133,10 +134,28 @@ def test_agreement_follows_the_order() -> None:
     assert agreement(flipped).rho < MIN_RHO and not agreement(flipped).is_enough
 
 
+def test_what_would_happen_if_idle_is_not_read_as_what_happens() -> None:
+    """"가만히 있으면 ~을 잡으려고 해요"는 막아 낸 계획이다. 수순에 나오지 않아도 틀린 말이 아니고, 참인지는 판에서 본다."""
+    facts = next(f for f in ITEMS if f.mistake.id == "rv-yBsNiVqB")  # 흑 나이트가 h4에서 g2 폰을 노린다
+    text = "백 나이트로 h4 나이트를 잡으세요. 가만히 있으면 흑 나이트가 g2 폰을 잡으려고 해요. 그래서 그 나이트를 먼저 잡는 수예요."
+    told = grade(facts, Review(answer=Cell(text=text, line=("f3h4", "f6h4")), best="f3h4"))
+    assert told.answer == 25 and not told.wrong
+    lie = grade(facts, Review(mistake=Cell(text="가만히 있으면 흑 비숍이 d2 퀸을 잡으려고 해요."), best="f3h4"))
+    assert lie.wrong
+
+
+def test_running_away_is_not_an_invented_idea() -> None:
+    facts = next(f for f in ITEMS if f.mistake.id == "rv-Q2sOcooC")  # 흑 룩이 c6 나이트를 피해 b2로 갔다
+    fled = "가만히 있으면 백 나이트가 b8 룩을 잡으려고 해요. 노려지던 룩이 먼저 자리를 옮기는 수예요."
+    assert not grade(facts, Review(idea=Cell(text=fled))).invented
+    assert grade(facts, Review(idea=Cell(text="흑은 b2 룩으로 h3 폰을 노리고 있어요."))).invented
+
+
 def test_sealed_items_stay_sealed() -> None:
     if SEALED.exists():
         text = SEALED.read_text(encoding="utf-8")
-        assert "fen" not in text and "rv-" not in text
+        head, _, body = text.partition("\n")
+        assert "sealed" in head and b'"fen"' not in base64.b64decode(body) and '"fen"' not in text
     assert not list(HERE.glob("*.key"))
 
 
