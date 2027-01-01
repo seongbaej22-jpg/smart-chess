@@ -27,6 +27,7 @@ from experiments.review_loop.outlook.weak import (
     repaired,
     weaknesses,
 )
+from experiments.review_loop.outlook.why import because
 from experiments.review_loop.words import acts, piece, sent
 
 Params = Mapping[str, float]
@@ -160,6 +161,8 @@ def _purpose(board: chess.Board, line: tuple[str, ...], weak: Weakness | None) -
         return None  # 기물을 잡는 수에서 폰의 모양은 덤이다
     if goal is not None and board.is_capture(move) and goal.endswith("겨누려고"):
         return None
+    if goal is not None and goal.endswith("못 오게 하려고") and because(board, line, goal) is None:
+        return None  # 그 칸이 왜 중요한지 대지 못하면 막는다는 말도 하지 않는다
     return goal.replace("내 ", f"{side_name(board.turn)}의 ") if goal else None
 
 
@@ -220,10 +223,15 @@ def _act(board: chess.Board, uci: str, goal: str | None) -> str:
     return f"{_sent(board, uci)} {goal} 해요" if goal else _plain(board, uci)
 
 
-def _step(board: chess.Board, line: tuple[str, ...], weak: Weakness | None, quiet: bool = False) -> tuple[str, bool]:
-    """수 하나를 까닭과 함께. 둘째 값은 까닭을 댔는가."""
+def _told(board: chess.Board, line: tuple[str, ...], goal: str | None, late: bool = False) -> str:
+    good = because(board, line, goal, late) if goal else None
+    return f"{_act(board, line[0], goal)}. {good}" if good else _act(board, line[0], goal)
+
+
+def _step(board: chess.Board, line: tuple[str, ...], weak: Weakness | None, late: bool = False) -> tuple[str, bool]:
+    """수 하나를 까닭과 함께, 그래서 왜 좋은지까지. 둘째 값은 까닭을 댔는가."""
     goal = _purpose(board, line, weak)
-    text = _act(board, line[0], goal if not _faint(goal) or not quiet else None)
+    text = _told(board, line, goal, late)
     then = board.copy(stack=False)
     then.push_uci(line[0])
     why = refuted(then, chess.Move.from_uci(line[0]).to_square)
@@ -240,7 +248,7 @@ def _describe(board: chess.Board, w: Weakness) -> str:
     owner = side_name(w.side)
     if w.kind is Kind.CENTER:
         rights = board.has_castling_rights(w.side)
-        return f"{owner} 킹이 아직 {chess.square_name(w.square)}에 있어요" if rights else f"{owner} 킹이 가운데 남았고 이제 캐슬링도 못 해요"
+        return f"{owner} 킹이 아직 {chess.square_name(w.square)}에 있어요. 안전해지려면 캐슬링에 한 수를 더 써야 해요" if rights else f"{owner} 킹이 가운데 남았고 이제 캐슬링도 못 해요"
     if w.kind is Kind.OPEN:
         files = ", ".join(f"{chess.FILE_NAMES[f]}파일" for f in w.files)
         return f"{owner}의 {piece(board, w.square)} 앞은 {files}에 막아 줄 폰이 없어서 열려 있어요"
@@ -292,7 +300,9 @@ def _head(scene: Scene, weak: Weakness | None, backing: Fact | None, urgent: boo
             return f"{good}의 기물이 더 편하게 움직이는 판이에요"
         return f"{good}이 조금 더 편한 판이에요"
     if weak.kind is Kind.CENTER:
-        return f"{good}이 {bad} 킹이 안전해지기 전에 공격해야 하는 판이에요"
+        if scene.board.has_castling_rights(weak.side):
+            return f"{bad}이 캐슬링하기 전에 {good}이 서둘러야 하는 판이에요"
+        return f"{good}이 가운데 남은 {bad} 킹을 공격하기 좋은 판이에요"
     if weak.kind is Kind.OPEN:
         return f"{good}이 {bad} 킹을 공격하기 좋은 판이에요"
     now = "서둘러 " if urgent else ""
@@ -304,10 +314,11 @@ def _attack(scene: Scene, found: list[Weighed], p: Params) -> tuple[Part, int] |
     board, line = scene.board.copy(stack=False), scene.lines[0].pv
     told: list[tuple[int, str, bool, bool]] = []
     weak = next((w for w in found if w.aimed is not None), None)
+    late = any(w.weak.kind is Kind.CENTER for w in found)
     for n, uci in enumerate(line[: int(p["ahead"])]):
         if board.turn == scene.good and not (told and told[-1][0] > n):
             route = _route(board, line[n:]) if weak is None or weak.aimed != n else None
-            text, known = (f"{route}요", True) if route else _step(board, line[n:], next((w.weak for w in found if aims(board, uci, w.weak)), None))
+            text, known = (f"{route}요", True) if route else _step(board, line[n:], next((w.weak for w in found if aims(board, uci, w.weak)), None), late)
             if route:
                 then = board.copy(stack=False)
                 for played in line[n : n + 2]:
@@ -315,7 +326,8 @@ def _attack(scene: Scene, found: list[Weighed], p: Params) -> tuple[Part, int] |
                 goal = _purpose(then, line[n + 2 :], weak.weak if weak else None)
                 known = not _faint(goal)
                 if goal:
-                    text = f"{route} {goal} 해요"
+                    good = because(then, line[n + 2 :], goal, late)
+                    text = f"{route} {goal} 해요" + (f". {good}" if good else "")
             move = chess.Move.from_uci(uci)
             file = chess.SquareSet(chess.BB_FILES[chess.square_file(move.to_square)])
             mine = chess.Piece(chess.PAWN, scene.good)
@@ -331,7 +343,12 @@ def _attack(scene: Scene, found: list[Weighed], p: Params) -> tuple[Part, int] |
     best = [t for t in told if t[3]][:1]
     best += [t for t in told if t[2] and t not in best][: 2 - len(best)]
     best = sorted(best or told[:1])
-    text = ". 이어서 ".join(t[1] for t in best)
+    said: list[str] = []
+    for _, one, _, _ in best:  # 같은 까닭은 한 번만 말한다
+        said.append(". ".join(x for x in one.split(". ") if "캐슬링할 한 수를" not in x or not any("캐슬링할 한 수를" in y for y in said)))
+    text = ". 이어서 ".join(said)
+    if any(w.weak.kind in PAWNS and not any(scene.board.attackers(w.weak.side, w.weak.square)) for w in found):
+        text = text.replace("지키는 기물이 없어서 그대로 두면 잡을 수 있어요", "그대로 두면 그 폰을 잡을 수 있어요")
     return Part(f"{side_name(scene.good)}의 공략", text, line[: best[-1][0]]), best[0][0]
 
 
@@ -348,7 +365,7 @@ def _answer(scene: Scene, start: int, p: Params) -> Part | None:
             goal = _purpose(board, line[n:], weak)
             if not _faint(goal) or board.is_capture(move):
                 goal = None if _faint(goal) else goal
-                text = _act(board, uci, goal)
+                text = _told(board, line[n:], goal)
                 if weak is not None and goal and "약한" in goal:
                     text += f". 이 폰은 {_called(weak)}"
                 return Part(f"{side_name(not scene.good)}의 대응", text, line[: n + 1])
