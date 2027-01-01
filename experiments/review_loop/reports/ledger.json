@@ -446,6 +446,42 @@
    "chance_better": 0.915,
    "decision": "1위",
    "why": "연습에서 합격 기준을 넘음"
+  },
+  {
+   "how": "봉인된 시험 1번째",
+   "structure": {
+    "parts": {
+     "idea": "pass_far",
+     "best": "engine",
+     "mistake": "replay_any",
+     "answer": "classify_or_avoid",
+     "gain": "line_kept_or_avoid"
+    },
+    "params": {
+     "depth": 14.0,
+     "idea.min_threat": 18.0,
+     "idea.max_plies": 7.0,
+     "idea.min_factor": 120.0,
+     "mistake.margin": 12.0,
+     "mistake.helped": 7.0,
+     "mistake.max_plies": 5.0,
+     "mistake.min_factor": 70.0,
+     "mistake.missed": 3.0,
+     "answer.margin": 4.0,
+     "answer.max_plies": 7.0,
+     "answer.min_factor": 60.0,
+     "gain.margin": 8.0,
+     "gain.max_plies": 5.0,
+     "gain.min_factor": 80.0
+    }
+   },
+   "total": 93.2,
+   "study": 93.9,
+   "check": 91.7,
+   "wrong": 0.0,
+   "chance_better": null,
+   "decision": "합격",
+   "why": "종합 83.5"
   }
  ],
  "diagnoses": [
@@ -585,8 +621,8 @@
    "largest": "잘못 고름"
   }
  ],
- "exams": 0,
- "passed": false,
- "stop": "연습에서 합격 기준을 넘음. 봉인된 시험을 볼 차례",
+ "exams": 1,
+ "passed": true,
+ "stop": "봉인된 시험에 합격함",
  "wanted": null
 }
