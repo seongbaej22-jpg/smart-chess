@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 import chess
 
+from app.analyzer.fact_extractor import best_exchange
 from app.coach.korean import josa
 from evals_cause.review.contract import Cell
 from experiments.review_loop.deeds import Deed, Does, deeds as all_deeds
@@ -27,7 +28,7 @@ _KEY = {
 
 def deeds(board: chess.Board, move: str, whose: str = "내", wanted: tuple[str, ...] = (), line: tuple[str, ...] = ()) -> list[Deed]:
     """맞바꾼다는 말만으로는 그래서 왜 좋은지가 남는다. 그것 말고 할 말이 있을 때만 말한다."""
-    return [x for x in all_deeds(board, move, whose, wanted, line) if x.does is not Does.TRADE]
+    return [x for x in all_deeds(board, move, whose, wanted, line if whose == "내" else ()) if x.does is not Does.TRADE]
 
 
 @dataclass(frozen=True)
@@ -119,7 +120,7 @@ async def _place(e: Evidence, d: Draft, p: Params) -> Cell | None:
     wanted = _wanted(e, tuple(line.move for line in await e.root()))
     idle = await e.reply(passed, key.move)
     assert idle is not None
-    does = tuple(x for x in deeds(passed, key.move, wanted=wanted, line=idle.line) if any(x.same(y) for y in key.does))
+    does = tuple(x for x in deeds(passed, key.move, wanted=wanted, line=idle.line) if not x.faint and any(x.same(y) for y in key.does))
     if not does:
         return None
     d.plan = Plan(key.move, idle.line[:3], deeds=does)
@@ -147,6 +148,10 @@ async def mistake_place(e: Evidence, d: Draft, p: Params) -> Cell | None:
         told = next((x for x in key.does if x.same(d.plan.deeds[0])), told)
     lead = "내가 " if told.does is Does.LURE else "그러면 "
     what = f"상대가 {acts(board, key.move)}. {lead}{told.hurt}."
+    spot = chess.Move.from_uci(key.move).to_square
+    if d.plan is not None and d.plan.prize is not None and d.plan.move == key.move and spot == d.plan.prize.target and best_exchange(after(e.board, e.mistake.mine), spot) > 0:
+        lost = piece(board, spot)  # 상대가 노리던 그 기물을 그대로 잡는다
+        return Cell(text=f"{josa(mine, '은/는')} 그 계획을 막지 못했어요. 상대가 {josa(lost, '을/를')} 잡아요.", line=key.line[:3])
     if helped:
         return Cell(text=f"{josa(mine, '은/는')} 그 계획을 막지 않고 오히려 도와줬어요. {what}", line=key.line[:3])
     if d.plan is not None and (planned or d.plan.move == key.move):
@@ -168,7 +173,7 @@ async def _handled(e: Evidence, d: Draft, p: Params, move: str, hurt: tuple[Deed
         if main.does in (Does.STOP, Does.BLOCKADE) and best.is_check():
             return f"막히기 전에 {josa(name, '을/를')} 먼저 {josa(to, '으로/로')} 보내며 체크를 걸어요.", line
         if main.does in (Does.STOP, Does.BLOCKADE):
-            return f"막히기 전에 {josa(name, '을/를')} 먼저 {josa(to, '으로/로')} 보내요.", line
+            return f"막히기 전에 먼저 {acts(e.board, d.best)}.", line
         if e.board.is_capture(mine):
             return f"상대가 노리던 {josa(name, '으로/로')} 먼저 {josa(piece(e.board, mine.to_square), '을/를')} 잡으며 피해요.", line
         return f"상대가 노리던 {josa(name, '을/를')} 먼저 {josa(to, '으로/로')} 옮겨 피해요.", line
@@ -245,7 +250,7 @@ async def gain_place(e: Evidence, d: Draft, p: Params) -> Cell | None:
     best = after(e.board, d.best)
     left = deeds(best, move) if move is not None and chess.Move.from_uci(move) in best.legal_moves else []
     gone = [x for x in hurt[:1] if not any(x.same(y) for y in left)]
-    if gone and gone[0].does is Does.GUARD and step.from_square in gone[0].squares:  # 그 기물은 자리를 떠났다
+    if gone and gone[0].does in (Does.GUARD, Does.STOP) and step.from_square in gone[0].squares:  # 그 기물은 자리를 떠났다
         gone = []
     if planned and hurt and not gone and hurt[0].does in (Does.CHASE, Does.PIN) and step.from_square not in hurt[0].squares:
         found = await _handled(e, d, p, move or "", hurt)
@@ -259,4 +264,7 @@ async def gain_place(e: Evidence, d: Draft, p: Params) -> Cell | None:
         return Cell(text=f"그래서 {strong[0].hurt}.", line=line)
     if gone:
         return Cell(text=f"그래서 {gone[0].spared}.", line=line)
-    return Cell(text=f"그래서 {own[0].hurt}.", line=line) if own else None
+    if own:
+        return Cell(text=f"그래서 {own[0].hurt}.", line=line)
+    job = role(best, step.to_square, moved=True) if planned else None
+    return Cell(text=f"{job}.", line=line) if job is not None else None

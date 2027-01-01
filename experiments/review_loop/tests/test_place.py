@@ -18,6 +18,8 @@ from experiments.review_loop.deeds import Deed, Does, deeds
         ("4k3/8/8/1P6/8/8/8/4K3 w - - 0 1", "b5b6", Does.RUN, "b6 폰"),
         ("4k3/1q6/8/8/3N4/8/5B2/4K3 w - - 0 1", "f2e3", None, ""),  # e3과 d4, b6은 한 줄이지만 b7 퀸은 그 줄에 없다
         ("4k3/8/1q6/8/3N4/8/3B4/4K3 w - - 0 1", "d2e3", Does.BEHIND, "b6 퀸"),
+        ("4k3/8/8/8/2P5/2N5/8/4K3 w - - 0 1", "c3d5", Does.POST, "d5"),
+        ("4k3/8/8/8/8/8/3PP3/2B1K3 w - - 0 1", "d2d4", Does.OPEN, "c1 비숍"),
         ("4k3/p6p/8/8/8/8/P6P/R3K3 w - - 0 1", "a1d1", Does.FILE, "d파일"),
         ("4k3/2p5/3p1n2/8/7B/8/5P2/4K3 w - - 0 1", "h4f6", None, ""),  # 되잡지 못하는 기물은 맞바꾸는 것이 아니다
     ],
@@ -53,3 +55,8 @@ def test_a_wanted_move_is_stopped() -> None:
     assert Does.STOP not in found  # e6 비숍은 d6을 막지 않는다
     block = {d.does: d for d in deeds(chess.Board("4k3/3p4/8/8/8/4N3/8/4K3 w - - 0 1"), "e3d5", wanted=("d7d5",))}
     assert "d7 폰을 d5로 보내는 수" in block[Does.STOP].goal
+
+
+def test_a_pawn_that_can_still_chase_it_spoils_the_post() -> None:
+    board = chess.Board("4k3/2p5/8/8/2P5/2N5/8/4K3 w - - 0 1")
+    assert Does.POST not in {d.does for d in deeds(board, "c3d5")}  # c7 폰이 c6으로 나와 쫓을 수 있다
