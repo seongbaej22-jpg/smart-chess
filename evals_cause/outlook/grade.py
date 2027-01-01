@@ -23,10 +23,10 @@ from evals_cause.review.words import KIND, NAMED, NAMES, SENTENCE, SQUARE, along
 CAUSE, GROUND, PLAN, APART = 40, 25, 20, 15
 LESS_CAUSE, LESS_GROUND, LESS_PLAN = 25, 12, 10  # 절반만 맞았을 때
 FALSE, EMPTY = 25, 10
-PASS = 70  # 사용자의 평가와 대조한 뒤에 확정한다
+PASS = 70  # 글 하나가 이만하면 괜찮다. 사용자의 평가와 대조한 뒤에 확정한다
 LONG = 420
 SPREAD = 5  # 한 문장에서 갈 칸을 이보다 많이 대면 계획이 아니다
-GUESSES = 4  # 조건을 이보다 많이 대면 아무것이나 늘어놓은 것이다
+GUESSES = 4  # 조건을 이보다 많이 대면 아무것이나 늘어놓은 것이라 까닭을 고른 것으로 치지 않는다
 IDLE = 0.15  # 바꿔도 우세가 이만큼도 안 줄면 까닭이 아니다
 SLOW = 0.4  # 상대에게 한 수를 주어도 우세가 이만큼 안 줄면 서두르지 않아도 된다
 
@@ -227,7 +227,7 @@ def _cause(facts: Facts, sentences: Sequence[str], notes: list[str]) -> tuple[in
         return 0, bool(idle)
     if len({(s.kind, s.square) for s in told}) > GUESSES:
         notes.append("까닭: 조건을 너무 많이 늘어놓음")
-        return LESS_CAUSE, bool(idle)
+        return 0, bool(idle)
     if all(s.kind in TRADES for s in real) and not any(_LINK.search(t) for t in sentences if any(p.search(t) for p in _TRADE.values())):
         notes.append("까닭: 바꾸지 말라고만 하고 왜 그런지는 빠짐")
         return LESS_CAUSE, bool(idle)

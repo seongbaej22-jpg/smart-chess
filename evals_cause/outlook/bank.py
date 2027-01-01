@@ -16,7 +16,7 @@ from pydantic import TypeAdapter
 from evals_cause.outlook.collect import load
 from evals_cause.outlook.contract import Frozen, Outlook, Position
 from evals_cause.outlook.facts import Facts, Kind, merge
-from evals_cause.outlook.grade import PASS, Graded, grade
+from evals_cause.outlook.grade import Graded, grade
 from evals_cause.outlook.write import causes
 from evals_cause.vault import new_key, seal, unseal
 
@@ -24,6 +24,7 @@ FACTS = TypeAdapter(list[Facts])
 HERE = Path(__file__).parent
 PRACTICE, SEALED = HERE / "practice.json", HERE / "sealed.txt"
 PASS_WRONG = 0.05
+PASS_MEAN = 75  # 분석 없이 늘 "상대가 좁으니 바꾸지 말라"고 해도 72점쯤 나와, 그보다 높게 둔다
 CELLS = ("cause", "ground", "plan", "apart")
 
 
@@ -40,7 +41,7 @@ def score(items: Sequence[Facts], said: Mapping[str, Outlook]) -> Report:
     total, wrong = sum(g.total for g in graded) / len(graded), sum(bool(g.wrong) for g in graded)
     return Report(
         total=round(total, 1),
-        passed=total >= PASS and wrong / len(graded) <= PASS_WRONG,
+        passed=total >= PASS_MEAN and wrong / len(graded) <= PASS_WRONG,
         cells={c: round(sum(getattr(g, c) for g in graded) / len(graded), 1) for c in CELLS},
         wrong=wrong,
         graded=tuple(graded),
