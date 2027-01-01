@@ -155,6 +155,8 @@ mypy --strict --explicit-package-bases experiments/review_loop
 python -m evals_cause.outlook.run --writer experiments.review_loop.outlook.write:write --config experiments/review_loop/reports/outlook1.json
 ```
 
+- **봉인된 시험(처음 보는 26문항): 75.4점으로 합격.** 합격선에 겨우 걸친 점수다. 채점하는 쪽에서 한 번 실행했고 이 봉인용은 다 썼다.
+- 연습용 답 35개 중 28개에 "바꾸지 않는 편이 좋다"가 들어 있고 평균 278자로 길다. 다음에 고칠 것이다.
 - 합격선은 75점이다. 엔진의 깊이만 바꿔도 점수가 76.6에서 80.7까지 움직이므로, 확정한 설정의 80.7은 그 가운데 높은 쪽이다.
 - 남겨 둔 11문항도 설정을 견줄 때마다 점수를 보았으니, 완전히 처음 보는 점수는 아니다.
 - 복기 실력은 그대로다(`review.run --round 2`, 같은 채점기로 95.4, 80.3, 89.6).
