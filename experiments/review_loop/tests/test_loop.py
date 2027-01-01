@@ -9,6 +9,7 @@ import pytest
 
 from evals_cause.review.contract import Cell, Mistake, Review
 from experiments.review_loop import tune as tuning
+from experiments.review_loop.diagnose import Cause, diagnose, settings
 from experiments.review_loop.loop import CELLS, Exam, Ledger, Loop, Mark, RoundChanged, Rules, Stop, chance_better
 from experiments.review_loop.parts import PARTS, Part, Slot
 from experiments.review_loop.structure import EXISTING, Structure
@@ -69,7 +70,8 @@ def test_tunes_the_existing_structure_first_and_stops_when_it_passes() -> None:
     fake = Fake(scorer)
     stop, ledger, _ = run(fake, trials=30)
     assert stop is Stop.READY
-    assert decisions(ledger) == [("기존 구조 그대로", "1위"), ("수치 조정", "1위")]
+    assert decisions(ledger)[:2] == [("기존 구조 그대로", "1위"), ("수치 조정", "1위")]
+    assert not any("함께 바꿈" in how for how, _ in decisions(ledger))  # 이미 넘었으면 한 칸씩만 더 바꿔 본다
     assert ledger.leader is not None and Structure(**ledger.leader["structure"]).parts == EXISTING.parts
 
 
@@ -83,7 +85,9 @@ def test_swaps_the_weakest_slot_when_tuning_is_not_enough() -> None:
     assert stop is Stop.READY
     assert ledger.leader is not None and ledger.leader["structure"]["parts"]["mistake"] == "replay"
     assert ("mistake 칸의 부품 바꿈", "1위") in decisions(ledger)
-    assert decisions(ledger)[1][0] == "수치 조정"  # 부품을 바꾸기 전에 수치부터 맞춘다
+    # 어떤 수치로도 그 칸이 나오지 않으므로 수치 조정은 건너뛴다
+    assert decisions(ledger)[1][0] == "mistake 칸의 부품 바꿈"
+    assert ledger.diagnoses[0]["largest"] == "계산하지 않음" and ledger.diagnoses[0]["lost"]["mistake"]["계산하지 않음"] == 25
 
 
 def test_changes_two_slots_together_when_one_is_not_enough() -> None:
@@ -147,19 +151,29 @@ def test_more_points_do_not_excuse_more_wrong_statements() -> None:
     assert any("틀린 말" in s["why"] for s in ledger.steps)
 
 
-def test_a_failed_exam_goes_on_with_another_structure_and_a_passed_one_ends_it() -> None:
+def test_it_keeps_improving_after_practice_is_passed() -> None:
+    best = list(PARTS[Slot.GAIN])[-1]
+    stop, ledger, _ = run(Fake(lambda s, m: even(20 if s.parts[Slot.GAIN] == best else 16)))
+    assert stop is Stop.READY  # 기존 구조도 합격선을 넘지만, 한 번뿐인 시험은 더 나아지지 않을 때 본다
+    assert ledger.leader is not None and ledger.leader["structure"]["parts"]["gain"] == best
+
+
+def test_a_failed_exam_goes_on_with_another_structure_and_a_passed_one_ends_it(extra_part: Callable[[Slot, str], None]) -> None:
     order = {name: i for i, name in enumerate(PARTS[Slot.GAIN])}
-    fake = Fake(lambda s, m: even(16 + order[s.parts[Slot.GAIN]]))
-    stop, ledger, loop = run(fake)
+    fake = Fake(lambda s, m: even(16 + order.get(s.parts[Slot.GAIN], 8)))
+    stop, ledger, loop = run(fake, max_exams=2)
     assert stop is Stop.READY and ledger.leader is not None
     first = ledger.leader["structure"]
     loop.record_exam(Exam(65.0, False))
     with pytest.raises(RoundChanged, match="이미"):  # 같은 구조로 두 번 보지 않는다
         loop.record_exam(Exam(90.0, True))
-    stop, ledger, loop = run(fake, ledger)
+    stop, ledger, loop = run(fake, ledger, max_exams=2)
+    assert stop is Stop.NEEDS_PART  # 떨어진 구조로는 다시 보지 않는다
+    extra_part(Slot.GAIN, "brand_new")
+    stop, ledger, loop = run(fake, ledger, max_exams=2)
     assert stop is Stop.READY and ledger.leader is not None and ledger.leader["structure"] != first
     loop.record_exam(Exam(75.0, True))
-    stop, ledger, _ = run(fake, ledger)
+    stop, ledger, _ = run(fake, ledger, max_exams=2)
     assert stop is Stop.PASSED and ledger.exams == 2
 
 
@@ -249,3 +263,24 @@ def extra_part() -> Iterator[Callable[[Slot, str], None]]:
     yield add
     for slot, name in added:
         del PARTS[slot][name]
+
+
+def test_the_diagnosis_splits_lost_points_by_what_would_fix_them() -> None:
+    worth = {"q": {"idea": 25.0, "mistake": 25.0, "answer": 25.0, "gain": 25.0}}
+    now = {"q": {"idea": 0.0, "mistake": 0.0, "answer": 10.0, "gain": 25.0}}
+    other = {"q": {"idea": 25.0, "mistake": 0.0, "answer": 10.0, "gain": 0.0}}
+    found = diagnose(now, [other], worth)
+    assert found["idea"] == {Cause.NUMBERS: 25, Cause.STRUCTURE: 0, Cause.WORDING: 0}  # 다른 수치에서는 맞혔다
+    assert found["mistake"] == {Cause.NUMBERS: 0, Cause.STRUCTURE: 25, Cause.WORDING: 0}  # 한 번도 맞히지 못했다
+    assert found["answer"] == {Cause.NUMBERS: 0, Cause.STRUCTURE: 0, Cause.WORDING: 15}  # 절반만 인정받았다
+    assert sum(found["gain"].values()) == 0
+
+
+def test_probing_changes_only_the_named_numbers_and_stays_in_range() -> None:
+    names = ["contrast.fan_depth", "contrast.min_split"]
+    found = settings(EXISTING, names, 20)
+    space = EXISTING.space()
+    assert len({s.key for s in found}) > 10
+    for s in found:
+        assert set(s.params) == set(names)
+        assert all(space[n][0] <= v <= space[n][1] for n, v in s.params.items())

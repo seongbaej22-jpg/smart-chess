@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import chess
 
+from app.analyzer.fact_extractor import PIECE_VALUES
 from app.analyzer.position_factors import FactorKind, side_of
 from app.coach.korean import KIND_KO, josa, kind_of
 from experiments.review_loop.evidence import Haul, Prize
@@ -56,6 +57,78 @@ def sent(board: chess.Board, move: str) -> str:
     return f"{josa(who, '을/를')} {josa(to, '으로/로')} 보내"
 
 
+def acts(board: chess.Board, move: str) -> str:
+    """'e8 룩을 e2로 보내요', 'e8 룩으로 e4 나이트를 잡아요'."""
+    return sent(board, move).removesuffix("서") + "요"
+
+
+def given(board: chess.Board, move: str) -> str:
+    """'e8 룩을 e2로 보내면', 'e8 룩으로 e4 나이트를 잡으면'."""
+    text = sent(board, move)
+    for end, when in (("잡아", "잡으면"), ("해서", "하면"), ("해", "하면")):
+        if text.endswith(end):
+            return text.removesuffix(end) + when
+    return text + "면"
+
+
+def spoils(board: chess.Board, haul: Haul) -> list[str]:
+    """잡히는 기물의 이름. 둘이 넘으면 처음 것과 나머지 가운데 가장 큰 것만 댄다."""
+    squares = list(haul.prey) if haul.settled else [] if haul.target is None else [haul.target]
+    if len(squares) > 2:
+        rest = max(squares[1:], key=lambda s: PIECE_VALUES[board.piece_type_at(s) or chess.PAWN])
+        squares = [squares[0], rest]
+    return [piece(board, square) for square in squares]
+
+
+def loses(board: chess.Board, haul: Haul) -> str:
+    """잡히는 쪽에서 본 말: 'f3 나이트를 잃고 폰만 얻어요'. 폰 몇 개만큼인지 세지 않고 오가는 기물을 그대로 댄다."""
+    names = spoils(board, haul)
+    if not names:
+        return f"상대가 {josa(worth(haul), '을/를')} 얻어요"
+    both = josa(names[0], "을/를") if len(names) == 1 else f"{josa(names[0], '과/와')} {josa(names[1], '을/를')}"
+    if not haul.settled or not haul.paid:
+        return f"{both} 잃어요"
+    if len(haul.paid) > 2:
+        return f"{both} 잃고 그보다 적게 얻어요"
+    back = [kind_name(kind) for kind in sorted(haul.paid, key=lambda k: -PIECE_VALUES[k])]
+    return f"{both} 잃고 {back[0] if len(back) == 1 else josa(back[0], '과/와') + ' ' + back[1]}만 얻어요"
+
+
+_CENTER = (chess.D4, chess.E4, chess.D5, chess.E5)
+
+
+def role(board: chess.Board, square: chess.Square) -> str | None:
+    """그 칸의 기물이 지금 하는 일 하나: '이 나이트는 중앙의 d4와 e5를 지켜요'. 판에서 바로 보이는 것만 말한다."""
+    kind, side = board.piece_type_at(square), board.color_at(square)
+    if kind is None or side is None or kind in (chess.KING, chess.QUEEN):
+        return None  # 퀸은 까닭을 대지 않아도 크다
+    me, reach = f"이 {josa(kind_name(kind), '은/는')}", board.attacks(square)
+    worth_more = [s for s in reach & board.occupied_co[not side] if PIECE_VALUES[board.piece_type_at(s) or chess.PAWN] > PIECE_VALUES[kind]]
+    if worth_more:
+        prey = max(worth_more, key=lambda s: PIECE_VALUES[board.piece_type_at(s) or chess.PAWN])
+        return f"{me} {josa(piece(board, prey), '을/를')} 겨누고 있어요"
+    for other in reach & board.occupied_co[side] & ~board.kings:
+        if board.attackers(side, other) == chess.SquareSet([square]) and board.is_attacked_by(not side, other):
+            return f"{me} {josa(piece(board, other), '을/를')} 혼자 지키고 있어요"
+    king = board.king(side)
+    if kind in (chess.PAWN, chess.KNIGHT, chess.BISHOP) and king is not None and king not in _WAY_OUT:
+        if chess.square_distance(king, square) == 1:
+            return f"{me} 내 {piece(board, king)} 앞을 막아 주고 있어요"
+    if kind is chess.ROOK:
+        file = chess.square_file(square)
+        if not board.pawns & chess.BB_FILES[file]:
+            return f"{me} 열린 {chess.FILE_NAMES[file]}파일을 잡고 있어요"
+        return None
+    center = [chess.square_name(s) for s in _CENTER if s in reach and board.color_at(s) is not (not side)]
+    if center:
+        names = josa(center[0], "을/를") if len(center) == 1 else f"{josa(center[0], '과/와')} {josa(center[1], '을/를')}"
+        return f"{me} 중앙의 {names} 지키고 있어요"
+    return None
+
+
+_WAY_OUT = (chess.E1, chess.D1, chess.E8, chess.D8)  # 아직 가운데에 선 킹
+
+
 def done(board: chess.Board, move: str) -> str:
     """내 수의 이름: 'e2 비숍을 f3으로 옮긴 수'."""
     step = chess.Move.from_uci(move)
@@ -76,7 +149,10 @@ def aim(board: chess.Board, haul: Haul, whose: str = "내") -> str | None:
     if haul.prize is Prize.MATERIAL:
         if haul.target is None or board.piece_at(haul.target) is None:
             return f"{josa(worth(haul), '을/를')} 벌려고"
-        return f"{josa(target, '을/를')} 잡아 {josa(worth(haul), '을/를')} 벌려고"
+        names = spoils(board, haul)
+        if len(names) == 2 and haul.target == haul.prey[0]:
+            return f"{josa(target, '을/를')} 잡고 이어서 {names[1]}까지 잡으려고"
+        return f"{josa(target, '을/를')} 잡으려고"
     return shape(board, haul, whose)
 
 

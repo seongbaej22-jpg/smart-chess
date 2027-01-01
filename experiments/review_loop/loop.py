@@ -7,11 +7,12 @@ python -m experiments.review_loop.loop --exam 72.5 합격   # 봉인된 시험�
 
 순서
 1. 기존 구조(PR 7의 MoveReasoner)를 그대로 채점한다.
-2. 기존 구조의 수치를 연습 문항으로 조정한다.
-3. 연습에서 합격 기준을 넘으면 멈춘다. 봉인된 시험은 채점하는 쪽이 열쇠를 갖고 한 번 본다. 결과를 적으면 이어 간다.
-4. 넘지 못하면 점수를 가장 많이 잃은 칸부터 다른 부품으로 바꿔 본다. 나아지면 새로 넣은 부품의 수치를 조정한다.
-5. 바꿀 것이 없으면 그 구조의 수치를 모두 함께 한 번 더 조정한다.
-6. 있는 부품으로 더 나아지지 않으면 멈추고, 어느 칸에 어떤 부품이 필요한지 적어 둔다. 새 부품을 더하고 다시 돌리면 이어 간다.
+2. 놓친 점수를 까닭별로 나눈다(diagnose.py). 수치를 잘못 고른 몫이 가장 크면 수치를 조정하고, 아니면 구조나 문장을 바꾼다.
+3. 점수를 가장 많이 잃은 칸부터 다른 부품으로 바꿔 본다. 나아지면 2로 돌아가 새로 넣은 부품을 진단한다.
+4. 바꿀 것이 없으면 그 구조의 수치를 모두 함께 한 번 더 조정한다.
+5. 연습에서 합격 기준을 넘은 채 더 나아지지 않으면 멈춘다. 봉인된 시험은 채점하는 쪽이 열쇠를 갖고 라운드 끝에 한 번 본다.
+6. 합격 기준을 넘지 못했는데 있는 부품으로 더 나아지지 않으면 멈추고, 어느 칸에 어떤 부품이 필요한지 적어 둔다. 새 부품을
+   더하고 다시 돌리면 이어 간다.
 
 연습 문항의 셋 중 하나는 남겨 둔다. 수치를 고를 때도, 새 부품을 만들려고 틀린 답을 읽을 때도 쓰지 않고, 후보가 정말 나은지
 확인할 때만 점수로 본다. 본 문항에만 맞춘 개선을 거르기 위해서다.
@@ -34,6 +35,7 @@ from statistics import fmean
 from typing import Any, Protocol
 
 from evals_cause.review.contract import Mistake, Review
+from experiments.review_loop.diagnose import Cause, diagnose, largest, settings
 from experiments.review_loop.parts import PARTS, Slot
 from experiments.review_loop.structure import EXISTING, Structure
 
@@ -44,8 +46,9 @@ CELLS = (Slot.IDEA, Slot.MISTAKE, Slot.ANSWER, Slot.GAIN)
 @dataclass(frozen=True)
 class Rules:
     confidence: float = 0.9  # 연습 문항을 다시 뽑아 봐도 1위를 앞서는 비율이 이만큼은 되어야 1위를 바꾼다
-    max_exams: int = 3  # 한 라운드에서 봉인된 시험을 보는 횟수. 한 벌은 한 번만 쓴다
+    max_exams: int = 1  # 한 라운드에서 봉인된 시험을 보는 횟수. 한 벌은 한 번만 쓴다
     trials: int = 60  # 구조 하나의 수치를 찾는 횟수
+    probes: int = 12  # 진단할 때 바꿔 보는 수치의 가짓수
     held_back: int = 3  # 이만큼 중 하나는 확인할 때만 쓴다
 
 
@@ -120,6 +123,7 @@ class Ledger:
     tried: list[str] = field(default_factory=list)  # 채점해 본 모양
     examined: list[str] = field(default_factory=list)  # 봉인된 시험에 떨어진 구조
     steps: list[dict[str, Any]] = field(default_factory=list)
+    diagnoses: list[dict[str, Any]] = field(default_factory=list)  # 구조마다 놓친 점수를 까닭별로 나눈 것
     exams: int = 0
     passed: bool = False
     stop: str | None = None
@@ -206,7 +210,10 @@ class Loop:
             return None
         leader = Structure(**ledger.leader["structure"])
         if fresh := [Slot(slot) for slot in ledger.leader["fresh"]]:
+            last = ledger.leader.pop("last", False)  # 바꿀 부품이 없을 때 마지막으로 해 보는 조정은 진단 없이 한다
             ledger.leader["fresh"] = []
+            if not last and self._diagnose(leader, fresh) is not Cause.NUMBERS:
+                return None
             if len(fresh) == len(Slot):
                 ledger.tuned.append(leader.shape)
             self._consider(self._tune(leader, fresh), "수치 조정")
@@ -215,13 +222,14 @@ class Loop:
             return Stop.PASSED
         if ledger.exams >= self.rules.max_exams:
             return Stop.SPENT
-        if ledger.leader["ready"] and leader.key not in ledger.examined:
-            return Stop.READY
-        if self._swap(leader):
+        ready = ledger.leader["ready"] and leader.key not in ledger.examined
+        if self._swap(leader, pairs=not ready):
             return None
         if leader.shape not in ledger.tuned:
-            ledger.leader["fresh"] = list(Slot)
+            ledger.leader |= {"fresh": list(Slot), "last": True}
             return None
+        if ready:
+            return Stop.READY
         ledger.wanted = self._request(leader)
         return Stop.NEEDS_PART
 
@@ -306,14 +314,31 @@ class Loop:
     def _score(self, candidate: Structure) -> float:
         return self.total(self.marks(candidate, every=False))
 
-    # 수치 조정
+    # 진단과 수치 조정
+
+    def _diagnose(self, structure: Structure, slots: Sequence[Slot]) -> Cause:
+        """본 문항에서 놓친 점수를 까닭별로 나눠 적고, 종합을 정하는 종류의 문항에서 가장 큰 까닭을 돌려준다."""
+        others = [self.marks(s, every=False) for s in settings(structure, self._names(structure, slots), self.rules.probes)]
+        now = self._weakest(structure)
+        found = diagnose(
+            {k: m.cells for k, m in now.items()},
+            [{k: other[k].cells for k in now} for other in others],
+            {k: m.worth for k, m in now.items()},
+        )
+        cause = largest(found)
+        group = next(iter(now.values())).group
+        self.ledger.diagnoses.append({"shape": structure.shape, "group": group, "lost": found, "largest": cause.value})
+        return cause
+
+    @staticmethod
+    def _names(structure: Structure, slots: Sequence[Slot]) -> list[str]:
+        families = {PARTS[slot][structure.parts[slot]].family for slot in slots}
+        return [n for n in structure.space() if "." not in n or n.split(".")[0] in families]
 
     def _tune(self, structure: Structure, slots: Sequence[Slot]) -> Structure:
         from experiments.review_loop.tune import tune
 
-        families = {PARTS[slot][structure.parts[slot]].family for slot in slots}
-        names = [n for n in structure.space() if "." not in n or n.split(".")[0] in families]
-        return tune(structure, self._score, self.rules.trials, names)
+        return tune(structure, self._score, self.rules.trials, self._names(structure, slots))
 
     # 부품 바꾸기
 
@@ -329,14 +354,13 @@ class Loop:
         kinds = {m.group: {k: n for k, n in found.items() if n.group == m.group} for m in found.values()}
         return min(kinds.values(), key=self.total)
 
-    def _swap(self, leader: Structure) -> bool:
-        """한 칸, 그래도 안 되면 두 칸의 부품을 바꿔 본다. 아직 안 해 본 모양이 있으면 하나를 골라 견주고 참을 돌려준다."""
+    def _swap(self, leader: Structure, pairs: bool = True) -> bool:
+        """한 칸, 그래도 안 되면(pairs) 두 칸의 부품을 바꿔 본다. 아직 안 해 본 모양이 있으면 하나를 골라 견주고 참을 돌려준다."""
         order = [slot for slot, _ in self.losses(leader)] + [Slot.BEST]
         for slot in order:
             if fresh := self._fresh(leader.swapped(slot, name) for name in PARTS[slot]):
                 return self._try_best(fresh, f"{slot} 칸의 부품 바꿈", [slot])
-        pairs = [(a, b) for i, a in enumerate(order) for b in order[i + 1 :]]
-        for a, b in pairs:
+        for a, b in [(a, b) for i, a in enumerate(order) for b in order[i + 1 :]] if pairs else []:
             both = (leader.swapped(a, x).swapped(b, y) for x in PARTS[a] for y in PARTS[b])
             if fresh := self._fresh(both):
                 return self._try_best(fresh, f"{a}, {b} 칸의 부품을 함께 바꿈", [a, b])
@@ -400,6 +424,10 @@ def report(ledger: Ledger, rules: Rules) -> str:
             f"{i}. {step['how']}: {step['decision']} ({step['why']}). "
             f"종합 {step['total']}(본 문항 {step['study']}, 남겨 둔 문항 {step['check']}), 틀린 말 {step['wrong']:.0%}{chance}"
         )
+    for found in ledger.diagnoses:
+        sums = {cause: sum(row[cause] for row in found["lost"].values()) for cause in Cause}
+        lost = ", ".join(f"{cause} {points:.1f}점" for cause, points in sums.items())
+        lines.append(f"진단({found['shape']}): {found['group'] or '모든 문항'}에서 문항당 {lost}")
     if ledger.stop:
         lines.append(f"멈춤: {ledger.stop}")
     if ledger.wanted:

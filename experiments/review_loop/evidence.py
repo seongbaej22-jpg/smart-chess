@@ -13,7 +13,7 @@ from enum import StrEnum
 
 import chess
 
-from app.analyzer.fact_extractor import best_exchange, find_pins, fork_targets
+from app.analyzer.fact_extractor import PIECE_VALUES, best_exchange, find_pins, fork_targets
 from app.analyzer.move_advice import AdviceConfig, MoveAdvisor
 from app.analyzer.move_reasons import ContrastConfig, MoveReasoner, MoveReasons, balance, is_calm, track
 from app.analyzer.position_factors import Factor, FactorKind, position_factors, side_of
@@ -47,6 +47,14 @@ class Haul:
     pin: bool = False
     factor: Factor | None = None  # 끝 판에서 본 모습
     other: chess.Square | None = None  # FACTOR에서 함께 말할 상대 기물이 지금 선 칸
+    until: int = 0  # 몇 번째 수까지 보고 센 이득인가
+    prey: tuple[chess.Square, ...] = ()  # 그때까지 잡는 기물이 지금 선 칸. 차례대로
+    paid: tuple[chess.PieceType, ...] = ()  # 그때까지 대신 내주는 기물
+
+    @property
+    def settled(self) -> bool:
+        """주고받은 것을 모두 대면 이득과 맞아떨어지나. 아니면 무엇을 잃고 얻는지 낱낱이 말하지 않는다."""
+        return bool(self.prey)
 
 
 @dataclass(frozen=True)
@@ -78,7 +86,7 @@ class Evidence:
         self.board = after(self.before, mistake.theirs)
         self.me = self.board.turn
         self._replies: dict[tuple[str, str | None], Reply | None] = {}
-        self._root: tuple[EngineLine, ...] | None = None
+        self._roots: dict[int, tuple[EngineLine, ...]] = {}
         self._why: dict[tuple[ContrastConfig, str], MoveReasons] = {}
 
     async def since(self) -> int:
@@ -87,11 +95,13 @@ class Evidence:
         taken = self.before.is_capture(chess.Move.from_uci(self.mistake.theirs))
         return balance(self.before if taken and answer[2:4] == self.mistake.theirs[2:4] else self.board)
 
-    async def root(self) -> tuple[EngineLine, ...]:
-        if self._root is None:
-            found = await self._engine.analyze_position(self.board.fen(), self.width, depth=self.depth)
-            self._root = found.lines
-        return self._root
+    async def root(self, extra: int = 0) -> tuple[EngineLine, ...]:
+        """내 차례의 좋은 수들. extra는 이 국면만 그만큼 더 깊이 본다."""
+        depth = self.depth + extra
+        if depth not in self._roots:
+            found = await self._engine.analyze_position(self.board.fen(), self.width, depth=depth)
+            self._roots[depth] = found.lines
+        return self._roots[depth]
 
     async def reply(self, board: chess.Board, move: str | None = None) -> Reply | None:
         """둘 차례인 쪽의 최선. move를 주면 그 수를 두게 하고 잰다. 둘 수 없으면 None."""
@@ -143,16 +153,18 @@ def skip(board: chess.Board) -> chess.Board | None:
 
 
 def haul(board: chess.Board, line: Sequence[str], side: chess.Color, max_plies: int = 8, min_cp: int = 100,
-         min_factor: int = 30, since: int | None = None) -> Haul | None:  # fmt: skip
+         min_factor: int = 30, since: int | None = None, far: bool = False) -> Haul | None:  # fmt: skip
     """수순에서 side가 얻은 것 하나. 메이트, 기물, 판의 모양 순서로 본다. 얻은 것이 없으면 None.
 
     기물은 처음으로 이득이 굳어진 조용한 판까지만 센다. 먼 뒤의 수까지 더하면 엔진이 이어 붙인 것을 이 계획의 몫으로 친다.
-    since는 이득을 세기 시작하는 기물 차이(백 기준)다. 기물을 주고받는 도중의 판이면 그 전의 값을 준다."""
+    since는 이득을 세기 시작하는 기물 차이(백 기준)다. 기물을 주고받는 도중의 판이면 그 전의 값을 준다.
+    far이면 조용한 판에서는 얻은 것이 없더라도, 수순의 끝에서 앞서 있으면 얻은 것으로 본다."""
     now, sign = board.copy(stack=False), 1 if side else -1
     start = sign * (balance(now) if since is None else since)
     origins = {square: square for square in chess.SquareSet(now.occupied)}
     calm: dict[int, chess.Board] = {}
     catches: list[tuple[int, chess.Square, chess.PieceType, chess.Square]] = []
+    losses: list[tuple[int, chess.PieceType]] = []
     forked: set[chess.Square] = set()
     course = [sign * balance(now) - start]  # 한 수씩 둘 때마다, 얼마나 앞섰나
     for ply, uci in enumerate(line[:max_plies], start=1):
@@ -162,6 +174,8 @@ def haul(board: chess.Board, line: Sequence[str], side: chess.Color, max_plies: 
         if mover == side and prey is not None and move.to_square in origins:
             hunter = origins.get(move.from_square, move.from_square)
             catches.append((ply, origins[move.to_square], prey, hunter))
+        elif mover != side and prey is not None:
+            losses.append((ply, prey))
         origins = _follow(now, move, origins)
         now.push(move)
         course.append(sign * balance(now) - start)
@@ -174,7 +188,7 @@ def haul(board: chess.Board, line: Sequence[str], side: chess.Color, max_plies: 
         if is_calm(now):
             calm[ply] = now.copy(stack=False)
     won = [ply for ply in calm if min(course[later] for later in calm if later >= ply) >= min_cp]
-    if not calm and _stands(now, side, course, min_cp):
+    if not won and (far or not calm) and _stands(now, side, course, min_cp):
         won = [len(course) - 1]  # 곳곳에서 잡을 것이 남아 조용해지지 않아도, 끝까지 앞서면 얻은 것이다
     if won:
         ply = won[0]
@@ -185,8 +199,12 @@ def haul(board: chess.Board, line: Sequence[str], side: chess.Color, max_plies: 
             return Haul(Prize.MATERIAL, side, gain, at=ply)
         first = kept[0]
         pins = {p.pinned.square for p in find_pins(board) if p.pinner.side is side_of(side)}
+        taken = [(square, kind) for at, square, kind, _ in catches if at <= ply]
+        paid = [kind for at, kind in losses if at <= ply]
+        told = sum(PIECE_VALUES[kind] for _, kind in taken) - sum(PIECE_VALUES[kind] for kind in paid) == gain + start - sign * balance(board)
         return Haul(Prize.MATERIAL, side, gain, first[1], first[2], first[0], first[3],
-                    fork=first[1] in forked, pin=chess.square_name(first[1]) in pins)  # fmt: skip
+                    fork=first[1] in forked, pin=chess.square_name(first[1]) in pins, until=ply,
+                    prey=tuple(square for square, _ in taken) if told else (), paid=tuple(paid) if told else ())  # fmt: skip
     if not calm:
         return None
     ply = max(calm)

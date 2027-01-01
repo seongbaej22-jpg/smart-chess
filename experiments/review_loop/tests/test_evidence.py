@@ -14,7 +14,7 @@ from experiments.review_loop.engine import RememberingEngine
 from experiments.review_loop.evidence import Prize, haul
 from experiments.review_loop.parts import Slot
 from experiments.review_loop.structure import EXISTING, Structure, write
-from experiments.review_loop.words import aim, can, sent, worth
+from experiments.review_loop.words import acts, aim, can, given, loses, role, sent, worth
 
 ENGINE = os.environ.get("STOCKFISH_PATH") or shutil.which("stockfish") or shutil.which("stockfish", path="/usr/games")
 
@@ -73,6 +73,33 @@ def test_sentences_name_the_piece_and_its_square() -> None:
     )  # fmt: skip
 
 
+def test_a_loss_is_told_by_the_pieces_that_come_and_go() -> None:
+    # 폰이 나이트를 잡고, 퀸이 되잡는다
+    board = chess.Board("4k3/8/8/8/4p3/5N2/8/3QK3 b - - 0 1")
+    got = haul(board, ["e4f3", "d1f3", "e8d7"], chess.BLACK)
+    assert got is not None and got.settled
+    assert loses(board, got) == "f3 나이트를 잃고 폰만 얻어요"
+    free = chess.Board("4k3/8/8/8/4p3/5N2/8/4K3 b - - 0 1")
+    got = haul(free, ["e4f3", "e1f2"], chess.BLACK)
+    assert got is not None and loses(free, got) == "f3 나이트를 잃어요"
+
+
+def test_a_piece_is_given_only_a_job_the_board_shows() -> None:
+    assert role(chess.Board("4k3/8/8/8/8/5N2/8/6K1 w - - 0 1"), chess.F3) == "이 나이트는 중앙의 d4와 e5를 지키고 있어요"
+    pinned_to_guarding = chess.Board("r3k3/8/8/8/B7/1P6/8/7K w - - 0 1")
+    assert role(pinned_to_guarding, chess.B3) == "이 폰은 a4 비숍을 혼자 지키고 있어요"
+    assert role(chess.Board("2r1k3/8/8/5B2/8/8/8/7K w - - 0 1"), chess.F5) == "이 비숍은 c8 룩을 겨누고 있어요"
+    assert role(chess.Board("4k3/8/8/8/8/8/8/N6K w - - 0 1"), chess.A1) is None  # 할 말이 없으면 지어내지 않는다
+    assert role(chess.Board("4k3/8/8/8/8/8/8/Q6K w - - 0 1"), chess.A1) is None
+
+
+def test_moves_read_as_conditions_and_actions() -> None:
+    board = chess.Board("4r1k1/8/8/8/4N3/8/8/4K2R b K - 0 1")
+    assert (given(board, "e8e4"), given(board, "e8d8")) == ("e8 룩으로 e4 나이트를 잡으면", "e8 룩을 d8로 보내면")
+    board.turn = chess.WHITE
+    assert (acts(board, "e1g1"), given(board, "e1g1"), acts(board, "e4f6")) == ("캐슬링해요", "캐슬링하면", "e4 나이트를 f6으로 보내요")
+
+
 @pytest.mark.skipif(ENGINE is None, reason="Stockfish가 없습니다")
 async def test_one_story_runs_through_the_four_cells(tmp_path: Path) -> None:
     """나이트가 h6으로 나와 g5 나이트가 퀸에게 걸렸는데 그대로 둔 판."""
@@ -111,7 +138,7 @@ async def test_a_mistake_of_my_own_making_invents_no_plan(tmp_path: Path) -> Non
     async with RememberingEngine(tmp_path / "asked.sqlite", ENGINE) as engine:
         review = await write(Structure(parts=parts), Mistake(id="t", fen=fen, theirs="d7d6", mine="f3e5"), engine)
     assert review.idea is None
-    assert review.mistake is not None and "e5 나이트를 잡아" in review.mistake.text
+    assert review.mistake is not None and "d6 폰에게 e5 나이트를 잃어요" in review.mistake.text
     assert review.gain is not None and "f3 나이트를 잃지 않아요" in review.gain.text
     assert review.best != "f3e5"
 
