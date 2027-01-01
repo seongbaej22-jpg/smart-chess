@@ -30,7 +30,10 @@ _KIND = "|".join(NAMES)
 _SQUARE = re.compile(r"(?<![a-zA-Z0-9])([a-h][1-8])(?!\d)")
 _WORD = re.compile(rf"(?<!프로모션 )({_KIND})(?!사이드)")
 _NAMED = re.compile(rf"(?<![a-zA-Z0-9])([a-h][1-8])(?:의)? ({_KIND})(?!사이드)")
-_PUT = re.compile(r"옮기(?:면|는|세요)|옮겨 (?:두|보)|두면|보내면|가면")  # 수를 부르는 말이지 대응하는 방식이 아니다
+_PUT = re.compile(r"노려(?:지던|진)|(?<!자리를 )옮기(?:면|는|세요)|옮겨 (?:두|보)|두면|보내면|가면")  # 수를 부르는 말이지 대응하는 방식이 아니다
+_IF_IDLE = re.compile(r"가만히 있으면|(?:그대로|그냥) 두면|놔두면")  # 아직 일어나지 않은 일을 말한다
+_HUNTER = re.compile(rf"({_KIND})[이가] ")
+_PASSIVE = re.compile(r"노려(?:지던|진)")
 _MATE = re.compile(r"메이트")
 _SENTENCE = re.compile(r"(?<=[.!?])\s+")
 _AIMS = re.compile(r"노[리려린]|겨[누눠눈]|위협|공격|압박|잡으려|따려|얻으려|메이트|잃|빼앗|이득을")
@@ -147,7 +150,7 @@ def grade(facts: Facts, review: Review) -> Graded:
     others = {chess.square_name(s) for s in now.piece_map()} - {m[i : i + 2] for m in moves for i in (0, 2)}
     idea, mine, answer, gain = (
         _Said(c, facts.mistake.mine, others)
-        for c in (_without_advice(review.idea), review.mistake, review.answer, review.gain)
+        for c in (_own_idea(facts, review.idea), review.mistake, review.answer, review.gain)
     )
     reply = next((r for r in facts.replies if r.move == review.best), None)
     notes: list[str] = []
@@ -173,11 +176,28 @@ def grade(facts: Facts, review: Review) -> Graded:
     )
 
 
-def _without_advice(cell: Cell | None) -> Cell | None:
-    """상대가 뒀어야 할 다른 수를 권하는 말은 상대 수의 아이디어가 아니다."""
+def _own_idea(facts: Facts, cell: Cell | None) -> Cell | None:
+    """상대가 뒀어야 할 다른 수를 권하거나 상대가 무엇을 피했는지 말하는 것은, 상대가 노리는 것을 말한 것이 아니다."""
     if cell is None:
         return None
-    return Cell(text=" ".join(t for t in _SENTENCE.split(cell.text.strip()) if not _ADVICE.search(t)))
+    before = chess.Board(facts.mistake.fen)
+    lines = [t for t in _SENTENCE.split(cell.text.strip()) if not _ADVICE.search(t)]
+    kept = [t for t in lines if not _can_take(t, before)]
+    if len(kept) < len(lines):
+        kept = [t for t in kept if not _PASSIVE.search(t)]  # "노려지던 룩이 먼저 자리를 옮기는 수예요"
+    return Cell(text=" ".join(kept))
+
+
+def _can_take(text: str, board: chess.Board) -> bool:
+    """"가만히 있으면 흑 룩이 c2 폰을 잡으려고 해요"가 참인가. board에서 둘 쪽이 쉬면 정말 그렇게 잡을 수 있나."""
+    targets, hunter = _NAMED.findall(text), _HUNTER.search(text)
+    if not _IF_IDLE.search(text) or not targets or hunter is None or board.is_check():
+        return False
+    square, kind = chess.parse_square(targets[-1][0]), NAMES[targets[-1][1]]
+    view = passed(board)
+    prey = view.piece_at(square)
+    takers = {p.symbol().upper() for m in view.legal_moves if m.to_square == square and (p := view.piece_at(m.from_square))}
+    return prey is not None and prey.symbol().upper() == kind and NAMES[hunter[1]] in takers
 
 
 def report(graded: Sequence[Graded], facts: Mapping[str, Facts]) -> Report:
@@ -268,8 +288,11 @@ def _answer(
             return FULL
         notes.append("대응: 왜 나은 수인지 빠짐")
         return HALF
-    told = {way for way, words in WAYS.items() if words.search(_PUT.sub(" ", said.text))}
+    deeds = " ".join(t for t in _SENTENCE.split(said.text) if not _IF_IDLE.search(t))  # 상대의 계획을 말한 문장은 뺀다
+    told = {way for way, words in WAYS.items() if words.search(_PUT.sub(" ", deeds))}
     threat = facts.threat.haul
+    if Way.TAKE in told and Way.TAKE not in reply.ways and reply.move[2:4] in {uci[:2] for uci in threat.line[::2]}:
+        told = told - {Way.TAKE} | {Way.BLOCK}  # 노리던 기물을 잡아서 없앤다고 말했다
     if reply.move[:2] in threat.prizes and _SPARED.search(said.text):
         told.add(Way.MOVE)  # 노리던 기물을 옮겨서 안 잡힌다고 말했다
     tied = said.names([threat]) or bool(said.squares & {threat.line[0][:2], threat.line[0][2:4]}) or known and bool(_TIES.search(said.text))
@@ -352,7 +375,7 @@ def _falsehoods(facts: Facts, review: Review, reply: Reply | None) -> list[str]:
                 untrue = []  # 기물을 적지 않고 "그 포크"라고만 했다. 수순에 정말 포크가 있다
             found += [f"{name}: {what}" for what in untrue]
             named = {NAMES[w] for pair in _LOST.findall(text) for w in pair if w}
-            if named - taken:
+            if named - taken and not any(_can_take(text, b) for b in (before, now)):
                 found.append(f"{name}: 잡히지 않는 기물을 잡힌다고 함")
         if _MATE.search(cell.text) and not is_crushing(facts) and not any(h.mate for h in hauls):
             found.append(f"{name}: 없는 메이트")
@@ -430,7 +453,8 @@ def _shown(name: str, cell: Cell, start: chess.Board, best: str | None, played: 
     if name in ("answer", "gain") and cell.line[0] != best:
         return [f"{name}: 말한 수와 보여 주는 수가 다름"]
     _, lost = _walk(start, cell.line)
-    named = {NAMES[w] for pair in _LOST.findall(cell.text) for w in pair if w}
+    told = " ".join(t for t in _SENTENCE.split(cell.text) if not _IF_IDLE.search(t))  # 막아 낸 계획은 수순에 나오지 않는다
+    named = {NAMES[w] for pair in _LOST.findall(told) for w in pair if w}
     if lost and named - lost - played and not WAYS[Way.TRADE].search(cell.text) and not _KEEPS.search(cell.text):
         return [f"{name}: 잡는다고 한 기물이 수순에서 잡히지 않음"]
     return []
