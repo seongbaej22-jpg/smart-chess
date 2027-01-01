@@ -19,17 +19,16 @@ QUESTIONS = [Mistake(id=f"q{i}", fen=START, theirs="e2e4", mine="e7e5") for i in
 Scorer = Callable[[Structure, Mistake], Mark]
 
 
-def even(value: float, wrong: int = 0) -> Mark:
+def even(value: float, wrong: bool = False) -> Mark:
     return Mark(total=4 * value, cells={s: value for s in CELLS}, worth={s: 25.0 for s in CELLS}, wrong=wrong)
 
 
 class Fake:
     """쓴 구조를 답에 적어 두었다가, 정해 둔 식으로 점수를 매긴다."""
 
-    def __init__(self, scorer: Scorer, needed: float = 60, exams: Sequence[bool] = (True,)) -> None:
-        self._scorer, self._needed, self._exams = scorer, needed, list(exams)
+    def __init__(self, scorer: Scorer, needed: float = 60) -> None:
+        self._scorer, self._needed = scorer, needed
         self.edition = "v1"
-        self.examined: list[Structure] = []
         self.asked: list[tuple[str, int]] = []
 
     def version(self) -> str:
@@ -52,10 +51,6 @@ class Fake:
     def wrong_limit(self) -> float:
         return 0.1
 
-    def exam(self, structure: Structure) -> Exam:
-        self.examined.append(structure)
-        return Exam(total=1.0, passed=self._exams.pop(0))
-
 
 def run(fake: Fake, ledger: Ledger | None = None, **rules: int) -> tuple[Stop, Ledger, Loop]:
     ledger = ledger if ledger is not None else Ledger()
@@ -73,19 +68,19 @@ def test_tunes_the_existing_structure_first_and_stops_when_it_passes() -> None:
 
     fake = Fake(scorer)
     stop, ledger, _ = run(fake, trials=30)
-    assert stop is Stop.PASSED
-    assert decisions(ledger) == [("기존 구조 그대로", "1위"), ("수치 조정", "1위"), ("모의고사 1번째", "합격")]
-    assert [s.parts for s in fake.examined] == [EXISTING.parts]
+    assert stop is Stop.READY
+    assert decisions(ledger) == [("기존 구조 그대로", "1위"), ("수치 조정", "1위")]
+    assert ledger.leader is not None and Structure(**ledger.leader["structure"]).parts == EXISTING.parts
 
 
 def test_swaps_the_weakest_slot_when_tuning_is_not_enough() -> None:
     def scorer(s: Structure, m: Mistake) -> Mark:
         cells: dict[str, float] = {slot: 20.0 for slot in CELLS} | {Slot.MISTAKE: 20.0 if s.parts[Slot.MISTAKE] == "replay" else 0.0}
-        return Mark(sum(cells.values()), cells, {slot: 25.0 for slot in CELLS}, 0)
+        return Mark(sum(cells.values()), cells, {slot: 25.0 for slot in CELLS}, False)
 
     fake = Fake(scorer, needed=80)
     stop, ledger, _ = run(fake)
-    assert stop is Stop.PASSED
+    assert stop is Stop.READY
     assert ledger.leader is not None and ledger.leader["structure"]["parts"]["mistake"] == "replay"
     assert ("mistake 칸의 부품 바꿈", "1위") in decisions(ledger)
     assert decisions(ledger)[1][0] == "수치 조정"  # 부품을 바꾸기 전에 수치부터 맞춘다
@@ -97,7 +92,7 @@ def test_changes_two_slots_together_when_one_is_not_enough() -> None:
         return even(20 if pair else 10)
 
     stop, ledger, _ = run(Fake(scorer))
-    assert stop is Stop.PASSED
+    assert stop is Stop.READY
     assert ledger.leader is not None
     assert (ledger.leader["structure"]["parts"]["idea"], ledger.leader["structure"]["parts"]["answer"]) == ("pass", "classify")
 
@@ -105,17 +100,17 @@ def test_changes_two_slots_together_when_one_is_not_enough() -> None:
 def test_asks_for_a_new_part_and_goes_on_when_it_arrives(extra_part: Callable[[Slot, str], None]) -> None:
     def scorer(s: Structure, m: Mistake) -> Mark:
         cells: dict[str, float] = {slot: 20.0 for slot in CELLS} | {Slot.GAIN: 20.0 if s.parts[Slot.GAIN] == "brand_new" else 0.0}
-        return Mark(sum(cells.values()), cells, {slot: 25.0 for slot in CELLS}, 0, ("얻는 것이 비었음",))
+        return Mark(sum(cells.values()), cells, {slot: 25.0 for slot in CELLS}, False, "", ("얻는 것이 비었음",))
 
     fake = Fake(scorer, needed=80)
     stop, ledger, loop = run(fake)
-    assert stop is Stop.NEEDS_PART and not fake.examined
+    assert stop is Stop.NEEDS_PART
     assert ledger.wanted is not None and ledger.wanted["slot"] == "gain"
     assert not any(loop.held(name) for name in ledger.wanted["examples"])  # 남겨 둔 문항은 보여 주지 않는다
 
     extra_part(Slot.GAIN, "brand_new")
     stop, ledger, _ = run(fake, ledger)
-    assert stop is Stop.PASSED and ledger.wanted is None
+    assert stop is Stop.READY and ledger.wanted is None
     assert ledger.leader is not None and ledger.leader["structure"]["parts"]["gain"] == "brand_new"
 
 
@@ -145,29 +140,53 @@ def test_a_gain_that_only_shows_on_studied_questions_is_rejected() -> None:
 
 def test_more_points_do_not_excuse_more_wrong_statements() -> None:
     def scorer(s: Structure, m: Mistake) -> Mark:
-        return even(10) if s.parts == EXISTING.parts else even(20, wrong=1)
+        return even(10) if s.parts == EXISTING.parts else even(20, wrong=True)
 
     stop, ledger, _ = run(Fake(scorer))
     assert stop is Stop.NEEDS_PART
     assert any("틀린 말" in s["why"] for s in ledger.steps)
 
 
-def test_stops_after_failing_the_exam_in_a_row() -> None:
-    order = {name: i for i, name in enumerate(("contrast", "pass", "pass_linked"))}
+def test_a_failed_exam_goes_on_with_another_structure_and_a_passed_one_ends_it() -> None:
+    order = {name: i for i, name in enumerate(PARTS[Slot.GAIN])}
+    fake = Fake(lambda s, m: even(16 + order[s.parts[Slot.GAIN]]))
+    stop, ledger, loop = run(fake)
+    assert stop is Stop.READY and ledger.leader is not None
+    first = ledger.leader["structure"]
+    loop.record_exam(Exam(65.0, False))
+    with pytest.raises(RoundChanged, match="이미"):  # 같은 구조로 두 번 보지 않는다
+        loop.record_exam(Exam(90.0, True))
+    stop, ledger, loop = run(fake, ledger)
+    assert stop is Stop.READY and ledger.leader is not None and ledger.leader["structure"] != first
+    loop.record_exam(Exam(75.0, True))
+    stop, ledger, _ = run(fake, ledger)
+    assert stop is Stop.PASSED and ledger.exams == 2
+
+
+def test_stops_when_the_sealed_exams_are_used_up() -> None:
+    fake = Fake(lambda s, m: even(20))
+    _, ledger, loop = run(fake, max_exams=1)
+    loop.record_exam(Exam(10.0, False))
+    assert run(fake, ledger, max_exams=1)[0] is Stop.SPENT
+
+
+def test_the_lower_group_decides() -> None:
+    """한쪽 문항만 잘하는 구조는 앞서지 못하고, 낮은 쪽에서 잃은 칸부터 고친다."""
 
     def scorer(s: Structure, m: Mistake) -> Mark:
-        return even(16 + order.get(s.parts[Slot.IDEA], 0) + 3 * (s.parts[Slot.GAIN] != "contrast"))
+        quiet = int(m.id[1:]) % 3 == 0
+        cells: dict[str, float] = {slot: 20.0 for slot in CELLS}
+        if quiet:
+            cells[Slot.ANSWER] = 20.0 if s.parts[Slot.ANSWER] == "classify_or_own" else 0.0
+        elif s.parts[Slot.IDEA] != "contrast":
+            cells[Slot.IDEA] = 25.0
+        return Mark(sum(cells.values()), cells, {slot: 25.0 for slot in CELLS}, False, "없음" if quiet else "있음")
 
-    fake = Fake(scorer, exams=[False] * 10)
-    stop, ledger, _ = run(fake, patience=2)
-    assert stop is Stop.TIRED and ledger.exams == 2
-    assert len({s.key for s in fake.examined}) == 2  # 같은 구조로 두 번 보지 않는다
-
-
-def test_a_dry_run_never_opens_the_exam() -> None:
-    fake = Fake(lambda s, m: even(20))
-    stop, _, _ = run(fake, max_exams=0)
-    assert stop is Stop.SPENT and not fake.examined
+    fake = Fake(scorer, needed=99)
+    _, ledger, loop = run(fake)
+    swaps = [s["how"] for s in ledger.steps if "바꿈" in s["how"]]
+    assert swaps[0] == "answer 칸의 부품 바꿈"
+    assert loop.losses(EXISTING)[0][0] is Slot.ANSWER
 
 
 def test_resuming_refuses_a_changed_judge_or_a_changed_part() -> None:
@@ -180,25 +199,38 @@ def test_resuming_refuses_a_changed_judge_or_a_changed_part() -> None:
         run(Fake(lambda s, m: even(11)), ledger)
 
 
-def test_an_interrupted_exam_leaves_the_ledger_as_it_was(tmp_path: Path) -> None:
-    class Broken(Fake):
-        def exam(self, structure: Structure) -> Exam:
-            raise RuntimeError("끊김")
-
-    path = tmp_path / "ledger.json"
-    fake = Broken(lambda s, m: even(20))
-    with pytest.raises(RuntimeError, match="끊김"):
-        Loop(Ledger(), fake, fake, Rules(trials=2), path).run()
-    saved = Ledger.read(path)
-    assert saved.exams == 0 and saved.leader is not None
-    stop, ledger, _ = run(Fake(lambda s, m: even(20)), saved)
-    assert stop is Stop.PASSED and ledger.exams == 1
+def test_the_ledger_on_disk_is_enough_to_go_on(tmp_path: Path) -> None:
+    """사용량이 떨어져 끊겨도 마지막 걸음부터 이어 간다."""
+    path, fake = tmp_path / "ledger.json", Fake(lambda s, m: even(10))
+    loop = Loop(Ledger(), fake, fake, Rules(trials=2), path)
+    loop.step()
+    loop.step()
+    loop.ledger.write(path)
+    done = len(Ledger.read(path).steps)
+    stop, ledger, _ = run(fake, Ledger.read(path), trials=2)
+    assert stop is Stop.NEEDS_PART
+    assert decisions(ledger)[:done] == decisions(loop.ledger)[:done]
+    assert sum(how == "수치 조정" for how, _ in decisions(ledger)) == 1
 
 
 def test_chance_better_pairs_the_same_questions() -> None:
-    old = {f"q{i}": float(i) for i in range(20)}
-    assert chance_better({k: v + 1 for k, v in old.items()}, old) == 1.0
-    assert chance_better(old, old) == 0.0
+    old, groups = {f"q{i}": float(i) for i in range(20)}, {f"q{i}": "" for i in range(20)}
+    assert chance_better({k: v + 1 for k, v in old.items()}, old, groups) == 1.0
+    assert chance_better(old, old, groups) == 0.0
+
+
+def test_the_real_judge_agrees_with_the_graders_own_report() -> None:
+    from evals_cause.review import grade as grading
+    from evals_cause.review.items import practice
+    from experiments.review_loop.judge import ReviewJudge
+
+    judge, text = ReviewJudge(), Cell(text="e4 폰을 잡아요.")
+    answers = {m.id: Review(mistake=text) if i % 2 else Review() for i, m in enumerate(judge.practice())}
+    marks = [judge.mark(m, answers[m.id]) for m in judge.practice()]
+    theirs = grading.score(practice(), answers)
+    assert judge.passes(marks) == theirs.passed
+    assert round(Loop.total({str(i): m for i, m in enumerate(marks)}), 1) == theirs.total
+    assert sum(m.wrong for m in marks) == sum(bool(g.wrong) or g.invented for g in theirs.graded)
 
 
 def test_tuning_keeps_the_start_when_nothing_is_better() -> None:

@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import os
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from evals_cause.review.contract import Mistake, Review
 from experiments.review_loop.engine import RememberingEngine
@@ -37,6 +38,16 @@ def _one(job: tuple[Structure, Mistake]) -> Written:
     calls, ms = _engine.calls, _engine.ms
     review = _loop.run_until_complete(write(*job, _engine))
     return Written(review, _engine.calls - calls, _engine.ms - ms)
+
+
+def write_one(mistake: Mistake, config: Mapping[str, Any]) -> Review:
+    """채점하는 쪽이 봉인된 문항을 하나씩 넘길 때 부른다. config는 구조를 적은 JSON이다.
+
+    python -m evals_cause.review.run --writer experiments.review_loop.bench:write_one --config 구조.json
+    봉인된 문항의 국면이 디스크에 남지 않도록 기억은 메모리에만 둔다."""
+    if _engine is None:
+        _start(Path(":memory:"))
+    return _one((Structure.model_validate(config), mistake)).review
 
 
 class Writers:

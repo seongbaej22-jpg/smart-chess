@@ -3,11 +3,12 @@
 python -m experiments.review_loop.loop            # 멈출 때까지 돈다
 python -m experiments.review_loop.loop --status
 python -m experiments.review_loop.loop --new-round
+python -m experiments.review_loop.loop --exam 72.5 합격   # 봉인된 시험의 결과를 적는다
 
 순서
 1. 기존 구조(PR 7의 MoveReasoner)를 그대로 채점한다.
 2. 기존 구조의 수치를 연습 문항으로 조정한다.
-3. 연습에서 합격 기준을 넘으면 봉인된 모의고사를 본다. 합격하면 끝난다.
+3. 연습에서 합격 기준을 넘으면 멈춘다. 봉인된 시험은 채점하는 쪽이 열쇠를 갖고 한 번 본다. 결과를 적으면 이어 간다.
 4. 넘지 못하면 점수를 가장 많이 잃은 칸부터 다른 부품으로 바꿔 본다. 나아지면 그 구조의 수치를 다시 조정한다(2로).
 5. 있는 부품으로 더 나아지지 않으면 멈추고, 어느 칸에 어떤 부품이 필요한지 적어 둔다. 새 부품을 더하고 다시 돌리면 이어 간다.
 
@@ -41,8 +42,7 @@ CELLS = (Slot.IDEA, Slot.MISTAKE, Slot.ANSWER, Slot.GAIN)
 @dataclass(frozen=True)
 class Rules:
     confidence: float = 0.9  # 연습 문항을 다시 뽑아 봐도 1위를 앞서는 비율이 이만큼은 되어야 1위를 바꾼다
-    max_exams: int = 8  # 한 라운드에서 모의고사를 보는 횟수
-    patience: int = 3  # 모의고사에 이만큼 잇달아 떨어지면 멈춘다
+    max_exams: int = 3  # 한 라운드에서 봉인된 시험을 보는 횟수. 한 벌은 한 번만 쓴다
     trials: int = 60  # 구조 하나의 수치를 찾는 횟수
     held_back: int = 3  # 이만큼 중 하나는 확인할 때만 쓴다
 
@@ -54,13 +54,14 @@ class Mark:
     total: float
     cells: Mapping[str, float]  # 칸 → 점수
     worth: Mapping[str, float]  # 칸 → 만점
-    wrong: int  # 틀린 말과 지어낸 말의 수
+    wrong: bool  # 틀린 말을 했거나 아이디어를 지어냈나
+    group: str = ""  # 따로 평균을 내는 문항의 종류
     why: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
 class Exam:
-    """봉인된 모의고사. 총점과 합격 여부만 받는다."""
+    """봉인된 시험. 총점과 합격 여부만 받는다."""
 
     total: float
     passed: bool
@@ -79,9 +80,7 @@ class Judge(Protocol):
         """채점기가 정한 합격 기준."""
 
     def wrong_limit(self) -> float:
-        """문항마다 틀린 말이 평균 이만큼까지는 합격할 수 있다."""
-
-    def exam(self, structure: Structure) -> Exam: ...
+        """틀린 말을 한 문항이 이 비율까지는 합격할 수 있다."""
 
 
 class Author(Protocol):
@@ -102,10 +101,10 @@ class Decision(StrEnum):
 
 
 class Stop(StrEnum):
-    PASSED = "모의고사에 합격함"
+    READY = "연습에서 합격 기준을 넘음. 봉인된 시험을 볼 차례"
+    PASSED = "봉인된 시험에 합격함"
     NEEDS_PART = "있는 부품으로는 더 나아지지 않음. 새 부품이 필요함"
-    TIRED = "모의고사에 잇달아 떨어짐"
-    SPENT = "모의고사를 정해 둔 횟수만큼 모두 봄"
+    SPENT = "봉인된 시험을 정해 둔 횟수만큼 모두 봄"
 
 
 # --- 장부 ---------------------------------------------------------------------------
@@ -114,13 +113,13 @@ class Stop(StrEnum):
 @dataclass
 class Ledger:
     version: str = ""
-    leader: dict[str, Any] | None = None  # {"structure", "totals", "wrong", "ready"}
+    leader: dict[str, Any] | None = None  # {"structure", "totals", "groups", "wrong", "ready"}
     tuned: list[str] = field(default_factory=list)  # 수치를 찾아 본 모양
     tried: list[str] = field(default_factory=list)  # 채점해 본 모양
-    examined: list[str] = field(default_factory=list)
+    examined: list[str] = field(default_factory=list)  # 봉인된 시험에 떨어진 구조
     steps: list[dict[str, Any]] = field(default_factory=list)
     exams: int = 0
-    stale: int = 0
+    passed: bool = False
     stop: str | None = None
     wanted: dict[str, Any] | None = None  # 새 부품이 필요할 때, 어느 칸에서 무엇이 모자랐나
 
@@ -136,12 +135,30 @@ class Ledger:
         spare.replace(path)  # 쓰다가 끊겨도 앞의 장부가 남는다
 
 
-def chance_better(new: Mapping[str, float], old: Mapping[str, float], rounds: int = 4000) -> float:
-    """같은 문항끼리 짝지어 다시 뽑았을 때, 새 점수의 합이 더 높은 비율."""
-    gaps, picker = [new[k] - old[k] for k in sorted(old)], random.Random(0)
-    if not gaps:
-        return 0.0
-    return sum(sum(picker.choices(gaps, k=len(gaps))) > 0 for _ in range(rounds)) / rounds
+def overall(totals: Mapping[str, float], groups: Mapping[str, str]) -> float:
+    """종류마다 평균을 내고 가장 낮은 것. 늘 기권하거나 늘 단정하는 구조가 한쪽 점수로 다른 쪽을 가리지 못한다."""
+    found: dict[str, list[float]] = {}
+    for name, total in totals.items():
+        found.setdefault(groups[name], []).append(total)
+    return min(map(fmean, found.values()))
+
+
+def chance_better(
+    new: Mapping[str, float], old: Mapping[str, float], groups: Mapping[str, str], rounds: int = 4000
+) -> float:
+    """종류 안에서 같은 문항끼리 짝지어 다시 뽑았을 때, 새 종합 점수가 더 높은 비율."""
+    kinds: dict[str, list[tuple[float, float]]] = {}
+    for name in sorted(old):
+        kinds.setdefault(groups[name], []).append((new[name], old[name]))
+    picker, ahead = random.Random(0), 0
+    for _ in range(rounds):
+        means = [
+            (fmean(x for x, _ in drawn), fmean(y for _, y in drawn))
+            for pairs in kinds.values()
+            if (drawn := picker.choices(pairs, k=len(pairs)))
+        ]
+        ahead += min(x for x, _ in means) > min(y for _, y in means) + 1e-9
+    return ahead / rounds
 
 
 # --- 고리 ---------------------------------------------------------------------------
@@ -190,8 +207,12 @@ class Loop:
             ledger.tuned.append(leader.shape)
             self._consider(self._tune(leader), "수치 조정")
             return None
+        if ledger.passed:
+            return Stop.PASSED
+        if ledger.exams >= self.rules.max_exams:
+            return Stop.SPENT
         if ledger.leader["ready"] and leader.key not in ledger.examined:
-            return self._exam(leader)
+            return Stop.READY
         if self._swap(leader):
             return None
         ledger.wanted = self._request(leader)
@@ -221,7 +242,8 @@ class Loop:
         found = self.marks(candidate)
         new = {k: m.total for k, m in found.items()}
         held = {k for k in new if self.held(k)}
-        chance = chance_better(new, old)
+        groups = {k: m.group for k, m in found.items()}
+        chance = chance_better(new, old, groups)
         rise = fmean(new[k] - old[k] for k in held) if held else 0.0
         wrong = fmean(m.wrong for m in found.values())
         limit = max(self._judge.wrong_limit(), self.ledger.leader["wrong"])
@@ -230,7 +252,7 @@ class Loop:
         elif rise < 0:
             why = f"남겨 둔 문항에서는 문항당 {-rise:.1f}점 내려감"
         elif wrong > limit:
-            why = f"틀린 말이 문항당 {wrong:.2f}개로 늘어남"
+            why = f"틀린 말을 한 문항이 {wrong:.0%}로 늘어남"
         else:
             self._lead(candidate, how, chance)
             return True
@@ -242,6 +264,7 @@ class Loop:
         self.ledger.leader = {
             "structure": structure.model_dump(mode="json"),
             "totals": {k: m.total for k, m in found.items()},
+            "groups": {k: m.group for k, m in found.items()},
             "wrong": fmean(m.wrong for m in found.values()),
             "ready": self._judge.passes(list(found.values())),
         }
@@ -252,14 +275,15 @@ class Loop:
         found = self.marks(structure)
         if structure.shape not in self.ledger.tried:
             self.ledger.tried.append(structure.shape)
-        study = [m.total for k, m in found.items() if not self.held(k)]
-        check = [m.total for k, m in found.items() if self.held(k)]
+        study = {k: m for k, m in found.items() if not self.held(k)}
+        check = {k: m for k, m in found.items() if self.held(k)}
         self.ledger.steps.append(
             {
                 "how": how,
                 "structure": structure.model_dump(mode="json"),
-                "study": round(fmean(study), 2) if study else None,
-                "check": round(fmean(check), 2) if check else None,
+                "total": round(self.total(found), 1),
+                "study": round(self.total(study), 1) if study else None,
+                "check": round(self.total(check), 1) if check else None,
                 "wrong": round(fmean(m.wrong for m in found.values()), 3),
                 "chance_better": None if chance is None else round(chance, 3),
                 "decision": decision.value,
@@ -267,23 +291,33 @@ class Loop:
             }
         )
 
+    @staticmethod
+    def total(marks: Mapping[str, Mark]) -> float:
+        return overall({k: m.total for k, m in marks.items()}, {k: m.group for k, m in marks.items()})
+
+    def _score(self, candidate: Structure) -> float:
+        return self.total(self.marks(candidate, every=False))
+
     # 수치 조정
 
     def _tune(self, structure: Structure) -> Structure:
         from experiments.review_loop.tune import tune
 
-        def score(candidate: Structure) -> float:
-            return fmean(m.total for m in self.marks(candidate, every=False).values())
-
-        return tune(structure, score, self.rules.trials)
+        return tune(structure, self._score, self.rules.trials)
 
     # 부품 바꾸기
 
     def losses(self, structure: Structure) -> list[tuple[Slot, float]]:
-        """칸마다 놓친 점수. 많이 놓친 칸부터."""
-        found = self.marks(structure, every=False).values()
+        """종합 점수를 정하는 종류의 문항에서 칸마다 놓친 점수. 많이 놓친 칸부터."""
+        found = self._weakest(structure).values()
         lost = {slot: fmean(m.worth.get(slot, 0.0) - m.cells.get(slot, 0.0) for m in found) for slot in CELLS}
         return sorted(lost.items(), key=lambda item: -item[1])
+
+    def _weakest(self, structure: Structure) -> dict[str, Mark]:
+        """본 문항 가운데 평균이 가장 낮은 종류."""
+        found = self.marks(structure, every=False)
+        kinds = {m.group: {k: n for k, n in found.items() if n.group == m.group} for m in found.values()}
+        return min(kinds.values(), key=self.total)
 
     def _swap(self, leader: Structure) -> bool:
         """한 칸, 그래도 안 되면 두 칸의 부품을 바꿔 본다. 아직 안 해 본 모양이 있으면 하나를 골라 견주고 참을 돌려준다."""
@@ -303,39 +337,42 @@ class Loop:
 
     def _try_best(self, candidates: Sequence[Structure], how: str) -> bool:
         """본 문항으로 하나를 고르고, 그 하나만 남겨 둔 문항까지 써서 1위와 견준다."""
-        scored = [(fmean(m.total for m in self.marks(s, every=False).values()), s.key, s) for s in candidates]
+        scored = [(self._score(s), s.key, s) for s in candidates]
         best = max(scored, key=lambda item: item[:2])[2]
         self._consider(best, how)
         self.ledger.tried += [s.shape for s in candidates if s.shape not in self.ledger.tried]
         return True
 
-    # 모의고사
+    # 봉인된 시험
 
-    def _exam(self, leader: Structure) -> Stop | None:
-        ledger, rules = self.ledger, self.rules
-        if ledger.stale >= rules.patience:
-            return Stop.TIRED
-        if ledger.exams >= rules.max_exams:
-            return Stop.SPENT
-        exam = self._judge.exam(leader)  # 끝까지 보지 못하면 여기서 멈추고, 장부에는 아무것도 남지 않는다
+    def record_exam(self, exam: Exam) -> None:
+        """채점하는 쪽이 지금 1위로 본 시험의 결과를 적는다."""
+        ledger = self.ledger
+        if ledger.leader is None or not ledger.leader["ready"]:
+            raise RoundChanged("시험을 볼 구조가 없습니다")
+        leader = Structure(**ledger.leader["structure"])
+        if leader.key in ledger.examined or ledger.passed:
+            raise RoundChanged("이 구조의 결과는 이미 적었습니다")
         ledger.exams += 1
-        ledger.examined.append(leader.key)
-        ledger.stale = 0 if exam.passed else ledger.stale + 1
+        ledger.passed = exam.passed
+        if not exam.passed:
+            ledger.examined.append(leader.key)
         decision = Decision.PASSED if exam.passed else Decision.FAILED
-        self._note(leader, f"모의고사 {ledger.exams}번째", decision, f"총점 {exam.total:g}", None)
-        return Stop.PASSED if exam.passed else None
+        self._note(leader, f"봉인된 시험 {ledger.exams}번째", decision, f"종합 {exam.total:g}", None)
+        self._write()
 
     # 새 부품 부탁하기
 
     def _request(self, leader: Structure) -> dict[str, Any]:
         """본 문항에서만 뽑는다. 남겨 둔 문항의 답을 읽고 부품을 만들면 확인이 되지 않는다."""
         slot, lost = self.losses(leader)[0]
-        found = self.marks(leader, every=False)
+        found = self._weakest(leader)
         missed = sorted(found.items(), key=lambda item: item[1].cells.get(slot, 0.0) - item[1].worth.get(slot, 0.0))
         causes = Counter(line for m in found.values() for line in m.why)
         return {
             "slot": slot.value,
-            "lost_per_question": round(lost, 2),
+            "group": next(iter(found.values())).group,
+            "lost_per_question": round(lost, 1),
             "parts_tried": sorted(PARTS[slot]),
             "common_reasons": causes.most_common(8),
             "examples": [name for name, _ in missed[:12]],
@@ -346,17 +383,17 @@ class Loop:
 
 
 def report(ledger: Ledger, rules: Rules) -> str:
-    lines = [f"모의고사 {ledger.exams}/{rules.max_exams}번, 해 본 모양 {len(ledger.tried)}개"]
+    lines = [f"해 본 모양 {len(ledger.tried)}개, 봉인된 시험 {ledger.exams}/{rules.max_exams}번"]
     for i, step in enumerate(ledger.steps, start=1):
         chance = "" if step["chance_better"] is None else f", 1위를 앞설 가능성 {step['chance_better']:.0%}"
         lines.append(
             f"{i}. {step['how']}: {step['decision']} ({step['why']}). "
-            f"본 문항 {step['study']}, 남겨 둔 문항 {step['check']}, 틀린 말 {step['wrong']}{chance}"
+            f"종합 {step['total']}(본 문항 {step['study']}, 남겨 둔 문항 {step['check']}), 틀린 말 {step['wrong']:.0%}{chance}"
         )
     if ledger.stop:
         lines.append(f"멈춤: {ledger.stop}")
     if ledger.wanted:
-        lines.append(f"필요한 부품: {ledger.wanted['slot']} 칸(문항당 {ledger.wanted['lost_per_question']}점을 놓침)")
+        lines.append(f"필요한 부품: {ledger.wanted['slot']} 칸({ledger.wanted['group']}에서 문항당 {ledger.wanted['lost_per_question']}점을 놓침)")
     return "\n".join(lines)
 
 
@@ -364,11 +401,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="복기 설명 구조를 스스로 고치는 고리")
     parser.add_argument("--status", action="store_true")
     parser.add_argument("--new-round", action="store_true", help="장부를 비우고 새 라운드를 연다")
-    parser.add_argument("--dry-run", action="store_true", help="연습만 하고 모의고사는 보지 않는다")
+    parser.add_argument("--exam", nargs=2, metavar=("종합", "합격|불합격"), help="봉인된 시험의 결과를 적고 이어 간다")
     parser.add_argument("--trials", type=int, default=Rules.trials)
     parser.add_argument("--ledger", type=Path, default=LEDGER)
     args = parser.parse_args()
-    rules = Rules(trials=args.trials, max_exams=0 if args.dry_run else Rules.max_exams)
+    rules = Rules(trials=args.trials)
     ledger = Ledger() if args.new_round else Ledger.read(args.ledger)
     if not args.status:
         from experiments.review_loop.bench import Writers
@@ -376,7 +413,10 @@ def main() -> int:
 
         with Writers() as writers:
             try:
-                Loop(ledger, ReviewJudge(writers), writers, rules, args.ledger).run()
+                loop = Loop(ledger, ReviewJudge(), writers, rules, args.ledger)
+                if args.exam:
+                    loop.record_exam(Exam(float(args.exam[0]), args.exam[1] == "합격"))
+                loop.run()
             except RoundChanged as stop:
                 print(stop, file=sys.stderr)
                 return 3

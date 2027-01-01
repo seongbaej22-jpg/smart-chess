@@ -22,7 +22,8 @@ class RememberingEngine(StockfishEngine):
     def __init__(self, store: Path, path: str | None = None) -> None:
         super().__init__(path)
         self._name = Path(path or find_stockfish()).name
-        store.parent.mkdir(parents=True, exist_ok=True)
+        if str(store) != ":memory:":
+            store.parent.mkdir(parents=True, exist_ok=True)
         self._store = sqlite3.connect(store, timeout=60, isolation_level=None)
         self._store.execute("PRAGMA journal_mode=WAL")
         self._store.execute("PRAGMA synchronous=OFF")
