@@ -24,17 +24,18 @@ class Does(IntEnum):
     FORK = 2
     CHASE = 3  # 그대로 두면 손해를 보는 기물을 만든다
     PIN = 4
-    BLOCKADE = 5  # 통과한 폰의 길을 막는다
-    RUN = 6  # 통과한 폰을 민다
-    STOP = 7  # 상대가 두려던 수를 못 두게 한다
-    PASS = 8  # 맞바꾼 뒤 막을 폰이 없는 폰이 생긴다
-    PAWNS = 9  # 되잡는 쪽의 폰을 겹치게 한다
-    CASTLE = 10  # 캐슬링하지 못하게 한다
-    LURE = 11  # 기물을 내주고 이어서 다른 일을 한다
-    FILE = 12  # 열린 파일을 차지한다
-    KING = 13  # 킹 옆 칸을 겨눈다
-    HIT_PAWN = 14
-    TRADE = 15  # 기물을 맞바꾼다
+    GUARD = 5  # 다른 기물을 지키던 기물을 맞바꿔 없앤다
+    BLOCKADE = 6  # 통과한 폰의 길을 막는다
+    RUN = 7  # 통과한 폰을 민다
+    STOP = 8  # 상대가 두려던 수를 못 두게 한다
+    PASS = 9  # 맞바꾼 뒤 막을 폰이 없는 폰이 생긴다
+    PAWNS = 10  # 되잡는 쪽의 폰을 겹치게 한다
+    CASTLE = 11  # 캐슬링하지 못하게 한다
+    LURE = 12  # 기물을 내주고 이어서 다른 일을 한다
+    FILE = 13  # 열린 파일을 차지한다
+    KING = 14  # 킹 옆 칸을 겨눈다
+    HIT_PAWN = 15
+    TRADE = 16  # 기물을 맞바꾼다
 
 
 @dataclass(frozen=True)
@@ -64,8 +65,10 @@ def deeds(board: chess.Board, move: str, whose: str = "내", wanted: tuple[str, 
     found: list[Deed] = []
     if board.is_capture(step):
         found += _swap(board, step, whose)
+    if board.is_capture(step) and found:  # 맞바꾼 다음 수가 하는 일까지 본다
+        found += _lure(then, step, line, whose)
     if best_exchange(then, step.to_square) > 0:  # 둔 기물이 그냥 잡힌다면 그 기물이 한 일은 없는 셈이다
-        return sorted(found + _lure(then, step, line, whose), key=lambda d: d.does)
+        return sorted(found or _lure(then, step, line, whose), key=lambda d: d.does)
     if not then.is_check():
         found += _mate(then, whose)
     found += _hits(board, then, step, whose)
@@ -82,10 +85,10 @@ def _lure(then: chess.Board, step: chess.Move, line: tuple[str, ...], whose: str
     if len(line) < 3 or line[1][2:4] != chess.square_name(step.to_square):
         return []
     taken = after(then, line[1])
-    told = [d for d in deeds(taken, line[2], whose) if d.does is not Does.LURE]
+    told = [d for d in deeds(taken, line[2], whose) if d.does not in (Does.LURE, Does.TRADE)]
     if not told:
         return []
-    return [Deed(Does.LURE, told[0].squares, f"내주고, 이어서 {sent(taken, line[2])} {told[0].goal}", f"{josa(piece(then, step.to_square), '을/를')} 잡으면 상대가 이어서 {acts(taken, line[2])}. 그러면 {told[0].hurt}", told[0].spared)]
+    return [Deed(Does.LURE, told[0].squares, f"{'내주고' if then.piece_type_at(step.to_square) == chess.PAWN else '맞바꾸고'}, 이어서 {sent(taken, line[2])} {told[0].goal}", f"{josa(piece(then, step.to_square), '을/를')} 잡으면 상대가 이어서 {acts(taken, line[2])}. 그러면 {told[0].hurt}", told[0].spared)]
 
 
 def _mate(then: chess.Board, whose: str) -> list[Deed]:
@@ -159,7 +162,7 @@ def _fork(then: chess.Board, step: chess.Move, squares: tuple[chess.Square, ...]
 
 def _faces(then: chess.Board, mover: chess.Square, target: chess.Square) -> bool:
     same = then.piece_type_at(mover) == then.piece_type_at(target)
-    return same and any(m.from_square == target and m.to_square == mover for m in then.legal_moves)
+    return same and then.piece_type_at(mover) != chess.PAWN and any(m.from_square == target and m.to_square == mover for m in then.legal_moves)
 
 
 def _pins(board: chess.Board, then: chess.Board, whose: str) -> list[Deed]:
@@ -258,6 +261,11 @@ def _swap(board: chess.Board, step: chess.Move, whose: str) -> list[Deed]:
     found = [Deed(Does.TRADE, (step.to_square,), f"{josa(name, '을/를')} 맞바꿔 없애려고", f"{josa(name, '이/가')} 맞바꿔져 사라져요", f"{josa(name, '이/가')} 그대로 남아요")]
     if len({m.from_square for m in backs}) == 1:
         later = after(then, backs[0].uci())
+        guarded = [s for s in board.attacks(step.to_square) if board.color_at(s) is not None and board.color_at(s) != board.turn]
+        idle, now = _hanging(board, not board.turn), _hanging(later, not board.turn)
+        if left := [s for s in guarded if s in now and s not in idle and later.piece_type_at(s) is not None]:
+            ward = piece(board, max(left, key=lambda s: (value(board, s), s)))
+            found.append(Deed(Does.GUARD, (step.to_square,), f"{whose} {josa(ward, '을/를')} 지키던 {josa(piece(board, step.to_square), '을/를')} 없애려고", f"{whose} {josa(ward, '을/를')} 지키던 기물이 사라져요", f"{josa(piece(board, step.to_square), '이/가')} 남아 {josa(ward, '을/를')} 계속 지켜요"))
         for pawn in later.pieces(chess.PAWN, board.turn):
             if is_passed(later, pawn, board.turn) and not is_passed(board, pawn, board.turn):
                 name = f"{chess.square_name(pawn)} 폰"

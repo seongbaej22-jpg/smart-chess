@@ -12,7 +12,7 @@ import chess
 
 from app.coach.korean import josa
 from evals_cause.review.contract import Cell
-from experiments.review_loop.deeds import Deed, Does, deeds
+from experiments.review_loop.deeds import Deed, Does, deeds as all_deeds
 from experiments.review_loop.evidence import Evidence, after, skip, win
 from experiments.review_loop.parts import (
     Draft, Params, Plan, Slot, _best_line, _works, answer_avoid, gain_both, mistake_why, part, PARTS,
@@ -23,6 +23,11 @@ _KEY = {
     "share": (0.5, 0.2, 0.9, 0.05),  # 그 수만 못 두게 하면 손해의 이만큼이 사라져야 그 수가 까닭이다
     "hurts": (4.0, 0.0, 12.0, 1.0),  # 내가 한 수 쉬었을 때도 이길 가망이 이만큼(%p)은 떨어져야 상대의 계획이다
 }
+
+
+def deeds(board: chess.Board, move: str, whose: str = "내", wanted: tuple[str, ...] = (), line: tuple[str, ...] = ()) -> list[Deed]:
+    """맞바꾼다는 말만으로는 그래서 왜 좋은지가 남는다. 그것 말고 할 말이 있을 때만 말한다."""
+    return [x for x in all_deeds(board, move, whose, wanted, line) if x.does is not Does.TRADE]
 
 
 @dataclass(frozen=True)
@@ -122,8 +127,14 @@ async def mistake_place(e: Evidence, d: Draft, p: Params) -> Cell | None:
     if key is None:
         return await mistake_why(e, d, p)
     board, mine = after(e.board, e.mistake.mine), done(e.board, e.mistake.mine)
-    then = "내가 " if key.does[0].does is Does.LURE else "그러면 "
-    what = f"상대가 {acts(board, key.move)}. {then}{key.does[0].hurt}."
+    told, moved = key.does[0], chess.parse_square(e.mistake.mine[2:4])
+    helped = planned and d.plan is not None and moved in told.squares and not any(told.same(x) for x in d.plan.deeds)
+    if planned and not helped and d.plan is not None:  # 아이디어에서 한 말을 이어서 한다
+        told = next((x for x in key.does if x.same(d.plan.deeds[0])), told)
+    lead = "내가 " if told.does is Does.LURE else "그러면 "
+    what = f"상대가 {acts(board, key.move)}. {lead}{told.hurt}."
+    if helped:
+        return Cell(text=f"{josa(mine, '은/는')} 그 계획을 막지 않고 오히려 도와줬어요. {what}", line=key.line[:3])
     if d.plan is not None and (planned or d.plan.move == key.move):
         return Cell(text=f"{josa(mine, '은/는')} 그 계획을 막지 못했어요. {what}", line=key.line[:3])
     return Cell(text=f"{josa(mine, '은/는')} 약점을 남겨요. {what}", line=key.line[:3])
@@ -139,7 +150,12 @@ async def _handled(e: Evidence, d: Draft, p: Params, move: str, hurt: tuple[Deed
     if mine.to_square == step.from_square:
         return f"{how} 그 일을 할 기물부터 없애요.", line
     if mine.from_square in main.squares:
-        return f"상대가 노리던 {josa(piece(e.board, mine.from_square), '을/를')} 먼저 {chess.square_name(mine.to_square)}로 옮겨 피해요.", line
+        name, to = piece(e.board, mine.from_square), chess.square_name(mine.to_square)
+        if main.does in (Does.STOP, Does.BLOCKADE):
+            return f"막히기 전에 {josa(name, '을/를')} 먼저 {josa(to, '으로/로')} 보내요.", line
+        if e.board.is_capture(mine):
+            return f"상대가 노리던 {josa(name, '으로/로')} 먼저 {josa(piece(e.board, mine.to_square), '을/를')} 잡으며 피해요.", line
+        return f"상대가 노리던 {josa(name, '을/를')} 먼저 {josa(to, '으로/로')} 옮겨 피해요.", line
     if step not in best.legal_moves:
         if best.is_check():
             return f"{how} 체크부터 걸어요. 상대는 계획을 이어 갈 틈이 없어요.", line
@@ -212,7 +228,9 @@ async def gain_place(e: Evidence, d: Draft, p: Params) -> Cell | None:
     line, step = await _best_line(e, d), chess.Move.from_uci(d.best)
     best = after(e.board, d.best)
     left = deeds(best, move) if move is not None and chess.Move.from_uci(move) in best.legal_moves else []
-    gone = [x for x in hurt if not any(x.same(y) for y in left)]
+    gone = [x for x in hurt[:1] if not any(x.same(y) for y in left)]
+    if gone and gone[0].does is Does.GUARD and step.from_square in gone[0].squares:  # 그 기물은 자리를 떠났다
+        gone = []
     stays = gone and gone[0].does in (Does.CHASE, Does.PIN) and step.from_square not in gone[0].squares
     if stays and (said := role(e.board, gone[0].squares[-1])) is not None:
         return Cell(text=f"그래서 {josa(f'내 {piece(e.board, gone[0].squares[-1])}', '이/가')} 그대로 남아요. {said}.", line=line)
