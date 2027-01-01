@@ -25,7 +25,7 @@ from app.coach.narration import narrate
 from app.coach.questions import (
     LayerQuestion,
     asks_about_shown_move,
-    asks_why,
+    asks_about_told_move,
     read_question,
 )
 from app.coach.schemas import (
@@ -290,7 +290,7 @@ class FallbackRuleCoach:
             # 방금 옮긴 칸을 좌표로도 말한 질문. 그 수는 이미 판에 놓여 있다.
             if squares <= {hand.uci[:2], hand.uci[2:4]} and hand.uci[2:4] in squares:
                 return RuleVerdict(bind_hand(request, "손 이동과 같은 좌표"), certain=True)
-        if asks_why(text) and (told := self._told_move(text, request)):
+        if asks_about_told_move(text) and (told := self._told_move(text, request)):
             return told
         mention, actor = self._find_move(text, board, request)
         named = mention is not None

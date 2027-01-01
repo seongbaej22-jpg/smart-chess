@@ -52,7 +52,7 @@ _SYSTEM_PROMPT = """\
 - BARE_MOVE: 좌표만 말함
 - EXPLAIN_POSITION: 지금 누가 유리한지, 형세 전체에 대한 질문
 - EXPLAIN_MISTAKE: 방금 둔 수가 왜 나쁜지 질문
-- EXPLAIN_MOVE: 방금 보여 준 수가 왜 좋은지, 다른 수보다 나은 점이 무엇인지 질문
+- EXPLAIN_MOVE: 방금 보여 준 수가 왜 좋은지, 다른 수보다 나은 점이 무엇인지, 꼭 그 수여야 하는지 질문
 - WHAT_IF_MOVE: 어떤 수를 두면 어떻게 되는지 가정하는 질문
 - SUGGEST_BEST: 좋은 수나 힌트 요청
 - CONTINUE_LINE: 보여 주던 수순의 다음을 요청

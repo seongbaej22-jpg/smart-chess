@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 
 import chess
 
+from app.analyzer.move_advice import MoveAdvice, Stopped
 from app.analyzer.move_reasons import MoveReasons, track
 from app.coach.korean import KIND_KO, kind_of, other, side_of
 from app.coach.narration import lasting_weakness
@@ -143,6 +144,8 @@ class FactScope:
             scope._add_analysis(request.facts)
             if request.why is not None:
                 scope._add_reasons(request.why, request.facts)
+            if request.advice is not None:
+                scope._add_advice(request.advice)
         elif isinstance(request.facts, IllegalMoveFact):
             scope._add_illegal(request.facts)
         if request.fen is not None:
@@ -276,6 +279,31 @@ class FactScope:
                 continue
             for now in {p[reason.piece.square] for p in places if reason.piece.square in p}:
                 self._add_ref(reason.piece.model_copy(update={"square": now}))
+
+    def _add_advice(self, advice: MoveAdvice) -> None:
+        """막은 계획, 손해 보는 다른 수, 비슷하게 좋은 수에 나오는 기물과 칸."""
+        board = chess.Board(advice.fen)
+        # 캐슬링은 룩도 함께 꺼내는 수고, 목적의 값을 말할 때 룩, 퀸, 폰이 나온다
+        self.kinds |= {PieceKind.ROOK, PieceKind.QUEEN, PieceKind.PAWN}
+        for uci in (*advice.similar, *(r.move for r in advice.refuted)):
+            self._add_move(board, uci)
+        for lost in advice.refuted:
+            self.pawn_counts.add(round(lost.loss_cp / 100))
+            if lost.mated:
+                self.terms.add("체크메이트")
+        for purpose in advice.purposes:
+            self._add_ref(purpose.piece)
+        if (plan := advice.stops) is None:
+            return
+        passed = board.copy(stack=False)
+        passed.push(chess.Move.null())
+        self._add_move(passed, plan.move)
+        self._add_ref(plan.piece)
+        self._add_ref(plan.takes)
+        self.pawn_counts.add(round(plan.gain_cp / 100))
+        self._add_mate(plan.mate_in)
+        if plan.how is Stopped.CHECKED:
+            self.terms.add("체크")
 
     def _add_illegal(self, fact: IllegalMoveFact) -> None:
         self.squares |= {fact.move[:2], fact.move[2:4]}

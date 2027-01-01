@@ -17,6 +17,7 @@ from app.analyzer.evidence import (
     Layer3Plan,
     PositionDiagnosis,
 )
+from app.analyzer.move_advice import MoveAdvice
 from app.analyzer.move_reasons import MoveReasons
 from app.analyzer.proof import LedGroup
 from app.analyzer.severity import Severity
@@ -237,6 +238,8 @@ class BeatRequest(Schema):
     demonstrate: bool = True
     # facts의 수가 다른 수보다 왜 좋은지(또는 못한지). 견주지 않았으면 None
     why: MoveReasons | None = None
+    # facts의 수가 막는 계획, 다른 수의 손해, 비슷하게 좋은 수. 물어보지 않았으면 None
+    advice: MoveAdvice | None = None
     # EXPLAIN_MOVE: facts의 수부터 지금 판까지 이미 둔 수. LED와 기물 이름을 지금 판에 맞춘다
     shown: tuple[UciMove, ...] = ()
 
@@ -268,6 +271,14 @@ class MovesCompared(Event):
 
     type: Literal["moves_compared"] = "moves_compared"
     why: MoveReasons
+    elapsed_ms: float
+
+
+class MoveAdvised(Event):
+    """권하거나 설명하는 수를 다른 수, 상대의 계획과 견준 결과."""
+
+    type: Literal["move_advised"] = "move_advised"
+    advice: MoveAdvice
     elapsed_ms: float
 
 
