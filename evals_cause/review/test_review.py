@@ -23,12 +23,12 @@ RATED = Ratings.model_validate_json(ANSWERS.read_text(encoding="utf-8"))
 RATED_FACTS = {f.mistake.id: f for f in RATED.facts}
 LIMITS = {
     "이 틀로 쓴 답": (100, 100),
-    "지금 코치의 답": (0, 60),
-    "아이디어를 비움": (75, 75),
+    "지금 코치의 답": (0, 50),
+    "아이디어를 비움": (40, 40),
     "얻는 것을 비움": (75, 75),
     "뒤의 두 칸을 비움": (50, 50),
     "아이디어와 대응만": (50, 50),
-    "결과만": (40, 65),
+    "결과만": (30, 50),
     "왜가 없고 크기만": (30, 50),
     "격언만": (0, 20),
     "대응이 다른 이야기": (-50, 25),
@@ -142,6 +142,14 @@ def test_what_would_happen_if_idle_is_not_read_as_what_happens() -> None:
     assert told.answer == 25 and not told.wrong
     lie = grade(facts, Review(mistake=Cell(text="가만히 있으면 흑 비숍이 d2 퀸을 잡으려고 해요."), best="f3h4"))
     assert lie.wrong
+
+
+def test_judging_the_opponent_is_not_explaining_the_move() -> None:
+    facts = next(f for f in ITEMS if f.threat is not None)
+    good = write(facts)
+    assert good.idea is not None
+    judged = good.model_copy(update={"idea": Cell(text=good.idea.text + " 대신 다른 수가 더 좋았어요.")})
+    assert grade(facts, good).total - grade(facts, judged).total == 10
 
 
 def test_running_away_is_not_an_invented_idea() -> None:

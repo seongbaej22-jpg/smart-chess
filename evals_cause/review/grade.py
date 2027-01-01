@@ -1,6 +1,7 @@
 """복기 설명 한 편을 채점한다. 엔진 없이 facts.py의 정답과 문장만 본다.
 
 칸마다 25점이다. 맞는 것을 절반만 말하면 10점이다. 없는 일을 말하면 25점씩, 없는 아이디어를 지어내면 50점을 깎는다.
+상대의 아이디어를 빠뜨리거나 틀리면 나머지가 모두 맞아도 40점을 넘지 못한다.
 """
 
 from __future__ import annotations
@@ -19,6 +20,8 @@ from evals_cause.truth import falsehoods
 
 FULL, HALF, FALSE, INVENTED, WORDY = 25, 10, 25, 50, 10
 FLOOR = -50
+BLIND_CAP = 40  # 상대의 아이디어 없이 얻을 수 있는 가장 높은 점수. 사용자는 그런 설명 7개를 모두 낮게 보았다
+JUDGED = 10  # 상대 수의 뜻을 말할 자리에서 잘 뒀는지를 평가함
 GUESSES = 2  # 맞지 않는 방식을 이만큼 함께 대면 아무 방식이나 늘어놓은 것이다
 ROSTER = 3  # 한 칸에서 이보다 많은 종류의 기물을 대면 늘어놓은 것이다
 LONG = 240  # 네 칸을 합친 글자 수. 한 문장 35자로 일곱 문장쯤
@@ -47,6 +50,7 @@ _HELPED = re.compile(r"도[와왔운]|돕|열어|열[려렸]|비켜|풀[어려�
 _SIZE = re.compile(r"폰 ?\d|점|가치|유리|좋아[져지]|나아")
 _EVEN = re.compile(r"되찾|균형|본전|손해(?:가|를|는)? ?(?:없|안|보지)")
 _ADVICE = re.compile(r"더 좋았|좋았을|뒀어야|두는 (?:게|편이|것이)")
+_MY_MOVE = re.compile(r"(?:둔|옮긴|잡은|보낸|간|내|이|나쁜) 수|두면|옮기면|잡으면|보내면|가면|[둬겨해]서")
 _SUBJECT = re.compile(rf"([a-h][1-8]) (?:{_KIND})[이가은는] ")
 _SUFFERS = re.compile(r"잡[히혀힐]|위험|떨어[지져]|공짜|당[하해]|묶|지켜|살[아려]|안전|사라[지져]|남[아습는]")
 _SPARED = re.compile(r"안전|잃지|안 잃|안 잡|잡히지|살[아려]")
@@ -159,7 +163,7 @@ def grade(facts: Facts, review: Review) -> Graded:
     if facts.threat is not None and _NOTHING.search(idea.text):
         wrong.append("있는 노림을 없다고 함")
     cells = {
-        "idea": _idea(facts, idea, notes) if not invented else 0,
+        "idea": _idea(facts, idea, review.idea, notes) if not invented else 0,
         "mistake": _mine(facts, mine, notes),
         "answer": 0,
         "gain": _gain(facts, gain, reply, review.best or "", notes),
@@ -167,10 +171,16 @@ def grade(facts: Facts, review: Review) -> Graded:
     cells["answer"] = _answer(facts, answer, reply, review.best or "", cells["idea"] > 0, notes)
     if invented:
         notes.append("없는 아이디어를 지어냄")
-    total = sum(cells.values()) - min(2 * FALSE, FALSE * len(wrong)) - INVENTED * invented
+    earned = sum(cells.values())
+    if facts.threat is not None and not cells["idea"]:
+        earned = min(earned, BLIND_CAP)
+    total = earned - min(2 * FALSE, FALSE * len(wrong)) - INVENTED * invented
     if sum(map(len, {s.text for s in (idea, mine, answer, gain)})) > LONG:
         notes.append("너무 김")
         total -= WORDY
+    if review.idea is not None and _ADVICE.search(review.idea.text):
+        notes.append("아이디어: 상대 수의 뜻 대신 잘 뒀는지를 평가함")
+        total -= JUDGED
     return Graded(
         id=facts.mistake.id, total=max(FLOOR, total), **cells, wrong=tuple(wrong), invented=invented, notes=tuple(notes)
     )
@@ -186,6 +196,12 @@ def _own_idea(facts: Facts, cell: Cell | None) -> Cell | None:
     if len(kept) < len(lines):
         kept = [t for t in kept if not _PASSIVE.search(t)]  # "노려지던 룩이 먼저 자리를 옮기는 수예요"
     return Cell(text=" ".join(kept))
+
+
+def _fled(facts: Facts, cell: Cell) -> bool:
+    """상대 수가 내 노림을 피한 수라고 바르게 말했나."""
+    before = chess.Board(facts.mistake.fen)
+    return any(_can_take(t, before) for t in _SENTENCE.split(cell.text.strip()))
 
 
 def _can_take(text: str, board: chess.Board) -> bool:
@@ -229,10 +245,13 @@ def score(items: Iterable[Facts], reviews: Mapping[str, Review]) -> Report:
 # --- 칸별 점수 ------------------------------------------------------------------
 
 
-def _idea(facts: Facts, said: _Said, notes: list[str]) -> int:
+def _idea(facts: Facts, said: _Said, cell: Cell | None, notes: list[str]) -> int:
     threat = facts.threat
     if threat is None:
-        return FULL  # 비웠거나, 위협이 없다고 했거나, 노린다고 하지 않았다
+        if cell is None or _NOTHING.search(said.text) or _fled(facts, cell):
+            return FULL
+        notes.append("아이디어: 상대 수의 뜻과 상관없는 말")
+        return HALF
     if not said or _NOTHING.search(said.text):
         notes.append("아이디어: 상대가 무엇을 노리는지 말하지 않음")
         return 0
@@ -260,12 +279,14 @@ def _mine(facts: Facts, said: _Said, notes: list[str]) -> int:
         moved = board.piece_at(chess.parse_square(facts.mistake.mine[:2]))
         linked = bool(said.squares & {facts.mistake.mine[:2], facts.mistake.mine[2:4]})
         linked |= moved is not None and moved.symbol().upper() in said.kinds
+        linked &= bool(_MY_MOVE.search(said.text))  # 내가 무엇을 해서 그렇게 됐는지 말해야 까닭이다
     else:
         linked = bool(_LEFT.search(said.text)) or facts.fate is Fate.HELPED and bool(_HELPED.search(said.text))
     if result and linked:
         return FULL
     if named or linked and facts.fate is not Fate.OWN:
-        notes.append("내 수: " + ("아이디어와 이어 말하지 않음" if result else "그래서 무엇을 잃는지 빠짐"))
+        link = "내 수 때문이라고 말하지 않음" if facts.fate is Fate.OWN else "아이디어와 이어 말하지 않음"
+        notes.append("내 수: " + (link if result else "그래서 무엇을 잃는지 빠짐"))
         return HALF
     notes.append("내 수: 왜 나빴는지 말하지 않음")
     return 0
