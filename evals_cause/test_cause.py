@@ -8,7 +8,6 @@
 from __future__ import annotations
 
 import shutil
-from pathlib import Path
 
 import chess
 import pytest
@@ -17,9 +16,11 @@ from evals_cause.coach import Answer
 from evals_cause.edits import Edit, features, is_fair, is_loose
 from evals_cause.engine import Engine, engine_path
 from evals_cause.grade import Item, Label, grade, heart, report
-from evals_cause.items import agree, read, twin_of
+from evals_cause.items import agree, twin_of
 from evals_cause.measure import Cause, Link, Measured, Verdict, measure, share_of
 from evals_cause.reading import Said, point
+from evals_cause.score import practice
+from evals_cause.truth import falsehoods
 
 # 흑 룩이 e8, 백 킹이 e1에 있고 캐슬링 권리가 없다
 E_FILE = "r3r1k1/ppq2ppp/2pb1n2/3p4/3P2b1/2PQ1N2/PP2BPPP/R1B1K2R w - - 0 1"
@@ -106,7 +107,9 @@ def test_both_engines_must_tell_the_same_story() -> None:
         ("백 a1·h1 룩이 놀고 있어요.", {"piece:a1", "piece:h1"}),
         ("백은 캐슬링을 못 해서 e파일이 가치 있어요.", {"king:e1", "file:e"}),
         ("흑 킹은 안전해요.", {"king:g8"}),
-        ("킹이 피하는 데 수를 써야 해요.", {"king:e1"}),  # 편을 안 적으면 불리한 쪽 킹이다
+        ("e1 킹이 피하는 데 수를 써야 해요.", {"king:e1"}),
+        ("킹은 안전해야 해요.", set()),  # 편도 칸도 없으면 격언이다
+        ("e파일은 이 판에서 중요하지 않아요.", set()),
         ("열린 파일은 룩에게 좋아요.", set()),
         ("흑이 e4로 갈 수 있어요.", set()),  # 빈칸
         ("폰 하나를 더 가진 흑이 크게 앞서요.", {"material"}),
@@ -119,18 +122,18 @@ def test_both_engines_must_tell_the_same_story() -> None:
     ],
 )
 def test_reading(text: str, names: set[str]) -> None:
-    assert point(Said(text=text, fen=E_FILE), CLEAR).names == names
+    assert point(Said(text=text, fen=E_FILE), CLEAR) == names
 
 
 def test_reading_ignores_demonstrations_and_catches_ghosts() -> None:
     move = Said(text="흑 비숍이 h2의 폰을 잡아요.", fen=E_FILE, moved=True)
-    assert not point(move, CLEAR).names
-    assert point(Said(text="e8 나이트가 e2를 겨눠요.", fen=E_FILE), CLEAR).ghosts == ("e8 나이트",)
+    assert not point(move, CLEAR)
+    assert falsehoods(Said(text="e8 나이트가 e2를 겨눠요.", fen=E_FILE)) == ("없는 기물 e8 나이트",)
 
 
 def test_lights_name_the_pieces_a_count_leaves_out() -> None:
     line = Said(text="백 폰이 못 지키는 e4에 흑 기물 2개가 겹쳐요.", fen=E_FILE, lit=("e4", "e8", "f6"))
-    assert point(line, CLEAR).names == {"piece:e8", "piece:f6"}
+    assert point(line, CLEAR) == {"piece:e8", "piece:f6"}
 
 
 # --- 기본 답 -------------------------------------------------------------------
@@ -139,7 +142,12 @@ def test_lights_name_the_pieces_a_count_leaves_out() -> None:
 @pytest.mark.parametrize(
     ("lines", "label", "score"),
     [
-        (("백이 캐슬링을 못 해서 e파일이 가치 있어요.",), Label.FULL, 100),
+        # 사용자에게 보인 중급의 기본 답
+        (("백이 캐슬링을 못 해서, e파일을 잡은 흑 룩에 비숍이 묶이고 킹도 수를 써서 피해야 해요.",), Label.FULL, 100),
+        (("백이 캐슬링을 못 해서 e파일이 가치 있어요.", "백은 e2 비숍을 못 움직여요."), Label.FULL, 100),
+        (("백이 캐슬링을 못 해서 e파일이 가치 있어요.",), Label.NO_GAIN, 75),
+        (("백이 캐슬링을 못 해서 e파일이 가치 있어요.", "이 수순이면 흑이 폰 2개 가치를 벌어요."), Label.NO_GAIN, 75),
+        (("백이 캐슬링을 못 해서 e파일이 가치 있어요.", "흑은 e2 비숍을 못 움직여요."), Label.NO_GAIN, 75),  # 편이 거꾸로
         (("e8 룩이 e2를 겨눠요.", "백은 캐슬링할 권리를 잃어 킹이 바로 숨지 못해요."), Label.APART, 75),
         (("백은 캐슬링할 권리를 잃어 킹이 바로 숨지 못해요.",), Label.CAUSE, 50),
         (("d6 비숍이 좋은 자리에 있어요.",), Label.SIDE, 0),
@@ -175,19 +183,34 @@ def test_position_without_one_cause(measured: Measured, lines: tuple[str, ...], 
     assert (got.label, got.score) == (label, score)
 
 
-def test_a_core_without_conditions_needs_only_the_cause() -> None:
+def test_a_core_without_conditions_needs_the_cause_and_the_gain() -> None:
     small = link("material", "file:e", 400, 30, 25)  # 작은 원인이 기댈 뿐, 기물 차이의 값은 그대로다
     alone = gold(cause("material", 400, share=0.8), cause("file:e", 30, squares=("e8",)), links=(small,))
     got = grade(item(alone), answer("폰 하나를 더 가진 흑이 크게 앞서요."))
-    assert (got.label, got.score) == (Label.ALONE, 100)
+    assert (got.label, got.score) == (Label.ALONE, 75)
+    full = grade(item(alone), answer("폰 하나를 더 가진 흑이 크게 앞서요.", "나머지를 다 바꾸면 흑에게 폰이 남아요."))
+    assert (full.label, full.score) == (Label.FULL, 100)
 
 
 def test_neither_silence_nor_bluffing_pays() -> None:
     items = [Item(id=n, source="t", fen=E_FILE, gold=g) for n, g in (("a", CLEAR), ("b", PILED), ("c", VAGUE))]
     silent = {i.id: answer("구체적인 수순 때문이에요.") for i in items}
     bluff = {i.id: answer("백이 캐슬링을 못 해서 e파일이 가치 있어요.") for i in items}
-    assert report(items, silent, {}).total == 0
-    assert report(items, bluff, {}).total < 0
+    quiet, bold = report(items, silent, {}), report(items, bluff, {})
+    assert quiet.placement == 0 and quiet.unclear > 50
+    assert bold.placement == 75 and bold.unclear < 0
+
+
+def test_padding_costs() -> None:
+    line = "백이 캐슬링을 못 해서 e파일이 가치 있어요."
+    assert grade(item(CLEAR), answer(line, "a1 룩과 g4 비숍도 있어요.")).score == 50
+    assert grade(item(CLEAR), answer(line, "a1 룩도 있어요.", "g4 비숍도 있어요.")).score == 25
+
+
+def test_saying_what_is_not_there_costs() -> None:
+    line = "백이 캐슬링을 못 해서 e파일이 가치 있어요."
+    got = grade(item(CLEAR), answer(line, "f6 나이트가 e2 비숍과 d3 퀸을 함께 노리는 포크예요."))
+    assert got.score <= 50 and "없는 포크" in got.false
 
 
 # --- 부가 설명과 쌍둥이 --------------------------------------------------------------
@@ -199,7 +222,7 @@ def test_deeper_reason_is_scored_apart() -> None:
     canned = grade(item(CLEAR), answer(base, more=("가운데가 열리면 킹이 숨을 곳이 없어요.",)))
     again = grade(item(CLEAR), answer(base, more=(base,)))
     assert (local.why, canned.why, again.why) == (True, False, False)
-    assert local.score == canned.score == 100
+    assert local.score == canned.score == 75
 
 
 def test_same_reason_on_the_twin_is_caught() -> None:
@@ -259,8 +282,11 @@ def test_the_open_file_and_the_stuck_king_belong_together() -> None:
 
 
 def test_items_are_sound() -> None:
-    items = read(Path(__file__).with_name("items.json"))
-    assert len({i.id for i in items}) == len(items)
-    for i in items:
+    bundle = practice()
+    names = [i.id for i in bundle.items] + [t.id for t in bundle.tactics]
+    assert len(set(names)) == len(names)
+    for i in bundle.items:
         assert chess.Board(i.fen).is_valid() and i.gold.fen == i.fen
-        assert i.twin is None or chess.Board(i.twin).is_valid()
+    for t in bundle.tactics:
+        assert t.gold.is_real
+    assert all(chess.Board(fen).is_valid() for fen in bundle.questions().values())
