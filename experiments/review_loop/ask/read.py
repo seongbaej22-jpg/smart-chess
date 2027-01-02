@@ -18,8 +18,9 @@ from app.coach.korean import josa
 from experiments.review_loop.ask import concept
 from experiments.review_loop.ask.claim import Claim
 from experiments.review_loop.ask.effect import Effect
-from experiments.review_loop.ask.tell import plan
+from experiments.review_loop.ask.tell import describe, plan
 from experiments.review_loop.ask.weigh import Gauge, Link, Scales, Sheet
+from experiments.review_loop.ask.terms import Checked
 from experiments.review_loop.engine import RememberingEngine
 from experiments.review_loop.evidence import skip
 from experiments.review_loop.outlook.see import side_name
@@ -50,6 +51,15 @@ async def read(scales: Scales, board: chess.Board, most: int = 2) -> list[Plan]:
         now = board if who == board.turn else skip(board)
         if now is not None:
             found += await _plans(scales, now, most)
+    return found
+
+
+async def points(scales: Scales, board: chess.Board, most: int = 3) -> list[Checked]:
+    """이 판을 가르는 모양. 체스 용어로 부르고, 그것 하나만 없애면 형세가 달라지는 것만 든다."""
+    found: list[Checked] = []
+    for one in await scales.telling(board):
+        if len(found) < most and not any(one.mark.term.name == f.mark.term.name and one.mark.side == f.mark.side for f in found):
+            found.append(one)
     return found
 
 
@@ -87,7 +97,10 @@ async def _main() -> None:
     told = parser.parse_args()
     async with RememberingEngine(told.store) as engine:
         board = chess.Board(told.fen)
-        plans = await read(Scales(engine, Gauge(depth=told.depth)), board)
+        scales = Scales(engine, Gauge(depth=told.depth))
+        plans = await read(scales, board)
+        for one in await points(scales, board):
+            print(f"[눈여겨볼 점] {describe(one, board)}")
         for who in (board.turn, not board.turn):
             print(f"[{side_name(who)}] {said(plans, who)}")
 

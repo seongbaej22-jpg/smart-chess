@@ -11,6 +11,8 @@ from app.coach.korean import josa
 from experiments.review_loop.ask import concept
 from experiments.review_loop.ask.claim import Claim
 from experiments.review_loop.ask.effect import Effect, Idea, Relation, done, said, wish
+from experiments.review_loop.ask.facts import View
+from experiments.review_loop.ask.terms import Checked
 from experiments.review_loop.ask.weigh import Line, Link, Sheet
 from experiments.review_loop.deeds import Does, deeds
 from experiments.review_loop.evidence import Prize, after, haul, skip
@@ -41,13 +43,16 @@ def _meant(claim: Claim) -> str:
 def _named(sheet: Sheet, known: bool = False) -> str:
     """약한 칸, 뒤처진 폰, 공간이라는 이름을 댄 주장. 나머지는 _broken이 말한다."""
     claim, board, effect, mine = sheet.claim, sheet.claim.board, sheet.claim.effect, sheet.mine
+    if effect is not None and effect.term is not None and claim.move is not None and mine is not None:
+        return _termed(sheet, known)
     if effect is None or effect.idea is None or claim.move is None or mine is None:
         return ""
     foe, then = side_name(not board.turn), after(board, claim.move)
-    if claim.reply is not None and sheet.soft is not None and mine.win - sheet.soft.win > 3:
+    soft = claim.reply is not None and sheet.soft is not None and mine.win - sheet.soft.win > 3
+    if sheet.broken is Link.SEEN:  # 응수를 정해 물어도, 말과 판이 다르다는 것부터 말한다
+        return f"{concept.unlike(then, effect)} {_broken(sheet) if soft else _also(sheet)}"
+    if soft:
         return ""
-    if sheet.broken is Link.SEEN:
-        return f"{concept.unlike(then, effect)} {_also(sheet)}"
     if effect.never or effect.relation is Relation.TAKES:
         return ""
     if sheet.broken is Link.LINKED:
@@ -67,10 +72,84 @@ def _named(sheet: Sheet, known: bool = False) -> str:
     if sheet.broken is Link.BEST:
         return f"뜻대로 할 수는 있어요. 하지만 {_loss(board, mine, sheet.foil or sheet.best)} {_level(sheet)}"
     if claim.reply is not None:
-        return f"{foe}이 그렇게 받아도 통해요. {_still(sheet, then)}{_level(sheet)}"
+        return f"{foe}이 그렇게 받아도 통해요. {_changed(sheet, then)}{_still(sheet, then)}{_onward(sheet, then)}{_level(sheet)}"
     if known:
         return f"통하는 생각이에요. {_next(sheet, then)}{_matter(sheet)}{_level(sheet)}"
     return f"통하는 생각이에요. {concept.seen(then, found)} {_next(sheet, then)}{concept.remedy(then, found)} {_matter(sheet)}{_level(sheet)}"
+
+
+def called(found: Checked, board: chess.Board) -> str:
+    return found.mark.term.called(View(board, found.mark.square, found.mark.side))
+
+
+def describe(found: Checked, board: chess.Board, full: bool = True) -> str:
+    """확인한 용어를 말로: 맞으면 왜 맞고 그래서 무엇이 달라지는지, 틀리면 어디가 다른지."""
+    term, who = found.mark.term, josa(called(found, board), "은/는")
+    if not found.holds:
+        return f"{who} {josa(term.name, '이/가')} 아니에요. {' '.join(f'{w}.' for w in found.why)}"
+    told = [f"{who} {term.be}", *(found.why if full else found.why[:1]), found.so, _weighs(found) if full else ""]
+    return " ".join(f"{t.removesuffix('.')}." for t in dict.fromkeys(told) if t)
+
+
+def _weighs(found: Checked) -> str:
+    """그것 하나만 없앤 판과 견준 차이."""
+    size, side = found.matters, side_name(found.mark.side)
+    if size is None:
+        return ""
+    if abs(size) < 30:
+        return "다만 이것 하나로 형세가 크게 달라지지는 않아요"
+    if found.mark.term.good is not None and found.mark.term.good != (size > 0):  # 이름은 맞아도 이 판에서는 거꾸로다
+        return f"다만 이 판에서는 {'이점' if found.mark.term.good else '약점'} 노릇을 하지 않아요"
+    much = "훨씬" if abs(size) >= 100 else "꽤" if abs(size) >= 50 else "조금"
+    return f"이것이 없었다면 {side}의 형세가 {much} {'나빴을' if size > 0 else '좋았을'} 거예요"
+
+
+def _termed(sheet: Sheet, known: bool) -> str:
+    """체스 용어로 말한 주장. 공격하거나 잡는 일이면 용어만 확인하고, 나머지는 _broken이 말한다."""
+    claim, board, effect, found = sheet.claim, sheet.claim.board, sheet.claim.effect, sheet.checked
+    assert effect is not None and effect.term is not None and claim.move is not None
+    then, name = after(board, claim.move), effect.term.name
+    if sheet.broken is Link.SEEN:
+        if found is None:
+            return f"그런데 {chess.square_name(effect.square or 0)}에는 그렇게 부를 기물이 없어요. {_also(sheet)}"
+        return f"그런데 {describe(found, board)} {_also(sheet)}"
+    about = "" if found is None or not found.holds or known else describe(found, then)
+    if effect.never:
+        return ""
+    if effect.relation is not Relation.BECOMES:
+        return f"{_broken(sheet)} {about}" if sheet.broken is Link.WHOLE and about else ""
+    foe = side_name(not board.turn)
+    if sheet.broken is Link.LINKED and found is not None and sheet.at_once is False:
+        if sheet.before:
+            return f"그런데 그건 이미 그래요. {about} {_also(sheet)}" if found.holds else f"그런데 이 수를 두지 않아도 {done(effect, board)} 수 있어요. {_also(sheet)}"
+        return f"그런데 이 수로는 {josa(name, '이/가')} 되지 않아요. {describe(found, then)} {_also(sheet)}" if not found.holds else ""
+    if sheet.broken is Link.HOLDS and sheet.at_once and sheet.answer is not None:
+        return f"그렇게 만들 수는 있지만, {foe}이 {_go(then, sheet.answer)} 바로 풀어 버려요. {_level(sheet)}"
+    if sheet.broken is Link.BEST and sheet.mine is not None:
+        return f"뜻대로 할 수는 있어요. 하지만 {_loss(board, sheet.mine, sheet.foil or sheet.best)} {_level(sheet)}"
+    if sheet.broken is Link.WHOLE:
+        later = "" if sheet.at_once or sheet.idle is None or (idle := skip(then)) is None else f"{side_name(board.turn)}은 다음에 {_go(idle, sheet.idle.moves[0])} 그렇게 만들려고 해요. "
+        # 제 약점이 생기는지 물은 것이면 통한다고 반기지 않는다.
+        mine = found is not None and found.holds and effect.term.good is False and found.mark.side == board.turn
+        return f"{'네, 그렇게 돼요.' if mine else '통하는 생각이에요.'} {later}{about} {_level(sheet)}"
+    return ""
+
+
+def _changed(sheet: Sheet, then: chess.Board) -> str:
+    """정해 준 응수가 하는 일. 무엇이 달라졌는지부터 말해야, 그래도 남는다는 말이 대답이 된다."""
+    reply = sheet.claim.reply
+    assert reply is not None
+    found = [d for d in deeds(then, reply, side_name(not then.turn) + "의", line=sheet.mine.moves[1:] if sheet.mine else ()) if not d.faint and d.does not in _WEAK]
+    return f"{josa(side_name(then.turn), '은/는')} {_go(then, reply)} {found[0].goal} 해요. " if found else ""
+
+
+def _onward(sheet: Sheet, then: chess.Board) -> str:
+    """그 응수 뒤에 이어 갈 수."""
+    if sheet.follow is not None or sheet.mine is None or len(sheet.mine.moves) < 3:
+        return ""
+    met, mover = after(then, sheet.mine.moves[1]), side_name(not then.turn)
+    told = _story(met, sheet.mine.moves[2:], met.turn, most=1)
+    return f"{josa(mover, '은/는')} 이어서 {_tied(told)}. " if told else f"{josa(mover, '은/는')} 이어서 {_go(met, sheet.mine.moves[2])} 두면 돼요. "
 
 
 def _still(sheet: Sheet, then: chess.Board) -> str:
@@ -262,6 +341,15 @@ def _stopped(sheet: Sheet, then: chess.Board, met: chess.Board) -> str:
 def _story(board: chess.Board, line: tuple[str, ...], actor: chess.Color, most: int = 2) -> list[str]:
     """수순에서 actor가 하는 일을 차례로, '…려고'나 '…잡아'로. 판에서 확인되는 일만 대고, 하는 일이 없는 수는 건너뛴다."""
     told: list[str] = []
+    passed: dict[int, int] = {}  # 까닭 없이 건너뛴 수로 옮겨 간 기물: 지금 칸 → 사람이 보고 있는 판의 칸
+
+    def seen(text: str, spot: int) -> str:
+        """사람이 보는 판에서 그 기물이 있는 칸으로 부른다."""
+        if spot not in passed or (kind := board.piece_type_at(spot)) is None:
+            return text
+        now, was, here = piece(board, spot), f"{chess.square_name(passed[spot])} {kind_name(kind)}", chess.square_name(spot)
+        return text.replace(josa(now, "을/를"), f"{josa(was, '을/를')} {josa(here, '을/를')} 거쳐", 1).replace(josa(now, "으로/로"), f"{josa(was, '을/를')} {josa(here, '으로/로')} 옮겨", 1)
+
     for n, uci in enumerate(line[:7]):
         if board.turn == actor and len(told) < most:
             move = chess.Move.from_uci(uci)
@@ -273,11 +361,13 @@ def _story(board: chess.Board, line: tuple[str, ...], actor: chess.Color, most: 
                 elif n and chess.Move.from_uci(line[n - 1]).to_square == move.to_square:
                     told.append(f"{josa(piece(board, move.from_square), '으로/로')} 되잡아")
                 else:
-                    told.append(sent(board, uci))
+                    told.append(seen(sent(board, uci), move.from_square))
             else:
                 found = [d for d in deeds(board, uci, side_name(not actor) + "의", line=line[n:]) if not d.faint and d.does not in _WEAK]
                 if found:
-                    told.append(f"{_go(board, uci)} {found[0].goal}")
+                    told.append(f"{seen(_go(board, uci), move.from_square)} {found[0].goal}")
+                elif not board.is_castling(move):
+                    passed[move.to_square] = passed.pop(move.from_square, move.from_square)
         board = after(board, uci)
     return told
 
@@ -298,6 +388,9 @@ def _loss(board: chess.Board, line: Line, against: Line | None) -> str:
     if got is not None and got.prize is Prize.MATERIAL:
         return f"{side_name(side)}은 {loses(board, got)}."
     story = _story(after(board, line.moves[0]), line.moves[1:], not side)
+    if len(story) == 1 and story[0].endswith("되잡아"):  # 되잡는다는 말만으로는 무엇을 잃는지 알 수 없다
+        better = "" if against is None or not against.moves or against.moves[0] == line.moves[0] else f" 먼저 {_if(board, against.moves[0])} 생길 이점을 놓쳐요."
+        return f"{foe}이 {_tied(story)}. 서로 잡고 나면 {side_name(side)}에게 남는 이득이 없어요.{better}"
     return f"{foe}이 {_tied(story)}." if story else f"{foe}이 더 좋아져요." if against is None or line.cp < 0 else f"{side_name(side)}의 이점이 줄어요."
 
 
@@ -403,4 +496,4 @@ def _shade(square: chess.Square) -> bool:
     return square in chess.SquareSet(chess.BB_LIGHT_SQUARES)
 
 
-__all__ = ["barred", "plan", "said", "standing", "tell"]
+__all__ = ["barred", "called", "describe", "plan", "said", "standing", "tell"]

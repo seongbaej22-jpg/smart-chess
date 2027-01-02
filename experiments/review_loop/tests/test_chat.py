@@ -19,7 +19,7 @@ from app.tutor.models import History, ModelTurn, ToolCall, ToolResult, ToolSpec,
 from app.tutor.openai_model import OpenAiModel
 from experiments.review_loop.ask import room as rooms
 from experiments.review_loop.ask import server
-from experiments.review_loop.ask.desk import READ, TOOLS, WEIGH, ClaimDesk
+from experiments.review_loop.ask.desk import CHECK, READ, TOOLS, WEIGH, ClaimDesk
 from experiments.review_loop.ask.room import SPOTS, Room, settings
 from experiments.review_loop.ask.weigh import Gauge
 from experiments.review_loop.engine import RememberingEngine
@@ -86,6 +86,17 @@ async def test_named_ideas_are_checked_against_the_board(desk: ClaimDesk) -> Non
     right = json.loads(await desk.call(WEIGH, {**_TAKE, "relation": "hits", "idea": "backward", "move": "f1c1"}))
     assert right["verdict"] == "works" and "뒤처진 c6 폰" in right["claim"]
     assert any("c6" in plan["text"] for plan in json.loads(await desk.call(READ, {k: _TAKE[k] for k in ("start", "pass_first", "moves")}))["plans"])
+
+
+async def test_chess_terms_are_checked_on_the_board(desk: ClaimDesk) -> None:
+    here = {k: _TAKE[k] for k in ("start", "pass_first", "moves")}
+    weak = json.loads(await desk.call(CHECK, {**here, "term": "isolated", "term_name": "", "facts": [], "square": "c6"}))
+    assert weak["term"] == "고립된 폰" and not weak["holds"]
+    # 목록에 없는 말은 모델이 작은 사실로 풀고, 엔진이 그 사실을 확인한다
+    made = json.loads(await desk.call(CHECK, {**here, "term": "other", "term_name": "손댈 수 없는 폰", "facts": ["pawn_backed"], "square": "c6"}))
+    assert made["term"] == "손댈 수 없는 폰" and "적어 준 사실로만" in made["facts"]
+    with pytest.raises(Rejected, match="has_initiative"):
+        await desk.call(CHECK, {**here, "term": "other", "term_name": "주도권", "facts": ["has_initiative"], "square": "c6"})
 
 
 async def test_answers_against_the_measure_are_sent_back(desk: ClaimDesk) -> None:

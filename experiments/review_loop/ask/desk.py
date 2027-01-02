@@ -23,18 +23,21 @@ from app.tutor.models import ToolSpec
 from app.tutor.tutor import Guide
 from experiments.review_loop.ask.claim import Claim, from_json
 from experiments.review_loop.ask.effect import Idea, Relation, wish
-from experiments.review_loop.ask.read import read
-from experiments.review_loop.ask.tell import standing, tell
+from experiments.review_loop.ask.facts import FACTS
+from experiments.review_loop.ask.name import names
+from experiments.review_loop.ask.read import points, read
+from experiments.review_loop.ask.tell import describe, standing, tell
+from experiments.review_loop.ask.terms import TERMS, Term, check, custom, subject
 from experiments.review_loop.ask.weigh import Gauge, Line, Link, Scales, Sheet
 from experiments.review_loop.engine import RememberingEngine
 from experiments.review_loop.evidence import after
 from experiments.review_loop.outlook.write import framed
 
-WEIGH, READ = "weigh_claim", "read_position"
+WEIGH, READ, CHECK = "weigh_claim", "read_position", "check_term"
 
 VERDICTS = {
     Link.LEGAL: ("illegal", "둘 수 없는 수다"),
-    Link.SEEN: ("not_so", "판이 그 이름과 다르다. 약한 칸이나 뒤처진 폰이 아니다. facts에 그 까닭이 있다"),
+    Link.SEEN: ("not_so", "판이 그 이름과 다르다. facts에 어디가 다른지 있다"),
     Link.LINKED: ("unrelated", "이 수와 그 뜻이 이어지지 않는다. 이 수가 없어도 되거나, 이 수로는 안 되거나, 막을 일이 아니다"),
     Link.HOLDS: ("blocked", "상대가 잘 받으면 이루어지지 않는다"),
     Link.WORTH: ("pointless", "이룰 수는 있지만 이루어도 좋아지는 것이 없다"),
@@ -59,7 +62,11 @@ SYSTEM = """\
 3. 판정(verdict)이 가리키는 곳, 곧 처음 끊긴 고리로 답한다. 그 까닭은 함께 온 수순에서 찾는다.
 
 추상적인 말
-- 약한 칸, 뒤처진 폰, 공간은 idea를 채워 잰다. 이름이 판과 다르면(not_so) 왜 다른지부터 말한다.
+- 체스 용어는 아는 대로 널리 쓴다. 다만 이 판에서 맞는 이름인지는 도구로 확인한 것만 쓴다.
+- 사용자가 "이거 나쁜 비숍이지?"처럼 수 없이 용어만 말하면 check_term으로 확인한다. 이름이 판과 다르면(not_so) 어디가 다른지부터 말한다.
+- 용어로 의도를 말하면 weigh_claim으로 잰다. 그 모양을 만들려는 뜻("배터리를 만들려고")이면 relation을 becomes로, 그 이름의 것을 공격하거나 잡으려는 뜻("고립된 폰을 노리려고")이면 hits나 takes로 두고 term을 채운다. 약한 칸, 뒤처진 폰, 공간을 쓰려는 뜻은 idea로 채운다.
+- 목록에 없는 용어면 포기하지 말고, 그 말이 맞으려면 판에서 무엇이 참이어야 하는지 facts로 풀어 적어 같은 도구로 확인한다. facts로도 풀 수 없는 부분은 확인하지 못했다고 말한다.
+- "미리 막는 수"(프로필락시스)는 상대가 하려던 일을 never로 적어 잰다.
 - "주도권", "압박", "편하게 두려고" 같은 말은 그래서 누가 무엇을 하게 되는지로 바꾸어 잰다. 압박은 잡으려는 기물로, 주도권은 상대가 막아야만 하는 위협으로 바꾼다.
 - 판이 왜 좋은지, 어디를 노리는지, 무슨 계획이 있는지 물으면 read_position을 먼저 본다.
 - 거꾸로 잰 사실을 말할 때는 그래서 왜 좋은지까지 잇는다. "폰을 쫓는다"에서 멈추지 말고 그 결과 무엇이 달라지는지 말한다.
@@ -81,7 +88,7 @@ SYSTEM = """\
 
 말투
 - 짧은 존댓말(~해요). 사람에게 말하듯 쓴다. 칸은 "f3", 기물은 "나이트"라고 쓴다. Nf3 같은 기보와 0.8 같은 점수는 쓰지 않는다.
-- 전초기지, 뒤처진 폰, 핀처럼 뜻이 맞는 용어는 쓴다. 폰은 뒤로 못 간다 같은 기본 규칙은 설명하지 않는다.
+- 전초기지, 나쁜 비숍, 폰 브레이크처럼 확인된 용어로 짧게 말하고, 그래서 왜 좋은지를 잇는다. 용어의 뜻은 물을 때만 풀어 준다. 폰은 뒤로 못 간다 같은 기본 규칙은 설명하지 않는다.
 - "엔진", "도구", "판정", "주장" 같은 말은 하지 않는다."""
 
 
@@ -105,6 +112,19 @@ def _show_spec() -> ToolSpec:
     return ToolSpec(SHOW, about, _object(claims=claims, **spec.schema["properties"]))
 
 
+_TERM: dict[str, Any] = {
+    "term": _text(
+        "체스 용어. 없으면 none. 목록에 없는 말이면 other로 두고 facts에 푼다. " + " ".join(f"{t.key}: {', '.join((t.name, *t.also))}." for t in TERMS.values()),
+        "none", "other", *TERMS,
+    ),
+    "term_name": _text('term이 other일 때 사용자가 쓴 용어 그대로. 아니면 ""'),
+    "facts": {
+        "type": "array", "items": {"type": "string", "enum": list(FACTS)},
+        "description": "term이 other일 때, 그 말이 맞으려면 square의 기물이나 칸에 대해 모두 참이어야 하는 사실. 아니면 []. " + " ".join(f"{k}: {f.about}." for k, f in FACTS.items()),
+    },
+}  # fmt: skip
+
+
 TOOLS = (
     ToolSpec(
         WEIGH,
@@ -118,11 +138,12 @@ TOOLS = (
             foil=_text('이 수보다 낫다고 견주는 다른 수. 없으면 ""이고, 그때는 가장 좋은 수와 견준다'),
             relation=_text(
                 "생기는 일. takes: square의 기물을 잡아 이득을 본다. hits: square의 기물을 공격한다(쫓는다, 겨눈다, 압박한다). "
-                "stands: square에 안전하게 선다. opens: file을 연다. trades: piece끼리 바꾼다. castles: 캐슬링한다. none: 뜻을 말하지 않았다",
+                "stands: square에 안전하게 선다. opens: file을 연다. trades: piece끼리 바꾼다. castles: 캐슬링한다. "
+                "becomes: 그 수로 square의 기물이나 폰이 term이라는 이름에 맞게 된다(모양을 만들거나 상대에게 약점을 남긴다). none: 뜻을 말하지 않았다",
                 "none", *(r.value for r in Relation),
             ),
             never={"type": "boolean", "description": "true면 그 일을 상대가 못 하게 하려는 뜻이다. 그때는 관계를 상대 쪽에서 적는다"},
-            square=_text('takes, hits, stands의 칸. 없으면 ""'),
+            square=_text('takes, hits, stands의 칸. becomes면 그 이름이 붙을 기물이 수를 둔 뒤에 있을 칸. 없으면 ""'),
             piece=_text('그 일을 하는 기물의 종류. trades면 맞바꾸는 기물. 상관없으면 ""', "", *(name for name in chess.PIECE_NAMES if name)),
             idea=_text(
                 "사용자가 그 일을 부르는 이름. hole: 약한 칸이나 전초기지에 기물을 세운다(stands). backward: 뒤처진 폰을 공격하거나 잡거나 못 나오게 한다(hits, takes, stands+never). "
@@ -130,6 +151,16 @@ TOOLS = (
                 "none", *(i.value for i in Idea),
             ),
             file=_text('opens의 파일. 없으면 ""', "", *chess.FILE_NAMES),
+            **_TERM,
+        ),
+    ),
+    ToolSpec(
+        CHECK,
+        "체스 용어 하나가 start에서 moves를 둔 판에 맞는지 확인한다. 맞으면 왜 맞는지, 그래서 무엇이 달라지는지, 형세에 얼마나 중요한지를, 틀리면 어디가 다른지를 알려 준다.",
+        _object(
+            **_BOARD, moves=_LOOK["moves"], **_TERM,
+            square=_text('그 이름으로 부르는 기물이나 칸. 파일이면 그 파일의 아무 칸. 킹이나 편 전체를 부르는 말이면 ""'),
+            side=_text("그것을 가진 쪽. 빈칸이면 그 칸을 쓰려는 쪽", "white", "black"),
         ),
     ),
     ToolSpec(
@@ -169,11 +200,11 @@ class ClaimDesk(Desk):
         self.used: tuple[Weighed, ...] = ()
 
     async def call(self, name: str, arguments: Mapping[str, Any]) -> str:
-        if name not in (WEIGH, READ):
+        if name not in (WEIGH, READ, CHECK):
             return await super().call(name, arguments)
         try:
             board = await self._walk(arguments)
-            found = await (self._weigh(board, arguments) if name == WEIGH else self._read(board))
+            found = await (self._weigh(board, arguments) if name == WEIGH else self._check(board, arguments) if name == CHECK else self._read(board))
         except EngineError as exc:
             raise Rejected("엔진이 답하지 못했습니다") from exc
         return json.dumps(found, ensure_ascii=False, separators=(",", ":"))
@@ -248,6 +279,8 @@ class ClaimDesk(Desk):
         if sheet.before:
             found["already"] = "상대는 지금도 그 일을 할 수 있다" if claim.effect and claim.effect.never else "이 수가 없어도 지금 그 일을 할 수 있다"
         found["facts"] = tell(sheet, fresh=False)
+        if called := await names(self._scales, sheet):
+            found["names"] = called  # 이 수가 하는 일과 바꾸는 모양을 부르는 용어
         found["lines"] = self._lines(board, sheet)
         return found
 
@@ -285,13 +318,35 @@ class ClaimDesk(Desk):
             told["slow"] = {"what": "상대가 두 번 쉬어야 이루는 차례", "moves": list(sheet.slow), "after": mine}
         return told
 
+    async def _check(self, board: chess.Board, told: Mapping[str, Any]) -> dict[str, Any]:
+        term = _term(told)
+        if term is None:
+            raise Rejected("term을 고르거나, other로 두고 term_name과 facts를 채우세요")
+        side = told.get("side") == "white"
+        try:
+            found = subject(term, board, chess.parse_square(told["square"]) if told.get("square") else None, side)
+        except ValueError as exc:
+            raise Rejected(f"{told.get('square')}: 칸을 읽을 수 없습니다") from exc
+        if found is None:
+            raise Rejected("그 칸에는 기물이 없습니다. 판을 다시 보고 square를 고치세요")
+        one = check(term, board, *found)
+        self._note(f"{one.mark.term.name}인지")
+        if one.holds:
+            one = await self._scales.measured(board, one.mark)
+        text = describe(one, board)
+        if term.key not in TERMS:
+            text += " 이 이름은 적어 준 사실로만 확인했어요."
+        return {"term": term.name, "holds": one.holds, "facts": text}
+
     async def _read(self, board: chess.Board) -> dict[str, Any]:
         self._note("이 판이 왜 좋은지")
         if not isinstance(self._engine, RememberingEngine):
             raise Rejected("이 도구는 지금 쓸 수 없습니다. best_moves를 쓰세요")
         parts = await framed(self._engine, board.fen(), {}) if any(board.legal_moves) else []
         plans = await read(self._scales, board) if any(board.legal_moves) else []
-        both = {"plans": [{"side": "백" if p.who else "흑", "text": p.text, "move": p.claim.move, "pass_first": p.who != board.turn} for p in plans]} if plans else {}
+        shapes = [{"side": "백" if c.mark.side else "흑", "term": c.mark.term.name, "text": describe(c, board)} for c in await points(self._scales, board)] if any(board.legal_moves) else []
+        both: dict[str, Any] = {"shapes": shapes} if shapes else {}
+        both |= {"plans": [{"side": "백" if p.who else "흑", "text": p.text, "move": p.claim.move, "pass_first": p.who != board.turn} for p in plans]} if plans else {}
         for plan in plans:
             if plan.sheet.mine is not None and plan.who == board.turn:
                 self._learn(board, plan.sheet.mine.moves[:8])
@@ -321,6 +376,16 @@ def _uci(told: Any) -> str:
         raise Rejected(f'{told}: 수는 "g1f3"처럼 출발 칸과 도착 칸으로 쓰세요') from exc
 
 
+def _term(told: Mapping[str, Any]) -> Term | None:
+    key = told.get("term")
+    if key in (None, "", "none"):
+        return None
+    try:
+        return custom(str(told.get("term_name") or "그 말"), [str(f) for f in told.get("facts") or []]) if key == "other" else TERMS[str(key)]
+    except (ValueError, KeyError) as exc:
+        raise Rejected(f"용어를 읽을 수 없습니다: {exc}") from exc
+
+
 def _claim(board: chess.Board, told: Mapping[str, Any]) -> Claim:
     if not told.get("move"):
         raise Rejected("move가 비어 있습니다. 수를 정하지 않은 질문이면 best_moves나 read_position을 쓰세요")
@@ -329,6 +394,8 @@ def _claim(board: chess.Board, told: Mapping[str, Any]) -> Claim:
     if relation != "none":
         who = board.turn is not never  # 막으려는 일은 상대가 하는 일이다
         effect = {"relation": relation, "who": "white" if who else "black", "never": never, **{k: told.get(k) or None for k in ("square", "piece", "file")}}
+        term = _term(told)
+        effect["term"] = None if term is None else term.key if term.key in TERMS else {"name": term.name, "facts": list(term.parts)}
         effect["idea"] = told.get("idea") if told.get("idea") not in (None, "", "none") else None
     slots = {k: _uci(told[k]) if told.get(k) else None for k in ("move", "reply", "foil")}
     try:

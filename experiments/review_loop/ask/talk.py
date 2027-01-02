@@ -16,6 +16,7 @@ from app.analyzer.stockfish_engine import StockfishEngine
 from experiments.review_loop.ask import concept
 from experiments.review_loop.ask.claim import Claim
 from experiments.review_loop.ask.listen import Ear
+from experiments.review_loop.ask.name import names as term_names
 from experiments.review_loop.ask.tell import barred, tell
 from experiments.review_loop.ask.weigh import Gauge, Link, Scales, Sheet
 from experiments.review_loop.engine import RememberingEngine
@@ -59,7 +60,10 @@ class Talk:
         known = sheet.sign in self.shown
         if sheet.sign is not None and sheet.broken is Link.WHOLE:
             self.shown.add(sheet.sign)
-        return Answer(tell(sheet, heard.fresh, heard.again, known), heard.claim, sheet)
+        text = tell(sheet, heard.fresh, heard.again, known)
+        if heard.claim.effect is None and sheet.broken is Link.WHOLE and not heard.again:
+            text = " ".join([text, *await term_names(self.scales, sheet, 1)])
+        return Answer(text, heard.claim, sheet)
 
 
 async def _main() -> None:

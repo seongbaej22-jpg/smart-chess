@@ -20,10 +20,12 @@ from app.analyzer.stockfish_engine import StockfishEngine
 from evals_cause.dialogue.contract import Idea as Word
 from evals_cause.dialogue.contract import Meant, Reply, Verdict
 from evals_cause.dialogue.contract import Talk as Told
-from experiments.review_loop.ask.concept import IDEA_KO
-from experiments.review_loop.ask.effect import Idea, Relation
+from experiments.review_loop.ask.claim import Claim
+from experiments.review_loop.ask.concept import IDEA_KO, MINORS
+from experiments.review_loop.ask.effect import Effect, Idea, Relation
 from experiments.review_loop.ask.talk import Answer, Talk
-from experiments.review_loop.ask.weigh import Gauge, Link
+from experiments.review_loop.ask.tell import tell
+from experiments.review_loop.ask.weigh import Gauge, Link, Scales
 from experiments.review_loop.engine import RememberingEngine
 
 _VERDICT = {
@@ -51,6 +53,42 @@ def told(answer: Answer, fen: str, near: float) -> Reply:
         pushed = sheet.follow is not None and sheet.answer is not None and broken is not Link.HOLDS and not (effect is not None and effect.never)
         line = (claim.move, sheet.answer or "", *sheet.follow.moves) if pushed and sheet.follow is not None else sheet.mine.moves
     return Reply(text=answer.text, meant=meant, verdict=_VERDICT[broken], stop=sheet.answer if broken is Link.HOLDS else None, line=line[:8])
+
+
+def meant_claim(fen: str, meant: Meant) -> Claim:
+    """뜻을 이미 옮겨 받은 말을 주장으로. 말을 알아듣는 일은 모델이 하고, 여기서는 판정만 한다."""
+    board = chess.Board(fen)
+    side, spot = board.turn, chess.parse_square(meant.spot) if meant.spot else None
+    step = chess.Move.from_uci(meant.move) if meant.move else None
+    effect = None
+    if meant.idea is Word.SPACE and spot is None and step is not None and board.piece_type_at(step.from_square) == chess.PAWN:
+        spot = step.to_square  # 공간은 미는 폰이 설 칸으로 잰다
+    if meant.idea is not None and spot is not None:
+        idea = next(i for i, name in IDEA_KO.items() if name == meant.idea.value)
+        mover = board.piece_type_at(step.from_square) if step else None
+        if idea is Idea.BACKWARD:
+            mine = board.color_at(spot) == side
+            effect = Effect(Relation.TAKES, not side, spot, never=True, idea=idea) if mine else Effect(Relation.HITS, side, spot, idea=idea)
+        elif idea is Idea.SPACE:
+            effect = Effect(Relation.STANDS, side, spot, chess.PAWN, idea=idea)
+        else:
+            effect = Effect(Relation.STANDS, side, spot, mover if mover in MINORS else None, idea=idea)
+    return Claim(board.fen(), meant.move, effect, meant.reply)
+
+
+def judge(fen: str, meant: Meant, config: Mapping[str, Any]) -> Reply:
+    """뜻 하나를 재어 판정과 까닭을 돌려준다. 설정은 reply와 같다."""
+    gauge = Gauge(**{k: config[k] for k in ("depth", "wide", "near") if k in config})
+
+    async def once() -> Reply:
+        async with RememberingEngine(Path(os.environ.get("ASK_STORE") or ":memory:")) as engine:
+            claim = meant_claim(fen, meant)
+            if claim.move is None:
+                return Reply(text="그 생각으로 어떤 수를 두려는 건가요?", meant=meant, verdict=Verdict.ASK)
+            sheet = await Scales(engine, gauge).weigh(claim)
+            return told(Answer(tell(sheet), claim, sheet), claim.fen, gauge.near).model_copy(update={"meant": meant})
+
+    return asyncio.run(once())
 
 
 async def converse(engine: StockfishEngine, fen: str, turns: Sequence[str], gauge: Gauge | None = None) -> list[Reply]:

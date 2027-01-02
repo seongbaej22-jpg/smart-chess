@@ -16,6 +16,7 @@ import chess
 
 from app.analyzer.fact_extractor import PIECE_VALUES, best_exchange, exchange_gain
 from app.coach.korean import josa
+from experiments.review_loop.ask.terms import Term, called_at, holds, subject
 from experiments.review_loop.evidence import after
 from experiments.review_loop.outlook.see import side_name
 from experiments.review_loop.words import kind_name, piece
@@ -30,6 +31,7 @@ class Relation(StrEnum):
     OPENS = "opens"  # file에서 제 폰을 치우거나, 제 폰이 없는 file에 룩이나 퀸을 놓는다
     TRADES = "trades"  # kind끼리 맞바꾼다
     CASTLES = "castles"
+    BECOMES = "becomes"  # term이라는 이름이 square에서 새로 맞게 된다. 체스 용어로 말한 의도는 모두 이것으로 잰다
 
 
 class Idea(StrEnum):
@@ -47,6 +49,15 @@ class Effect:
     file: int | None = None
     never: bool = False  # 그 일이 일어나지 않게 한다
     idea: Idea | None = None  # 그 일을 부르는 이름
+    term: Term | None = None  # 그 일의 대상을 부르는 체스 용어. BECOMES면 그 용어가 맞게 되는 것 자체가 그 일이다
+
+
+def true_at(effect: Effect, board: chess.Board) -> bool:
+    """effect가 부르는 용어가 이 판에서 맞는가."""
+    assert effect.term is not None
+    weak = effect.term.good is False  # 킹처럼 편 전체를 부르는 약점은 그 일을 당하는 쪽의 것이다
+    found = subject(effect.term, board, effect.square, (effect.who ^ weak) if effect.term.where == "king" else None if effect.term.where == "piece" else effect.who)
+    return found is not None and holds(effect.term, board, *found)
 
 
 def happens(effect: Effect, board: chess.Board, move: chess.Move) -> bool:
@@ -65,6 +76,8 @@ def happens(effect: Effect, board: chess.Board, move: chess.Move) -> bool:
             return False
         return not _hangs(board, move)
     then = after(board, move.uci())
+    if effect.relation is Relation.BECOMES:
+        return not true_at(effect, board) and true_at(effect, then) and not _hangs(board, move)
     if effect.relation is Relation.HITS:
         if spot is None or then.color_at(spot) != (not effect.who) or effect.kind not in (None, mover) or _hangs(board, move):
             return False
@@ -114,7 +127,16 @@ def said(effect: Effect, board: chess.Board) -> str:
         return f"{actor} 약한 칸 {josa(chess.square_name(spot or 0), '을/를')} 차지하"
     if effect.idea is Idea.BACKWARD and effect.relation is Relation.STANDS:
         return f"{who} 뒤처진 폰을 {josa(chess.square_name(spot or 0), '으로/로')} 밀"
-    late = "뒤처진 " if effect.idea is Idea.BACKWARD else ""
+    if effect.relation is Relation.BECOMES:
+        assert effect.term is not None
+        name, weak = josa(effect.term.name, "을/를"), effect.term.good is False
+        if spot is not None and effect.term.where == "cell":
+            return f"{who} {josa(called_at(effect.term, spot), '을/를')} {josa(effect.term.name, '으로/로')} 만들"
+        cell = "" if spot is None or effect.term.where == "king" else f"{chess.square_name(spot)}에 "
+        # 칸을 댔는데 아직 비어 있으면 누구의 기물이 설지 모르므로 상대의 것이라고 말하지 않는다.
+        owner = not effect.who if weak and spot is None else effect.who if spot is None or board.piece_at(spot) is None else board.color_at(spot)
+        return f"{who} {side_name(not effect.who)}에게 {cell}{name} 남기" if weak and owner != effect.who else f"{who} {cell}{name} 만들"
+    late = "뒤처진 " if effect.idea is Idea.BACKWARD else f"{effect.term.name}인 " if effect.term is not None else ""
     match effect.relation:
         case Relation.TAKES:
             return f"{actor} {late}{josa(piece(board, spot), '을/를')} 잡"
@@ -135,13 +157,13 @@ def wish(effect: Effect, board: chess.Board) -> str:
     stem = said(effect, board)
     if effect.never:
         return f"{stem}지 못하게 하려는"
-    return stem + ("으려는" if _closed(stem) and not stem.endswith(("열", "밀")) else "려는")
+    return stem + ("으려는" if _closed(stem) and not stem.endswith(("열", "밀", "만들")) else "려는")
 
 
 def done(effect: Effect, board: chess.Board) -> str:
     """뒤에 '수 있어요'를 붙이는 말: '백이 c6 폰을 잡을'."""
     stem = said(effect, board)
-    if stem.endswith(("열", "밀")):
+    if stem.endswith(("열", "밀", "만들")):
         return stem
     return stem + "을" if _closed(stem) else stem[:-1] + chr(ord(stem[-1]) + 8)
 
@@ -150,4 +172,4 @@ def _closed(stem: str) -> bool:
     return (ord(stem[-1]) - ord("가")) % 28 != 0
 
 
-__all__ = ["SOUND", "Effect", "Idea", "Relation", "chances", "done", "happens", "helps", "said", "wish"]
+__all__ = ["SOUND", "Effect", "Idea", "Relation", "chances", "done", "happens", "helps", "said", "true_at", "wish"]

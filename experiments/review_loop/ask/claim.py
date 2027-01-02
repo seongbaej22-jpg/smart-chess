@@ -13,6 +13,7 @@ from typing import Any
 import chess
 
 from experiments.review_loop.ask.effect import Effect, Idea, Relation
+from experiments.review_loop.ask.terms import TERMS, Term, custom
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,7 @@ def to_json(claim: Claim) -> dict[str, Any]:
             "piece": None if effect.kind is None else chess.piece_name(effect.kind),
             "file": None if effect.file is None else chess.FILE_NAMES[effect.file],
             "idea": None if effect.idea is None else effect.idea.value,
+            "term": None if effect.term is None else effect.term.key if effect.term.key in TERMS else {"name": effect.term.name, "facts": list(effect.term.parts)},
         }  # fmt: skip
     return {"fen": claim.fen, "move": claim.move, "effect": told, "reply": claim.reply, "foil": claim.foil}
 
@@ -60,16 +62,31 @@ def from_json(told: dict[str, Any]) -> Claim:
             chess.PIECE_NAMES.index(kind) if kind else None,
             chess.FILE_NAMES.index(file) if file else None, bool(raw.get("never")),
             Idea(raw["idea"]) if raw.get("idea") else None,
+            _term(raw.get("term")),
         )  # fmt: skip
         needs = {Relation.TAKES: "square", Relation.HITS: "square", Relation.STANDS: "square", Relation.OPENS: "file", Relation.TRADES: "kind"}
         allowed = {Idea.HOLE: (Relation.STANDS,), Idea.SPACE: (Relation.STANDS,), Idea.BACKWARD: (Relation.HITS, Relation.TAKES, Relation.STANDS)}
         if effect.idea is not None and effect.relation not in allowed[effect.idea]:
             raise ValueError(f"{effect.idea.value}에는 {', '.join(r.value for r in allowed[effect.idea])}만 쓸 수 있습니다")
+        if effect.relation is Relation.BECOMES and (effect.term is None or (effect.square is None and effect.term.where != "king")):
+            raise ValueError("becomes에는 term과 square가 있어야 합니다")
+        if effect.term is not None and effect.relation not in (Relation.BECOMES, Relation.HITS, Relation.TAKES, Relation.STANDS):
+            raise ValueError("term은 becomes, hits, takes, stands에만 쓸 수 있습니다")
         if effect.idea is Idea.SPACE:
             effect = replace(effect, kind=chess.PAWN)
         if (slot := needs.get(effect.relation)) and getattr(effect, slot) is None:
             raise ValueError(f"{effect.relation.value}에는 {slot}이 있어야 합니다")
     return Claim(told["fen"], told.get("move"), effect, told.get("reply"), told.get("foil"))
+
+
+def _term(raw: Any) -> Term | None:
+    if not raw:
+        return None
+    if isinstance(raw, dict):
+        return custom(str(raw.get("name")), raw.get("facts") or ())
+    if raw not in TERMS:
+        raise ValueError(f"{raw}: 목록에 없는 용어입니다")
+    return TERMS[raw]
 
 
 __all__ = ["Claim", "from_json", "to_json"]

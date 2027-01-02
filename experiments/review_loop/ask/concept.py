@@ -18,9 +18,10 @@ import chess
 from app.analyzer.fact_extractor import best_exchange
 from app.coach.korean import josa
 from experiments.review_loop.ask.effect import Effect, Idea, Relation
+from experiments.review_loop.ask.facts import hunters
 from experiments.review_loop.evidence import after, skip
 from experiments.review_loop.outlook.measure import tidy
-from experiments.review_loop.outlook.see import chasers, names, side_name
+from experiments.review_loop.outlook.see import names, side_name
 from experiments.review_loop.outlook.weak import Kind, Weakness, pawn_weakness, rank_of, repaired
 from experiments.review_loop.words import piece
 
@@ -41,19 +42,6 @@ class Sign:
 
 def _step(side: chess.Color) -> int:
     return 8 if side == chess.WHITE else -8
-
-
-def hunters(board: chess.Board, square: chess.Square, side: chess.Color) -> chess.SquareSet:
-    """지금이나 앞으로 나아가서 그 칸을 공격할 수 있는 side의 폰. 길이 상대 폰에 막힌 폰은 못 간다."""
-    found = chess.SquareSet()
-    foe = board.pieces(chess.PAWN, not side)
-    for pawn in chasers(board, square, side):
-        spot, goal = pawn, chess.square(chess.square_file(pawn), chess.square_rank(square)) - _step(side)
-        while spot != goal and spot + _step(side) not in foe:
-            spot += _step(side)
-        if spot == goal:
-            found.add(pawn)
-    return found
 
 
 def backward(board: chess.Board, square: chess.Square | None) -> Sign | None:
@@ -210,8 +198,12 @@ def seen(board: chess.Board, found: Sign) -> str:
         front = chess.square_name(found.square + _step(found.side))
         return f"{weak}의 {cell} 폰은 옆에서 지켜 줄 폰이 없고 앞칸 {josa(front, '을/를')} {side_name(not found.side)} 폰이 지키는 뒤처진 폰이에요."
     if found.idea is Idea.HOLE:
+        back = [s for s in board.attackers(not found.side, found.square) if board.piece_type_at(s) == chess.PAWN]
+        name = f"약한 칸이고, {josa(piece(board, back[0]), '이/가')} 받쳐 줘서 {side_name(not found.side)}의 전초기지가 돼요" if back else "약한 칸이에요"
         if found.pawn is not None:
-            return f"{weak}의 {josa(piece(board, found.pawn), '이/가')} 뒤처져 있어서, 그 앞의 {josa(cell, '이/가')} 약한 칸이에요."
+            return f"{weak}의 {josa(piece(board, found.pawn), '이/가')} 뒤처져 있어서, 그 앞의 {josa(cell, '이/가')} {name}."
+        if back:
+            return f"{josa(cell, '은/는')} {weak}이 폰으로 지킬 수 없는 {name}."
         return f"{josa(cell, '은/는')} {weak}이 폰으로 지킬 수 없는 약한 칸이에요."
     if not found.shut:
         return f"{side_name(not found.side)} 폰이 {cell}까지 나아가 자리를 차지해요."
@@ -253,8 +245,8 @@ def unlike(board: chess.Board, effect: Effect) -> str:
         rams = sorted(hunters(board, effect.square, weak), key=lambda p: abs(chess.square_rank(p) - chess.square_rank(effect.square or 0)))
         if rams:
             goal = chess.square(chess.square_file(rams[0]), chess.square_rank(effect.square)) - _step(weak)
-            how = f"{josa(piece(board, rams[0]), '이/가')} 이미 그 칸을 지켜요" if goal == rams[0] else f"{josa(piece(board, rams[0]), '을/를')} {josa(chess.square_name(goal), '으로/로')} 밀어 쫓아낼 수 있어요"
-            return f"그런데 {josa(cell, '은/는')} 약한 칸이 아니에요. {side_name(weak)}이 {how}."
+            how = f"의 {josa(piece(board, rams[0]), '이/가')} 이미 그 칸을 지켜요" if goal == rams[0] else f"이 {josa(piece(board, rams[0]), '을/를')} {josa(chess.square_name(goal), '으로/로')} 밀어 쫓아낼 수 있어요"
+            return f"그런데 {josa(cell, '은/는')} 약한 칸이 아니에요. {side_name(weak)}{how}."
         if board.color_at(effect.square) == weak:
             return f"그런데 {cell}에는 {side_name(weak)}의 {josa(piece(board, effect.square), '이/가')} 있어서, 아직 약한 칸이라고 할 수 없어요."
         return f"그런데 {josa(cell, '은/는')} {side_name(effect.who)} 기물이 서도 힘을 쓰기 어려운 자리라, 약한 칸이라고 하지 않아요."
