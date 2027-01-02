@@ -10,10 +10,30 @@ from collections.abc import Callable, Iterable
 import chess
 
 from app.analyzer.fact_extractor import PIECE_VALUES, best_exchange, find_pins
-from app.analyzer.position_factors import center_control, is_passed, is_undeveloped, shield_gaps
+from app.analyzer.position_factors import (
+    center_control,
+    is_passed,
+    is_undeveloped,
+    shield_gaps,
+)
+from app.coach.korean import josa
 from experiments.review_loop.ask.facts import hunters
 from experiments.review_loop.ask.terms import TERMS, check, holds
-from experiments.review_loop.lexicon.word import BOTH, SLIDERS, Hit, board_word, eul, eun, foe, iga, me, names, piece, ro, wa
+from experiments.review_loop.lexicon.word import (
+    BOTH,
+    SLIDERS,
+    Hit,
+    board_word,
+    eul,
+    eun,
+    foe,
+    iga,
+    me,
+    names,
+    piece,
+    ro,
+    wa,
+)
 from experiments.review_loop.outlook.see import exits
 from experiments.review_loop.outlook.weak import rank_of
 
@@ -145,8 +165,15 @@ def _regions(groups: Iterable[Iterable[chess.Square]]) -> Look:
 
 _ANY = _each(lambda b, s, c: "")
 board_word("piece", "기물", "Piece", "폰과 킹을 뺀 나이트, 비숍, 룩, 퀸.", "피스", note="폰과 킹까지 모두 기물이라고 부르는 사람도 많다. 여기서는 좁은 뜻을 쓴다.")(_each(lambda b, s, c: "", KNIGHT, BISHOP, ROOK, QUEEN))
-for _key, _name, _en, _kind in (("king", "킹", "King", KING), ("queen", "퀸", "Queen", QUEEN), ("rook", "룩", "Rook", ROOK), ("bishop", "비숍", "Bishop", BISHOP), ("knight", "나이트", "Knight", KNIGHT), ("pawn", "폰", "Pawn", PAWN)):
-    board_word(_key, _name, _en, f"판 위의 {_name}.")(_each(lambda b, s, c: "", _kind))
+for _key, _name, _en, _kind, _moves in (
+    ("king", "킹", "King", KING, "잡히면 지는 기물. 어느 쪽으로든 한 칸씩 간다."),
+    ("queen", "퀸", "Queen", QUEEN, "가로, 세로, 대각선으로 막힐 때까지 가는 가장 강한 기물."),
+    ("rook", "룩", "Rook", ROOK, "가로와 세로로 막힐 때까지 가는 기물."),
+    ("bishop", "비숍", "Bishop", BISHOP, "대각선으로 막힐 때까지 가는 기물. 한 가지 색 칸만 다닌다."),
+    ("knight", "나이트", "Knight", KNIGHT, "한쪽으로 두 칸, 옆으로 한 칸을 뛰는 기물. 다른 기물을 넘어간다."),
+    ("pawn", "폰", "Pawn", PAWN, "앞으로 한 칸씩 가고 앞쪽 대각선을 잡는 말. 끝 줄에 닿으면 승격한다."),
+):
+    board_word(_key, _name, _en, _moves)(_each(lambda b, s, c: "", _kind))
 board_word("major_piece", "메이저 피스", "Major Piece", "룩과 퀸. 킹 하나만 도와주면 혼자서도 메이트를 만든다.", "큰 기물", "중기물")(_each(lambda b, s, c: "", ROOK, QUEEN))
 board_word("minor_piece", "마이너 피스", "Minor Piece", "나이트와 비숍.", "작은 기물", "경기물")(_each(lambda b, s, c: "", KNIGHT, BISHOP))
 board_word("line_piece", "라인 피스", "Line Piece", "줄을 따라 멀리 가는 비숍, 룩, 퀸.", "장거리 기물")(_each(lambda b, s, c: "", *SLIDERS))
@@ -394,7 +421,7 @@ def _hang(b: chess.Board, s: chess.Square, c: chess.Color) -> str | None:
     hit = b.attackers(not c, s)
     if at is None or not hit or b.attackers(c, s) or best_exchange(at, s) <= 0:
         return None
-    return f"{iga(piece(b, next(iter(hit))))} 겨누는데 지켜 주는 기물이 없어요"
+    return f"{eul(piece(b, s))} {iga(piece(b, next(iter(hit))))} 겨누는데 지켜 주는 기물이 없어요"
 
 
 def _passed(b: chess.Board) -> chess.Board | None:
@@ -410,7 +437,7 @@ def _enprise(b: chess.Board, s: chess.Square, c: chess.Color) -> str | None:
     at = b if b.turn != c else _passed(b)
     if at is None or best_exchange(at, s) < 80:
         return None
-    return f"{foe(c)}이 잡으면 되잡아도 {me(c)}이 손해예요" if b.attackers(c, s) else f"{iga(piece(b, next(iter(b.attackers(not c, s)))))} 그냥 잡을 수 있어요"
+    return f"{eul(piece(b, s))} {foe(c)}이 잡으면, 되잡아도 {me(c)}이 손해예요" if b.attackers(c, s) else f"{eul(piece(b, s))} {iga(piece(b, next(iter(b.attackers(not c, s)))))} 그냥 잡을 수 있어요"
 
 
 board_word("hanging_piece", "행잉 피스", "Hanging Piece", "공격받고 있는데 아무도 지켜 주지 않아 공짜로 잡히는 기물.", "공짜로 잡히는 기물")(_each(_hang, PAWN, KNIGHT, BISHOP, ROOK, QUEEN))
@@ -521,7 +548,7 @@ board_word("bad_bishop", "나쁜 비숍", "Bad Bishop", "제 폰이 같은 색 �
 def _good_bishop(b: chess.Board, s: chess.Square, c: chess.Color) -> str | None:
     fixed = [p for p in b.pieces(PAWN, c) & WIDE if b.piece_at(p + forward(c)) is not None and b.piece_at(p + forward(c)) == chess.Piece(PAWN, not c)]
     same = [p for p in fixed if p in shade(s)]
-    return f"가운데에 막혀 선 제 폰들이 비숍과 다른 색 칸에 있어서 길을 막지 않아요" if fixed and not same and len(b.attacks(s)) >= 5 else None
+    return "가운데에 막혀 선 제 폰들이 비숍과 다른 색 칸에 있어서 길을 막지 않아요" if fixed and not same and len(b.attacks(s)) >= 5 else None
 
 
 board_word("good_bishop", "좋은 비숍", "Good Bishop", "막혀 선 제 폰들이 다른 색 칸에 있어서 길이 트인 비숍.", "굿 비숍")(_each(_good_bishop, BISHOP))
@@ -707,7 +734,7 @@ def _chains(b: chess.Board) -> Iterable[Hit]:
                     chain.append(s)
                     s += forward(side) + turn
                 if len(chain) >= 3:
-                    yield chain, side, f"{names(chain)}의 폰이 비스듬히 이어져 있고, 밑동은 {chess.square_name(base)}이에요"
+                    yield chain, side, f"{names(chain)}의 폰이 비스듬히 이어져 있고, {iga(chess.square_name(base))} 밑동이에요"
 
 
 @board_word("connected_pawns", "연결된 폰", "Connected Pawns", "옆 파일에 있어서 서로 받쳐 줄 수 있는 제 폰들.", "커넥티드 폰")

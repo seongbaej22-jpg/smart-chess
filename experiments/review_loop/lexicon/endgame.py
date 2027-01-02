@@ -7,8 +7,33 @@ from collections.abc import Iterable
 import chess
 
 from app.analyzer.position_factors import is_passed
-from experiments.review_loop.lexicon.shape import BISHOP, KING, KNIGHT, PAWN, QUEEN, ROOK, file_of, forward, is_endgame, lane, officers, own, passers, shade
-from experiments.review_loop.lexicon.word import BOTH, Hit, board_word, eul, foe, iga, me, names, piece, wa
+from experiments.review_loop.lexicon.shape import (
+    BISHOP,
+    KNIGHT,
+    PAWN,
+    QUEEN,
+    ROOK,
+    file_of,
+    forward,
+    is_endgame,
+    lane,
+    officers,
+    own,
+    passers,
+    shade,
+)
+from experiments.review_loop.lexicon.word import (
+    BOTH,
+    Hit,
+    board_word,
+    eul,
+    foe,
+    iga,
+    me,
+    names,
+    piece,
+    wa,
+)
 from experiments.review_loop.outlook.weak import rank_of
 
 # --- 종류 ----------------------------------------------------------------------------
@@ -82,6 +107,13 @@ board_word("distant_opposition", "원거리 오포지션", "Distant Opposition",
 board_word("diagonal_opposition", "대각선 오포지션", "Diagonal Opposition", "두 킹이 대각선에서 홀수 칸을 사이에 두고 마주 선 것.")(
     _faces("diagonal", "{w} {k}의 킹이 대각선에서 {gap}칸을 두고 마주 섰고 {x}이 둘 차례예요")
 )
+
+
+@board_word("corresponding_squares", "대응 칸", "Corresponding Squares", "한쪽 킹이 어느 칸에 서면 상대 킹도 꼭 정해진 칸에 서야 하는, 서로 짝이 되는 두 칸. 오포지션은 가장 쉬운 보기다.", "짝 칸", note="모든 짝을 찾으려면 결과를 다 계산해야 한다. 여기서는 오포지션으로 짝이 되는 칸만 알아본다.")
+def _corresponding(b: chess.Board) -> Iterable[Hit]:
+    found, kings = opposition(b), _kings(b)
+    if found is not None and kings is not None:
+        yield kings, found[1], f"{wa(chess.square_name(kings[0]))} {iga(chess.square_name(kings[1]))} 짝이라서, 먼저 비켜야 하는 {iga(me(b.turn))} 불리해요"
 
 
 def key_squares(pawn: chess.Square, side: chess.Color) -> list[chess.Square]:
@@ -218,7 +250,7 @@ def _philidor(b: chess.Board) -> Iterable[Hit]:
 def _vancura(b: chess.Board) -> Iterable[Hit]:
     if (found := _rook_pawn(b)) is None:
         return
-    side, pawn, king, rook, _, guard = found
+    side, pawn, _, rook, _, guard = found
     far = abs(chess.square_file(guard) - chess.square_file(pawn))
     if chess.square_file(pawn) in (0, 7) and rank_of(pawn, side) in (4, 5) and rook in file_of(pawn) and rank_of(rook, side) > rank_of(pawn, side) and chess.square_rank(guard) == chess.square_rank(pawn) and far >= 3 and not chess.between(guard, pawn) & b.occupied:
         yield (guard, pawn, rook), not side, f"{iga(piece(b, guard))} 옆에서 {eul(piece(b, pawn))} 겨누고, {piece(b, rook)}은 그 앞을 지키느라 나오지 못해요"

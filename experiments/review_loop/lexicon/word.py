@@ -25,6 +25,7 @@ from experiments.review_loop.words import piece
 
 if TYPE_CHECKING:
     from experiments.review_loop.lexicon.line import Line
+    from experiments.review_loop.lexicon.openings import Game
     from experiments.review_loop.lexicon.score import Scores
 
 
@@ -92,6 +93,7 @@ MOVES: dict[str, Word[Step]] = {}
 LINES: dict[str, Word[Line]] = {}
 MATES: dict[str, Word[chess.Board]] = {}
 SCORES: dict[str, Word[Scores]] = {}
+OPENINGS: dict[str, Word[Game]] = {}
 
 
 def _adder(shelf: dict[str, Word[In]], how: How) -> Callable[..., Callable[[Callable[[In], Iterable[Hit]]], Callable[[In], Iterable[Hit]]]]:
@@ -111,6 +113,7 @@ move_word = _adder(MOVES, How.MOVE)
 line_word = _adder(LINES, How.LINE)
 mate_word = _adder(MATES, How.MATE)
 score_word = _adder(SCORES, How.SCORE)
+opening_word = _adder(OPENINGS, How.OPENING)
 
 BOTH = (chess.WHITE, chess.BLACK)
 SLIDERS = (chess.BISHOP, chess.ROOK, chess.QUEEN)
@@ -144,4 +147,4 @@ def foe(side: chess.Color) -> str:
     return side_name(not side)
 
 
-__all__ = ["BOARDS", "BOTH", "LINES", "MATES", "MOVES", "SCORES", "SLIDERS", "Found", "Hit", "How", "Step", "Word", "board_word", "eul", "eun", "foe", "iga", "line_word", "mate_word", "me", "move_word", "names", "piece", "ro", "score_word", "wa"]
+__all__ = ["BOARDS", "BOTH", "LINES", "MATES", "MOVES", "OPENINGS", "SCORES", "SLIDERS", "Found", "Hit", "How", "Step", "Word", "board_word", "eul", "eun", "foe", "iga", "line_word", "mate_word", "me", "move_word", "names", "opening_word", "piece", "ro", "score_word", "wa"]

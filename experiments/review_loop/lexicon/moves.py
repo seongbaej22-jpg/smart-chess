@@ -9,9 +9,37 @@ import chess
 from app.analyzer.fact_extractor import PIECE_VALUES, best_exchange, exchange_gain
 from app.analyzer.position_factors import shield_gaps
 from experiments.review_loop.ask.acts import _break, _lift, _luft, _minority, _storm
-from experiments.review_loop.ask.facts import hunters
-from experiments.review_loop.lexicon.shape import BISHOP, CENTER, KING, KNIGHT, PAWN, QUEEN, ROOK, file_of, forward, is_endgame, lane, material, officers, own, pawn_files
-from experiments.review_loop.lexicon.word import SLIDERS, Hit, Step, eul, foe, iga, me, move_word, names, piece, ro, wa
+from experiments.review_loop.lexicon.shape import (
+    BISHOP,
+    CENTER,
+    KING,
+    KNIGHT,
+    PAWN,
+    QUEEN,
+    ROOK,
+    file_of,
+    forward,
+    is_endgame,
+    lane,
+    material,
+    officers,
+    own,
+    pawn_files,
+)
+from experiments.review_loop.lexicon.word import (
+    SLIDERS,
+    Hit,
+    Step,
+    eul,
+    foe,
+    iga,
+    me,
+    move_word,
+    names,
+    piece,
+    ro,
+    wa,
+)
 from experiments.review_loop.outlook.weak import rank_of
 
 Old = Callable[[chess.Board, chess.Board, chess.Move], str]
@@ -68,8 +96,8 @@ def _illegal(s: Step) -> Iterable[Hit]:
 
     if not s.board.is_legal(s.move):
         why = "둘 수 없는 수예요"
-        if s.board.piece_at(s.move.from_square) is not None:
-            why = explain_illegal_move(s.board, s.move).description.rstrip(".")
+        if s.board.piece_at(s.move.from_square) is not None and (fact := explain_illegal_move(s.board, s.move)):
+            why = fact.description.rstrip(".")
         yield (s.move.to_square,), s.side, why
 
 

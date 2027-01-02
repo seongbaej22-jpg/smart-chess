@@ -11,14 +11,40 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from functools import cached_property
+from itertools import pairwise
 
 import chess
 
 from app.analyzer.fact_extractor import PIECE_VALUES, best_exchange
 from app.analyzer.position_factors import is_passed
-from experiments.review_loop.lexicon.moves import _hangs, hit, mates_next, menaces
-from experiments.review_loop.lexicon.shape import BISHOP, KING, KNIGHT, PAWN, QUEEN, ROOK, force, forward, material, officers
-from experiments.review_loop.lexicon.word import LINES, SLIDERS, Hit, Step, eul, foe, iga, line_word, me, piece, ro, wa
+from experiments.review_loop.lexicon.moves import _hangs, hit, menaces
+from experiments.review_loop.lexicon.shape import (
+    BISHOP,
+    KING,
+    KNIGHT,
+    PAWN,
+    QUEEN,
+    ROOK,
+    force,
+    forward,
+    is_endgame,
+    material,
+    officers,
+)
+from experiments.review_loop.lexicon.word import (
+    LINES,
+    SLIDERS,
+    Hit,
+    Step,
+    eul,
+    foe,
+    iga,
+    line_word,
+    me,
+    piece,
+    ro,
+    wa,
+)
 from experiments.review_loop.outlook.weak import rank_of
 
 WORTH = 100  # 이만큼은 얻어야 이득이라고 한다
@@ -291,7 +317,6 @@ def _discovered(line: Line) -> Iterable[Hit]:
 
 
 @line_word("discovered_check", "디스커버드 체크", "Discovered Check", "앞의 기물이 비키면서 뒤에 있던 기물이 체크하는 것. 비킨 기물은 그 틈에 다른 일을 한다.", "디스커버 체크")
-@_paid
 def _discovered_check(line: Line) -> Iterable[Hit]:
     for i, origin, by, prey in _unveilings(line):
         if line.boards[i + 1].piece_type_at(prey) == KING:
@@ -300,7 +325,6 @@ def _discovered_check(line: Line) -> Iterable[Hit]:
 
 
 @line_word("double_check", "더블 체크", "Double Check", "기물 둘이 한꺼번에 체크하는 것. 막거나 잡는 것으로는 둘을 풀 수 없어서 킹이 움직여야만 한다.", "이중 체크")
-@_paid
 def _double_check(line: Line) -> Iterable[Hit]:
     for i in line.mine:
         then = line.boards[i + 1]
@@ -404,9 +428,7 @@ def _lured(line: Line) -> Iterable[tuple[int, chess.Square, chess.Square]]:
             continue
         nxt, after = line.moves[i + 2], line.boards[i + 3]
         struck = lured in after.attackers(line.side, lured) or bool(after.attackers(line.side, lured)) if kind == KING else False
-        if kind == KING and struck and after.is_check():
-            yield i, lured, reply.from_square
-        elif kind != KING and given < 0 and lured in hit(after, nxt.to_square) and (i + 3 >= len(line.moves) or after.is_check() or any(line.moves[j].to_square == line.follow(lured, i + 3, j) for j in range(i + 4, min(i + 7, len(line.moves)), 2))):
+        if kind == KING and struck and after.is_check() or kind != KING and given < 0 and lured in hit(after, nxt.to_square) and (i + 3 >= len(line.moves) or after.is_check() or any(line.moves[j].to_square == line.follow(lured, i + 3, j) for j in range(i + 4, min(i + 7, len(line.moves)), 2))):
             yield i, lured, reply.from_square
 
 
@@ -630,7 +652,7 @@ def _sham(line: Line) -> Iterable[Hit]:
 
 @line_word("positional_sacrifice", "포지셔널 희생", "Positional Sacrifice", "곧바로 되찾지는 못하지만, 좋은 자리나 열린 줄처럼 오래가는 이득을 보고 내주는 희생.", "장기 희생", note="수순만으로는 나쁜 수와 가를 수 없다. 엔진의 평가가 나쁘지 않은지 함께 보아야 한다(score.py의 compensation).")
 def _positional(line: Line) -> Iterable[Hit]:
-    if not line.pays and len(line.moves) >= 4 and line.gain <= -WORTH and (found := _gives(line, (PAWN, KNIGHT, BISHOP, ROOK), 80)):
+    if not line.pays and len(line.moves) >= 6 and min(-c for c in line.course[-4:]) >= WORTH - 20 and (found := _gives(line, (PAWN, KNIGHT, BISHOP, ROOK), 80)):
         yield (found[0],), line.side, f"{eul(found[1])} 내주고 {len(line.moves) // 2}수 안에는 되찾지 않아요"
 
 
@@ -656,7 +678,7 @@ def _through(line: Line) -> Iterable[Hit]:
         was = {p for p in line.board.pieces(PAWN, line.side) if is_passed(line.board, p, line.side)}
         runs = [p for p in end.pieces(PAWN, line.side) if is_passed(end, p, line.side) and p not in was]
         crowned = any(line.moves[j].promotion and line.follow(line.moves[j].from_square, j, j) for j in line.mine if j > i)
-        if runs or crowned:
+        if is_endgame(line.board) and (crowned or any(rank_of(p, line.side) >= 5 for p in runs)):
             yield (line.moves[i].to_square, *runs), line.side, f"{eul(piece(line.boards[i + 1], line.moves[i].to_square))} 내주고 다른 폰을 통과시켜요"
 
 
@@ -737,7 +759,7 @@ def _shot(line: Line) -> Iterable[Hit]:
 @line_word("quiet_blow", "조용한 결정타", "Quiet Move (decisive)", "체크도 잡기도 아닌데 막을 수 없는 위협을 만들어 이득을 보는 수.", "콰이엇 무브")
 @_paid
 def _quiet(line: Line) -> Iterable[Hit]:
-    for i in line.mine[:-1]:
+    for i in [i for i in line.mine[:-1] if i <= 4 and (line.mate or line.gain >= 180)]:
         step, then = line.steps[i], line.boards[i + 1]
         if step.kind not in (PAWN, KING) and line.taken(i) is None and not then.is_check() and not step.move.promotion and not step.board.is_check() and not [t for t in menaces(step) if t in then.attacks(step.move.to_square)]:
             yield (step.move.to_square,), line.side, f"{iga(piece(then, step.move.to_square))} 체크도 잡기도 아닌 수로 자리를 잡고 {prize(line)}"
@@ -817,7 +839,7 @@ def _stairs(line: Line) -> Iterable[Hit]:
                 checks += line.boards[i + 1].is_check()
         king = line.boards[-1].king(not line.side)
         if len(path) >= 5 and checks >= 3 and king is not None and len({chess.square_file(p) for p in path}) >= 3 and len({chess.square_rank(p) for p in path}) >= 3 and chess.square_distance(path[-1], king) <= 2:
-            gaps = [chess.square_distance(p, q) for p, q in zip(path[1:], path[2:])]
+            gaps = [chess.square_distance(p, q) for p, q in pairwise(path[1:])]
             if sum(g <= 2 for g in gaps) >= 3:
                 yield path, line.side, f"체크와 다가가기를 번갈아 {chess.square_name(path[-1])}까지 계단처럼 내려가요"
                 return

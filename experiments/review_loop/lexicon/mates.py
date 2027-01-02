@@ -8,9 +8,30 @@ from functools import cached_property
 
 import chess
 
-from experiments.review_loop.lexicon.line import Line, line_word
-from experiments.review_loop.lexicon.shape import BISHOP, KING, KNIGHT, PAWN, QUEEN, ROOK, officers, own
-from experiments.review_loop.lexicon.word import MATES, Hit, eul, eun, iga, mate_word, me, names, piece, wa
+from experiments.review_loop.lexicon.line import Line
+from experiments.review_loop.lexicon.shape import (
+    BISHOP,
+    KING,
+    KNIGHT,
+    PAWN,
+    QUEEN,
+    ROOK,
+    officers,
+    own,
+)
+from experiments.review_loop.lexicon.word import (
+    MATES,
+    Hit,
+    eul,
+    eun,
+    iga,
+    line_word,
+    mate_word,
+    me,
+    names,
+    piece,
+    wa,
+)
 from experiments.review_loop.outlook.weak import rank_of
 
 CORNERS = (chess.A1, chess.H1, chess.A8, chess.H8)
@@ -150,9 +171,8 @@ def _anastasia(m: Mate) -> Seen:
 @_mate("opera_mate", "오페라 메이트", "Opera Mate", "룩이 첫 줄에서 킹 바로 옆까지 들어가 메이트하고, 멀리서 비숍이 그 룩을 지키는 모양. 모피의 오페라 대국에서 이름이 왔다.", note="Lichess의 이름표는 비숍이 지키는 룩의 메이트를 모두 부르지만, 여기서는 첫 줄의 모양만 부른다.")
 def _opera(m: Mate) -> Seen:
     home = chess.SquareSet(chess.BB_RANK_1 if m.lost else chess.BB_RANK_8)
-    if m.king in home and m.one in home and m.near(m.one) and m.kind(m.one) == ROOK and m.walls:
-        if by := [s for s in m.b.attackers(m.won, m.one) if m.kind(s) == BISHOP]:
-            yield (m.one, by[0]), f"{iga(m.say(by[0]))} 지키는 {iga(m.say(m.one))} 첫 줄에서 킹 바로 옆까지 들어가 체크해요"
+    if m.king in home and m.one in home and m.near(m.one) and m.kind(m.one) == ROOK and m.walls and (by := [s for s in m.b.attackers(m.won, m.one) if m.kind(s) == BISHOP]):
+        yield (m.one, by[0]), f"{iga(m.say(by[0]))} 지키는 {iga(m.say(m.one))} 첫 줄에서 킹 바로 옆까지 들어가 체크해요"
 
 
 @_mate("pillsbury_mate", "필스버리 메이트", "Pillsbury's Mate", "룩이 열린 파일에서 체크하고, 비숍이 구석으로 달아날 칸을 막는 메이트.", note="Lichess의 이름표는 비숍이 거드는 룩의 메이트를 폭넓게 부르지만, 여기서는 원래의 모양만 부른다.")
@@ -401,4 +421,4 @@ def _legacy(line: Line) -> Iterable[Hit]:
             yield (line.moves[i].to_square, line.moves[-1].to_square), line.side, f"{chess.square_name(line.moves[i].to_square)}에서 퀸을 내주어 킹을 가두고 나이트로 메이트해요"
 
 
-__all__ = ["Mate", "KING"]
+__all__ = ["KING", "Mate"]
