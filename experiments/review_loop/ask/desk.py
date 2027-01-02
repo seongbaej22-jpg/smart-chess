@@ -34,6 +34,7 @@ from experiments.review_loop.evidence import after
 from experiments.review_loop.outlook.write import framed
 
 WEIGH, READ, CHECK = "weigh_claim", "read_position", "check_term"
+ABOUT = ("board", "general", "ask_back")
 
 VERDICTS = {
     Link.LEGAL: ("illegal", "둘 수 없는 수다"),
@@ -49,6 +50,7 @@ _LINES = {
     "soft": "상대가 주장의 응수 대신 가장 잘 받은 수순", "other": "같은 뜻을 이루는 더 나은 수",
     "idle": "한 수 쉬어 주면 그 일을 이루는 수순", "follow": "상대가 받은 뒤에도 그 일을 밀고 나간 수순", "there": "상대가 받은 뒤의 가장 좋은 수순",
 }  # fmt: skip
+_SQUARE = re.compile(r"(?<![A-Za-z0-9])[a-h][1-8](?![0-9])")
 _SCORE = re.compile(r"(?<![\d.a-h])[+-]?\d+\.\d+")
 
 SYSTEM = """\
@@ -89,7 +91,13 @@ SYSTEM = """\
 말투
 - 짧은 존댓말(~해요). 사람에게 말하듯 쓴다. 칸은 "f3", 기물은 "나이트"라고 쓴다. Nf3 같은 기보와 0.8 같은 점수는 쓰지 않는다.
 - 전초기지, 나쁜 비숍, 폰 브레이크처럼 확인된 용어로 짧게 말하고, 그래서 왜 좋은지를 잇는다. 용어의 뜻은 물을 때만 풀어 준다. 폰은 뒤로 못 간다 같은 기본 규칙은 설명하지 않는다.
-- "엔진", "도구", "판정", "주장" 같은 말은 하지 않는다."""
+- "엔진", "도구", "판정", "주장" 같은 말은 하지 않는다.
+
+term에 쓰는 이름
+""" + "\n".join(f"- {t.key}: {', '.join((t.name, *t.also))}" for t in TERMS.values()) + """
+
+facts에 쓰는 사실
+""" + "\n".join(f"- {k}: {f.about}" for k, f in FACTS.items())
 
 
 def _object(**fields: Any) -> dict[str, Any]:
@@ -109,18 +117,23 @@ def _show_spec() -> ToolSpec:
     used = _object(id=_text("weigh_claim이 준 id"), verdict=_text("그때 받은 verdict를 그대로", *(code for code, _ in VERDICTS.values())))
     claims = {"type": "array", "items": used, "description": "이 답의 근거로 쓴 주장. 잰 것이 없으면 []"}
     about = spec.about.replace("소리 내어 말하면서 판의 기물로", "화면에 보이면서 판에서")
-    return ToolSpec(SHOW, about, _object(claims=claims, **spec.schema["properties"]))
+    kind = _text(
+        "board: 이 판의 수나 형세를 말한다. 이번 질문에서 도구로 확인한 것이 있어야 한다. "
+        "general: 판과 상관없이 체스 일반이나 인사를 말한다. 칸이나 수를 말할 수 없다. ask_back: 뜻을 되묻는다",
+        *ABOUT,
+    )
+    return ToolSpec(SHOW, about, _object(about=kind, claims=claims, **spec.schema["properties"]))
 
 
 _TERM: dict[str, Any] = {
     "term": _text(
-        "체스 용어. 없으면 none. 목록에 없는 말이면 other로 두고 facts에 푼다. " + " ".join(f"{t.key}: {', '.join((t.name, *t.also))}." for t in TERMS.values()),
+        "체스 용어. 뜻은 처음에 준 목록에 있다. 없으면 none. 목록에 없는 말이면 other로 두고 facts에 푼다",
         "none", "other", *TERMS,
     ),
     "term_name": _text('term이 other일 때 사용자가 쓴 용어 그대로. 아니면 ""'),
     "facts": {
         "type": "array", "items": {"type": "string", "enum": list(FACTS)},
-        "description": "term이 other일 때, 그 말이 맞으려면 square의 기물이나 칸에 대해 모두 참이어야 하는 사실. 아니면 []. " + " ".join(f"{k}: {f.about}." for k, f in FACTS.items()),
+        "description": "term이 other일 때, 그 말이 맞으려면 square의 기물이나 칸에 대해 모두 참이어야 하는 사실. 뜻은 처음에 준 목록에 있다. 아니면 []",
     },
 }  # fmt: skip
 
@@ -191,27 +204,39 @@ class ClaimDesk(Desk):
     def __init__(
         self, engine: StockfishEngine, now: str, scene: str | None, user: Side, *,
         known: Sequence[KnownLine] = (), depth: int | None = None, gauge: Gauge | None = None,
-        past: dict[str, Weighed] | None = None, note: Callable[[str], None] = lambda text: None,
+        past: dict[str, Weighed] | None = None, asked: str = "", note: Callable[[str], None] = lambda text: None,
     ) -> None:  # fmt: skip
         super().__init__(engine, now, scene, user, known=known, depth=depth)
         self._scales, self._note = Scales(engine, gauge), note
         self._all = past if past is not None else {}  # 앞의 질문에서 잰 것도 근거로 쓸 수 있다
         self.weighed: list[Weighed] = []
         self.used: tuple[Weighed, ...] = ()
+        self._asked = asked
+        self.looked = False  # 이번 질문에서 모델이 도구로 판을 확인했나
+        self.about = "board"
 
     async def call(self, name: str, arguments: Mapping[str, Any]) -> str:
         if name not in (WEIGH, READ, CHECK):
-            return await super().call(name, arguments)
+            told = await super().call(name, arguments)
+            self.looked = True
+            return told
         try:
             board = await self._walk(arguments)
             found = await (self._weigh(board, arguments) if name == WEIGH else self._check(board, arguments) if name == CHECK else self._read(board))
         except EngineError as exc:
             raise Rejected("엔진이 답하지 못했습니다") from exc
+        self.looked = True
         return json.dumps(found, ensure_ascii=False, separators=(",", ":"))
 
+    async def glance(self, start: str) -> str:
+        """미리 알려 준 가장 좋은 수순은 사용자의 생각을 확인한 것이 아니므로, 확인한 것으로 치지 않는다."""
+        return await super().call("best_moves", {"start": start})
+
     async def admit(self, arguments: Mapping[str, Any]) -> tuple[ShownStep, ...]:
-        rest = {k: v for k, v in arguments.items() if k != "claims"}
+        rest = {k: v for k, v in arguments.items() if k not in ("claims", "about")}
         problems, used = self._grounds(arguments.get("claims") or [])
+        if not problems:
+            problems += self._unseen(arguments, used)
         steps: tuple[ShownStep, ...] = ()
         try:
             steps = await super().admit(rest)
@@ -219,7 +244,7 @@ class ClaimDesk(Desk):
             problems.append(str(exc))
         if problems:
             raise Rejected("\n".join(problems))
-        self.used = used
+        self.used, self.about = used, str(arguments.get("about") or "board")
         return steps
 
     def false_claims(self, text: str) -> list[str]:
@@ -243,6 +268,22 @@ class ClaimDesk(Desk):
         if self.weighed and not used and not problems:
             problems.append("claims: 이번에 잰 주장 가운데 근거로 쓴 것을 적으세요.")
         return problems, tuple(used)
+
+    def _unseen(self, told: Mapping[str, Any], used: Sequence[Weighed]) -> list[str]:
+        """확인하지 않고 짐작으로 쓴 답인가."""
+        if used or self.looked:
+            return []
+        steps = [s for s in told.get("steps") or [] if isinstance(s, dict)]
+        said = " ".join(str(s.get("say", "")) for s in steps)
+        about, moves = told.get("about"), any(s.get("moves") for s in steps)
+        if about == "ask_back" and "?" in said and not moves:
+            return []
+        if about == "general" and not (moves or _SQUARE.search(said) or _SQUARE.search(self._asked)):
+            return []
+        return [
+            f"이번 질문에서 확인한 것이 없습니다. 사용자가 수나 뜻을 말했으면 {WEIGH}으로 재고, 판을 물었으면 {READ}이나 best_moves로 본 뒤 답하세요. "
+            "앞에서 잰 주장으로 답하는 것이면 claims에 적으세요. 판과 상관없는 말이면 about을 general로 두고 칸과 수를 빼세요."
+        ]
 
     async def _walk(self, arguments: Mapping[str, Any]) -> chess.Board:
         """start에서 moves를 둔 판."""
@@ -358,7 +399,26 @@ class ClaimDesk(Desk):
 
 
 def guide(make: Callable[..., Desk]) -> Guide:
-    return Guide(SYSTEM, TOOLS, make)
+    return Guide(SYSTEM, TOOLS, make, brief)
+
+
+_KEEP = ("id", "claim", "verdict", "means", "move_itself", "facts", "names", "term", "holds", "reading", "plans", "shapes")
+
+
+def brief(who: str, text: str) -> str:
+    """끝난 질문의 기록에서, 다음 이야기에 쓸 말만 남긴다. 수순은 다시 재면 바로 나온다."""
+    if who == "user":
+        return "\n".join(line for line in text.splitlines() if not line.startswith("엔진이 본 "))
+    try:
+        found = json.loads(text)
+    except ValueError:
+        return text[:300]
+    kept = {k: v for k, v in found.items() if k in _KEEP} if isinstance(found, dict) else {}
+    for key in ("reading", "plans", "shapes"):
+        if isinstance(kept.get(key), list):
+            kept[key] = [part.get("text", "") for part in kept[key]]
+    kept["note"] = "지난 질문의 결과라 수순은 뺐다. 다시 보여 주려면 도구를 다시 부른다"
+    return json.dumps(kept, ensure_ascii=False, separators=(",", ":"))
 
 
 def _moves(told: Any) -> list[str]:

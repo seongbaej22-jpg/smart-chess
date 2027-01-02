@@ -181,6 +181,10 @@ class Desk:
             raise Rejected("엔진이 답하지 못했습니다") from exc
         return json.dumps(found, ensure_ascii=False, separators=(",", ":"))
 
+    async def glance(self, start: str) -> str:
+        """질문마다 모델에게 미리 알려 주는 것."""
+        return await self.call("best_moves", {"start": start})
+
     async def admit(self, arguments: Mapping[str, Any]) -> tuple[ShownStep, ...]:
         """판으로 내보내도 되는 답이면 돌려주고, 아니면 고칠 것을 모두 적어 Rejected."""
         steps = _read(_Show, arguments).steps

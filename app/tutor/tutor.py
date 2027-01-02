@@ -63,6 +63,7 @@ class Guide:
     system: str = SYSTEM
     tools: tuple[ToolSpec, ...] = TOOLS
     desk: Callable[..., Desk] = Desk
+    brief: Callable[[str, str], str] | None = None  # 끝난 질문의 기록을 줄이는 법. 없으면 그대로 둔다
 
 
 @dataclass(frozen=True)
@@ -176,6 +177,8 @@ class Tutor:
         finally:
             if not done:
                 talk.rewind(mark)
+        if self._guide.brief is not None:
+            talk.condense(mark, self._guide.brief)
         self._asked += 1
         answer = TutorAnswer(
             steps, rounds, sent_back, usage, round((time.perf_counter() - started) * 1000, 1)
@@ -212,7 +215,11 @@ class Tutor:
                 text = f"{problem}\n고쳐서 {SHOW}로 다시 답하세요."
                 continue
             shown: tuple[ShownStep, ...] | None = None
+            looks = any(call.name != SHOW for call in turn.calls)
             for call in turn.calls:
+                if looks and call.name == SHOW:  # 함께 부른 도구의 결과를 보지 않고 쓴 답이다
+                    results.append(ToolResult(call, _TOO_SOON, failed=True))
+                    continue
                 result, steps = await self._run(desk, call, tell)
                 results.append(result)
                 shown = shown or steps
@@ -248,13 +255,16 @@ class Tutor:
         return ToolResult(call, content, failed=not ok), steps
 
 
+_TOO_SOON = f"{SHOW}는 다른 도구와 함께 부를 수 없습니다. 함께 부른 도구의 결과를 보고, 그에 맞게 답을 써서 다시 부르세요."
+
+
 async def _look(desk: Desk, scene: TutorScene) -> list[str]:
     """거의 모든 질문에 필요한 것을 먼저 알아 둔다. 모델을 한 번 덜 부르는 만큼 답이 빨라진다."""
     found = []
     for start, board in (("now", scene.now), ("scene", scene.scene)):
         if board is not None and (start == "now" or board != scene.now):
             try:
-                found.append(f"엔진이 본 {start}: {await desk.call('best_moves', {'start': start})}")
+                found.append(f"엔진이 본 {start}: {await desk.glance(start)}")
             except Rejected:
                 continue
     return found

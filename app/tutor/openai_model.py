@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any
 
 import httpx
@@ -94,8 +94,14 @@ class OpenAiTalk(History):
             )
         except (KeyError, IndexError, TypeError, AttributeError) as exc:
             raise TutorError("모델의 답을 읽지 못했습니다.") from exc
-        self.messages += [*asked, answer]
+        self.messages += [*asked, _kept(answer)]
         return ModelTurn(answer.get("content") or "", calls, usage)
+
+    def condense(self, mark: int, brief: Callable[[str, str], str]) -> None:
+        """모델이 쓴 것은 건드리지 않는다. 서명이나 생각이 빠지면 다음 요청을 거절하는 모델이 있다."""
+        for message in self.messages[mark:]:
+            if message["role"] in ("user", "tool"):
+                message["content"] = brief(message["role"], message["content"])
 
     async def _ask(self, messages: list[Any]) -> Any:
         try:
@@ -110,6 +116,8 @@ class OpenAiTalk(History):
             return response.json()
         except httpx.HTTPStatusError as exc:
             raise TutorError(_used_up(exc.response) or _problem(exc.response.status_code)) from exc
+        except httpx.TimeoutException as exc:
+            raise TutorError("모델이 붐벼서 제때 답하지 않았습니다. 잠시 뒤에 다시 물어보세요.") from exc
         except (httpx.HTTPError, ValueError) as exc:
             raise TutorError("모델에 연결하지 못했습니다. 인터넷과 주소를 확인하세요.") from exc
 
@@ -123,14 +131,24 @@ def _arguments(text: str) -> dict[str, Any]:
     return found if isinstance(found, dict) else {}
 
 
+def _kept(answer: dict[str, Any]) -> dict[str, Any]:
+    """다음 요청에 되돌려 보낼 모델의 답. 모르는 칸도 뜻이 있을 수 있어 남기고, 빈 칸만 뺀다.
+
+    Gemini는 extra_content의 서명을, DeepSeek은 reasoning_content를 되돌려 받지 못하면 거절한다.
+    """
+    kept = {key: value for key, value in answer.items() if value is not None}
+    return kept if kept.get("tool_calls") else {"content": "", **kept}
+
+
 def _pause(response: httpx.Response, tried: int) -> float | None:
     """다시 묻기 전에 쉴 시간. 기다려도 풀리지 않을 일이면 None."""
-    if response.status_code == 503:
-        return RETRY_S * 2**tried
-    if response.status_code != 429:
+    grown: float = RETRY_S * 2**tried
+    if response.status_code in (502, 503, 504):
+        return grown
+    if response.status_code != 429 or _daily(response) or "insufficient_quota" in response.text:
         return None
-    pause = _told_pause(response)
-    return None if pause is None or _daily(response) else pause + 0.5
+    pause = _told_pause(response)  # 얼마나 쉬라는 말이 없는 곳도 많다
+    return grown if pause is None else pause + 0.5
 
 
 def _told_pause(response: httpx.Response) -> float | None:

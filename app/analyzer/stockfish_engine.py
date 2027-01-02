@@ -13,7 +13,7 @@ import shutil
 from collections.abc import Sequence
 from dataclasses import dataclass
 from types import TracebackType
-from typing import Self
+from typing import Any, Self
 
 import chess
 import chess.engine
@@ -231,13 +231,20 @@ class StockfishEngine:
             try:
                 async with asyncio.timeout(self._config.response_timeout_s):
                     protocol = await self._start()
-                    infos = await protocol.analyse(
-                        board,
-                        limit,
-                        multipv=multipv,
-                        game=object(),  # 매번 새 게임으로 취급해 해시를 비운다
-                        root_moves=root_moves,
+                    search = asyncio.create_task(
+                        protocol.analyse(
+                            board,
+                            limit,
+                            multipv=multipv,
+                            game=object(),  # 매번 새 게임으로 취급해 해시를 비운다
+                            root_moves=root_moves,
+                        )
                     )
+                    try:
+                        infos = await asyncio.shield(search)
+                    except asyncio.CancelledError:
+                        await self._halt(protocol, search)
+                        raise
             except TimeoutError as exc:
                 self._discard()
                 raise EngineError("Stockfish 응답 시간 초과") from exc
@@ -261,6 +268,24 @@ class StockfishEngine:
                 {"Threads": self._config.threads, "Hash": self._config.hash_mb}
             )
         return self._protocol
+
+    async def _halt(self, protocol: chess.engine.UciProtocol, search: asyncio.Task[Any]) -> None:
+        """그만둔 분석이 끝난 뒤에 다음 분석을 받게 한다.
+
+        분석을 그냥 취소하면 python-chess가 아직 시작하지 않은 다음 명령에 지난 답을 넘겨 엔진이 멈춘다.
+        """
+        try:
+            for _ in range(40):  # 아직 시작하지 않은 분석은 stop을 못 듣는다. 들을 때까지 다시 말한다
+                if search.done():
+                    break
+                protocol.send_line("stop")
+                await asyncio.wait({search}, timeout=0.05)
+        finally:
+            if not search.done():
+                search.cancel()
+                self._discard()
+            elif not search.cancelled():
+                search.exception()  # 아무도 보지 않을 오류라고 알린다
 
     def _discard(self) -> None:
         if self._transport is not None:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -68,6 +68,10 @@ class TutorTalk(Protocol):
 
     def rewind(self, mark: int) -> None: ...
 
+    def condense(self, mark: int, brief: Callable[[str, str], str]) -> None:
+        """끝난 질문의 긴 기록을 줄인다. brief는 말한 쪽("user", "tool")과 글을 받아 줄인 글을 준다."""
+        ...
+
 
 class TutorModel(Protocol):
     @property
@@ -89,3 +93,6 @@ class History:
 
     def rewind(self, mark: int) -> None:
         del self.messages[mark:]
+
+    def condense(self, mark: int, brief: Callable[[str, str], str]) -> None:
+        """기본은 그대로 둔다. 지난 기록을 고치면 거절하는 모델도 있다."""
