@@ -41,6 +41,15 @@ def test_signs_follow_the_pawns() -> None:
     assert concept.backward(board, chess.D5) is None
 
 
+def test_backward_even_with_an_enemy_pawn_on_the_file() -> None:
+    far = concept.backward(chess.Board("4k3/8/3p4/2p1p3/2P1P3/8/3P4/4K3 w - - 0 1"), chess.D6)  # d2 폰이 같은 파일에 있다
+    assert far is not None and far.side == chess.BLACK
+    free = chess.Board("4k3/8/3p4/2p1p3/8/8/3P4/4K3 w - - 0 1")  # d5를 지키는 백 폰이 없다
+    assert concept.backward(free, chess.D6) is None
+    told = concept.unlike(free, Effect(Relation.HITS, chess.WHITE, chess.D6, idea=Idea.BACKWARD))
+    assert "지키는 백 폰이 없어서" in told
+
+
 def test_blocked_pawn_cannot_chase() -> None:
     free = chess.Board("4k3/1p6/8/8/8/8/8/4K3 w - - 0 1")
     shut = chess.Board("4k3/1p6/1P6/8/8/8/8/4K3 w - - 0 1")
@@ -117,6 +126,13 @@ async def test_each_link_gets_its_own_verdict(engine: RememberingEngine) -> None
     assert await verdict("주도권을 잡으려고 나이트를 e5로 보냈어") is Verdict.ASK
     (stopped,) = await converse(engine, _LATE, ["공간을 넓히려고 g4로 밀었어"], _GAUGE)
     assert (stopped.verdict, stopped.stop) == (Verdict.STOPPED, "f6g4")
+
+
+@pytest.mark.asyncio
+async def test_no_verdict_without_a_move(engine: RememberingEngine) -> None:
+    (asked,) = await converse(engine, _LATE, ["c5가 약한 칸이잖아"], _GAUGE)
+    assert asked.meant.spot == "c5" and asked.meant.move is None
+    assert asked.verdict is Verdict.ASK
 
 
 @pytest.mark.asyncio

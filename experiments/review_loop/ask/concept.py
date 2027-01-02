@@ -21,7 +21,7 @@ from experiments.review_loop.ask.effect import Effect, Idea, Relation
 from experiments.review_loop.evidence import after, skip
 from experiments.review_loop.outlook.measure import tidy
 from experiments.review_loop.outlook.see import chasers, names, side_name
-from experiments.review_loop.outlook.weak import Kind, pawn_weakness, rank_of, repaired
+from experiments.review_loop.outlook.weak import Kind, Weakness, pawn_weakness, rank_of, repaired
 from experiments.review_loop.words import piece
 
 MINORS = (chess.KNIGHT, chess.BISHOP)
@@ -57,10 +57,23 @@ def hunters(board: chess.Board, square: chess.Square, side: chess.Color) -> ches
 
 
 def backward(board: chess.Board, square: chess.Square | None) -> Sign | None:
+    """옆 폰이 모두 앞서 있고, 앞칸을 상대 폰이 지키고, 겹치지 않은 폰. 같은 파일에 상대 폰이 있어도 뒤처진 것은 같다."""
     if square is None or board.piece_type_at(square) != chess.PAWN:
         return None
-    weak = pawn_weakness(board, square)
-    return Sign(Idea.BACKWARD, weak.side, square) if weak is not None and weak.kind is Kind.BACKWARD else None
+    side = board.color_at(square)
+    assert side is not None
+    beside = _beside(board, square, side)
+    if not beside or any(rank_of(p, side) <= rank_of(square, side) for p in beside) or _doubled(board, square, side):
+        return None
+    return Sign(Idea.BACKWARD, side, square) if board.attackers(not side, square + _step(side)) & board.pawns else None
+
+
+def _beside(board: chess.Board, square: chess.Square, side: chess.Color) -> list[chess.Square]:
+    return [p for p in board.pieces(chess.PAWN, side) if abs(chess.square_file(p) - chess.square_file(square)) == 1]
+
+
+def _doubled(board: chess.Board, square: chess.Square, side: chess.Color) -> bool:
+    return len(board.pieces(chess.PAWN, side) & chess.SquareSet(chess.BB_FILES[chess.square_file(square)])) > 1
 
 
 def hole(board: chess.Board, square: chess.Square, side: chess.Color) -> Sign | None:
@@ -174,8 +187,7 @@ def mended(board: chess.Board, found: Sign) -> list[chess.Board]:
         return [then] if then is not None else []
     late = found.square if found.idea is Idea.BACKWARD else found.pawn
     if late is not None:
-        weak = pawn_weakness(board, late)
-        return repaired(board, weak) if weak is not None else []
+        return repaired(board, Weakness(Kind.BACKWARD, found.side, late, hole=late + _step(found.side)))
     boards = []
     for file in (chess.square_file(found.square) - 1, chess.square_file(found.square) + 1):
         if not 0 <= file < 8:
@@ -196,7 +208,7 @@ def seen(board: chess.Board, found: Sign) -> str:
     weak, cell = side_name(found.side), chess.square_name(found.square)
     if found.idea is Idea.BACKWARD:
         front = chess.square_name(found.square + _step(found.side))
-        return f"{weak}의 {cell} 폰은 옆에서 지켜 줄 폰이 없고 {josa(front, '으로/로')} 나오기도 어려운 뒤처진 폰이에요."
+        return f"{weak}의 {cell} 폰은 옆에서 지켜 줄 폰이 없고 앞칸 {josa(front, '을/를')} {side_name(not found.side)} 폰이 지키는 뒤처진 폰이에요."
     if found.idea is Idea.HOLE:
         if found.pawn is not None:
             return f"{weak}의 {josa(piece(board, found.pawn), '이/가')} 뒤처져 있어서, 그 앞의 {josa(cell, '이/가')} 약한 칸이에요."
@@ -252,13 +264,17 @@ def unlike(board: chess.Board, effect: Effect) -> str:
     side = board.color_at(spot)
     assert side is not None
     name, weak_as = josa(f"{chess.square_name(spot)} 폰", "은/는"), pawn_weakness(board, spot)
-    beside = [p for p in board.pieces(chess.PAWN, side) if abs(chess.square_file(p) - chess.square_file(spot)) == 1]
+    beside = _beside(board, spot, side)
     if weak_as is not None and weak_as.kind is Kind.ISOLATED:
         return f"그런데 {name} 뒤처진 폰이 아니라 고립된 폰이에요. 옆 파일에 {side_name(side)} 폰이 아예 없어요."
     guard = [p for p in beside if rank_of(p, side) <= rank_of(spot, side)]
     if guard:
         return f"그런데 {name} 뒤처진 폰이 아니에요. 옆의 {josa(piece(board, guard[0]), '이/가')} 나란히 있거나 뒤에 있어서 지켜 줄 수 있어요."
-    return f"그런데 {name} 뒤처진 폰이 아니에요. {josa(chess.square_name(spot + _step(side)), '을/를')} {side_name(not side)} 폰이 지키지 않거나 길이 이미 막혀 있어요."
+    if _doubled(board, spot, side):
+        return f"그런데 {name} 뒤처진 폰이라기보다 겹친 폰이에요. 같은 파일에 {side_name(side)} 폰이 하나 더 있어요."
+    front = spot + _step(side)
+    rest = "없어서 앞으로 나갈 수 있어요" if board.piece_at(front) is None else "없고, 지금 앞이 막혀 있을 뿐이에요"
+    return f"그런데 {name} 뒤처진 폰이 아니에요. {josa(chess.square_name(front), '을/를')} 지키는 {side_name(not side)} 폰이 {rest}."
 
 
 __all__ = ["IDEA_KO", "MINORS", "Sign", "aims", "answers", "backward", "grown", "hole", "hunters", "kept", "mended", "rank_of", "remedy", "seen", "sign", "signs", "space", "unlike"]

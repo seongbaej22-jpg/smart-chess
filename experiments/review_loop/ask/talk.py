@@ -52,6 +52,8 @@ class Talk:
         if heard.vague:
             return Answer("어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.", heard.claim)
         self.claim = heard.claim
+        if heard.claim.move is None:  # 뜻만 듣고 수를 못 읽었으면 판정하지 않는다
+            return Answer("그 생각으로 어떤 수를 두려는 건가요? 기물과 가는 칸을 함께 말씀해 주세요.", heard.claim)
         sheet = await self.scales.weigh(heard.claim)
         self.ear.follow(heard.claim.fen, [line.moves for line in (sheet.mine, sheet.best, sheet.other) if line is not None and line.moves])
         known = sheet.sign in self.shown
