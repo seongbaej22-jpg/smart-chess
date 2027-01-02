@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import chess
 
-from evals_cause.commentary.run import grade, load_passages
+from evals_cause.commentary.run import MODERN, grade, load_passages
 from evals_cause.worth.changes import Reason
 
-PASSAGES = load_passages()
+PASSAGES = [*load_passages(), *load_passages(MODERN)]
 
 
 def test_passages_match_their_boards() -> None:

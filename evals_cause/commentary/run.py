@@ -19,7 +19,8 @@ from evals_cause.positional.grade import ANY, Item, Report, names, report
 from evals_cause.positional.run import _told
 from evals_cause.worth.changes import Reason
 
-PRACTICE = Path(__file__).with_name("practice.json")
+PRACTICE = Path(__file__).with_name("practice.json")  # 1930년 이전의 책
+MODERN = Path(__file__).with_name("practice_modern.json")  # 엔진이 나온 뒤의 해설
 
 
 class Passage(BaseModel):
@@ -32,7 +33,7 @@ class Passage(BaseModel):
     book: str
     url: str
     after: str
-    source_line: int
+    source_line: int | None  # 대국마다 링크가 따로 있는 현대 해설에는 없다
     fen: str
     better: str
     cp: tuple[int, int]
