@@ -12,8 +12,8 @@ import httpx
 
 from app.tutor.models import History, ModelTurn, ToolCall, ToolResult, ToolSpec, TutorError, Usage
 
-RETRY_S = 2.0  # 붐빌 때 쉬는 시간
-RETRIES = 3
+RETRY_S = 3.0  # 붐빌 때 처음 쉬는 시간. 다시 막히면 두 배씩 늘린다
+RETRIES = 4
 MAX_PAUSE_S = 65.0  # 1분에 몇 번이라는 한도는 이 안에 풀린다. 더 기다리라고 하면 하루 한도라서 바로 알린다
 _RETRY_DELAY = re.compile(r'"retryDelay"\s*:\s*"([\d.]+)s"')
 
@@ -101,8 +101,8 @@ class OpenAiTalk(History):
         try:
             body = {**self._request, "messages": messages}
             response = await self._http.post("chat/completions", json=body)
-            for _ in range(RETRIES):
-                if (pause := _pause(response)) is None:
+            for tried in range(RETRIES):
+                if (pause := _pause(response, tried)) is None:
                     break
                 await asyncio.sleep(pause)
                 response = await self._http.post("chat/completions", json=body)
@@ -123,10 +123,10 @@ def _arguments(text: str) -> dict[str, Any]:
     return found if isinstance(found, dict) else {}
 
 
-def _pause(response: httpx.Response) -> float | None:
+def _pause(response: httpx.Response, tried: int) -> float | None:
     """다시 묻기 전에 쉴 시간. 기다려도 풀리지 않을 일이면 None."""
     if response.status_code == 503:
-        return RETRY_S
+        return RETRY_S * 2**tried
     if response.status_code != 429:
         return None
     told = _RETRY_DELAY.search(response.text)  # Gemini는 본문에, 다른 곳은 머리말에 적는다
