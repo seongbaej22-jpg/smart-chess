@@ -234,14 +234,13 @@ def test_chance_better_pairs_the_same_questions() -> None:
 
 
 def test_the_real_judge_agrees_with_the_graders_own_report() -> None:
-    from evals_cause.review import grade as grading
-    from evals_cause.review.items import practice
+    from evals_cause.review import round2
     from experiments.review_loop.judge import ReviewJudge
 
     judge, text = ReviewJudge(), Cell(text="e4 폰을 잡아요.")
     answers = {m.id: Review(mistake=text) if i % 2 else Review() for i, m in enumerate(judge.practice())}
     marks = [judge.mark(m, answers[m.id]) for m in judge.practice()]
-    theirs = grading.score(practice(), answers)
+    theirs = round2.score(round2.load_practice(), answers)
     assert judge.passes(marks) == theirs.passed
     assert round(Loop.total({str(i): m for i, m in enumerate(marks)}), 1) == theirs.total
     assert sum(m.wrong for m in marks) == sum(bool(g.wrong) or g.invented for g in theirs.graded)

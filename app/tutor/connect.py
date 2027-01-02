@@ -6,6 +6,7 @@
     TUTOR=openai   키는 OPENAI_API_KEY, 모델은 TUTOR_MODEL
     TUTOR=gemini   키는 GEMINI_API_KEY, 모델은 TUTOR_MODEL
     TUTOR=compatible   OpenAI 호환 서버. TUTOR_BASE_URL, TUTOR_MODEL, 필요하면 TUTOR_API_KEY
+    TUTOR_EFFORT   생각하는 깊이(low, medium, high 등). 정하면 어느 모델에나 보낸다
 
 키는 화면이나 기록에 내보내지 않는다.
 """
@@ -21,9 +22,11 @@ from app.analyzer.stockfish_engine import StockfishEngine
 from app.tutor.fake import FakeModel
 from app.tutor.models import TutorError, TutorModel
 from app.tutor.openai_model import OpenAiModel
-from app.tutor.tutor import Tutor, TutorConfig
+from app.tutor.tutor import Guide, Tutor, TutorConfig
 
 logger = logging.getLogger(__name__)
+
+_EFFORT = "low"  # 사실은 엔진이 알려 주므로 기다림을 줄이는 쪽을 골랐다
 
 # 회사마다 주소와 키를 읽을 환경변수
 _COMPATIBLE = {
@@ -37,7 +40,7 @@ class TutorSettings:
     kind: str = "off"
     model: str = ""
     base_url: str = ""
-    effort: str = "low"  # Claude가 생각하는 깊이. 사실은 엔진이 알려 주므로 기다림을 줄이는 쪽을 골랐다
+    effort: str = ""  # 모델이 생각하는 깊이. 비우면 Claude와 Gemini는 low, 다른 모델은 그 모델의 기본값
     fake_delay_s: float = 0.0
     api_key: str = field(default="", repr=False)
 
@@ -49,14 +52,19 @@ class TutorSettings:
             kind=kind,
             model=os.environ.get("TUTOR_MODEL", "").strip(),
             base_url=os.environ.get("TUTOR_BASE_URL", "").strip(),
-            effort=os.environ.get("TUTOR_EFFORT", "").strip() or "low",
+            effort=os.environ.get("TUTOR_EFFORT", "").strip(),
             fake_delay_s=0.8,
             api_key=os.environ.get(key_name, "").strip(),
         )
 
 
 def connect(
-    settings: TutorSettings, engine: StockfishEngine, depth: int | None = None
+    settings: TutorSettings,
+    engine: StockfishEngine,
+    depth: int | None = None,
+    *,
+    config: TutorConfig | None = None,
+    guide: Guide | None = None,
 ) -> tuple[Tutor | None, str | None]:
     """2층과, 켜지 못했으면 그 까닭. 2층이 없어도 체스판은 1층만으로 동작한다."""
     if settings.kind in ("", "off"):
@@ -66,7 +74,7 @@ def connect(
     except TutorError as exc:
         logger.warning("2층을 켜지 못했습니다: %s", exc)
         return None, str(exc)
-    return Tutor(model, engine, TutorConfig(depth=depth)), None
+    return Tutor(model, engine, config or TutorConfig(depth=depth), guide), None
 
 
 def _model(settings: TutorSettings) -> TutorModel:
@@ -87,7 +95,7 @@ def _claude(settings: TutorSettings) -> TutorModel:
         from app.tutor.claude_model import DEFAULT_MODEL, ClaudeModel
     except ImportError as exc:
         raise TutorError('anthropic 패키지가 없습니다. pip install -e ".[claude]"로 설치하세요.') from exc
-    return ClaudeModel(settings.model or DEFAULT_MODEL, effort=settings.effort)
+    return ClaudeModel(settings.model or DEFAULT_MODEL, effort=settings.effort or _EFFORT)
 
 
 def _compatible(settings: TutorSettings) -> TutorModel:
@@ -99,4 +107,5 @@ def _compatible(settings: TutorSettings) -> TutorModel:
         raise TutorError("TUTOR_BASE_URL에 서버 주소를 적어 주세요.")
     if key_name and not settings.api_key:
         raise TutorError(f"환경변수 {key_name}가 비어 있습니다.")
-    return OpenAiModel(settings.model, address, settings.api_key)
+    effort = settings.effort or (_EFFORT if settings.kind == "gemini" else "")  # 받지 않는 모델도 있어 정했을 때만 보낸다
+    return OpenAiModel(settings.model, address, settings.api_key, effort=effort)

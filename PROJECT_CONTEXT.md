@@ -15,7 +15,7 @@
   - 처음 한 번은 `python -m pip install -e ".[dev]"`로 fastapi, uvicorn, httpx를 설치
   - Windows에서 `--reload`를 붙이면 Stockfish를 실행할 수 없음(uvicorn이 SelectorEventLoop를 씀)
 - 코치 환경변수: `LLM_BASE_URL`(기본 `http://localhost:11434/v1`), `LLM_MODEL`(기본 `qwen2.5:3b`), `LLM_MODE=mock`(LLM 없이 규칙 코치만 사용), `LLM_REWRITE=on`(LLM이 해설 문장도 다듬음. 기본은 꺼짐), `HW_TIME_SCALE`(가상 로봇 속도, 기본 0.5)
-- 2층(프론티어 모델) 환경변수: `TUTOR`(`off` 기본, `fake`, `claude`, `openai`, `gemini`, `compatible`), `TUTOR_MODEL`, `TUTOR_BASE_URL`, `TUTOR_EFFORT`(Claude만, 기본 `low`)
+- 2층(프론티어 모델) 환경변수: `TUTOR`(`off` 기본, `fake`, `claude`, `openai`, `gemini`, `compatible`), `TUTOR_MODEL`, `TUTOR_BASE_URL`, `TUTOR_EFFORT`(Claude와 Gemini, 기본 `low`)
   - `fake`는 키와 사용료 없이 화면과 흐름을 확인하는 가짜 모델. 질문을 이해하지 못함
   - 키는 각 회사의 환경변수(`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, 그 밖은 `TUTOR_API_KEY`)에만 둠. Claude는 `ant auth login`도 되고, `pip install -e ".[claude]"`가 필요함. 코드와 로그에 키를 남기지 않음
 - 복기 설명 생성기 바꾸기: `REVIEW_STRUCTURE`(루프가 만든 구조의 JSON, 기본 `experiments/review_loop/reports/round1.json`) 또는 `REVIEW_WRITER=모듈:만드는함수`

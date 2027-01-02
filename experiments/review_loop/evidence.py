@@ -128,6 +128,16 @@ class Evidence:
         line = found.lines[0]
         return Reply(board, line.move, line.pv, line.score_cp)
 
+    async def reply_without(self, board: chess.Board, move: str) -> Reply | None:
+        """move만 못 둔다고 칠 때의 최선. 그 수 하나가 얼마나 중요한지 보려고 잰다."""
+        key = board.fen(), f"-{move}"
+        if key not in self._replies:
+            rest = [m.uci() for m in board.legal_moves if m.uci() != move]
+            found = await self._engine.analyze_position(board.fen(), 1, depth=self.depth, only=rest) if rest else None
+            first = found.lines[0] if found is not None and found.lines else None
+            self._replies[key] = None if first is None else Reply(board, first.move, first.pv, first.score_cp)
+        return self._replies[key]
+
     async def threat(self) -> Reply | None:
         """내가 한 수 쉬면 상대가 두는 수순. 체크를 받고 있으면 쉴 수 없다."""
         passed = skip(self.board)

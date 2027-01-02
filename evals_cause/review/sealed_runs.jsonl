@@ -1,0 +1,2 @@
+{"sha": "72ab94fc82c44d265ead72564e095d5f92fd3f25a3e0966c19d3c74c8554929b", "at": "2027-01-01T08:53:15+00:00", "note": "본 라운드를 마친 구조(89db9e8)의 최종 시험", "total": 83.5, "passed": true}
+{"sha": "e193d4a3f824240d61aa61d40ac56b9bf2a8e55f7cc0f52ffdafab3e56afb35f", "at": "2027-01-01T10:39:55+00:00", "note": "둘째 라운드의 확정 구조(claude/review-loop ee8326a, round2.json), 채점기 6cee298", "total": 65.3, "passed": false}

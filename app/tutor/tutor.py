@@ -18,6 +18,7 @@ from app.tutor.models import (
     ModelTurn,
     ToolCall,
     ToolResult,
+    ToolSpec,
     TutorError,
     TutorModel,
     TutorTalk,
@@ -53,6 +54,16 @@ class TutorConfig:
     timeout_s: float = 60.0
     keep_questions: int = 12  # 이만큼 묻고 나면 새 대화로 시작해 사용료가 계속 늘지 않게 한다
     depth: int | None = None
+
+
+@dataclass(frozen=True)
+class Guide:
+    """모델에게 맡기는 일과, 그 일을 할 창구. 바꿔 끼우면 같은 대화를 다른 도구와 검사로 잇는다."""
+
+    system: str = SYSTEM
+    tools: tuple[ToolSpec, ...] = TOOLS
+    desk: Callable[..., Desk] = Desk
+    brief: Callable[[str, str], str] | None = None  # 끝난 질문의 기록을 줄이는 법. 없으면 그대로 둔다
 
 
 @dataclass(frozen=True)
@@ -114,11 +125,16 @@ class TutorFailed(Event):
 
 class Tutor:
     def __init__(
-        self, model: TutorModel, engine: StockfishEngine, config: TutorConfig | None = None
+        self,
+        model: TutorModel,
+        engine: StockfishEngine,
+        config: TutorConfig | None = None,
+        guide: Guide | None = None,
     ) -> None:
         self._model = model
         self._engine = engine
         self._config = config if config is not None else TutorConfig()
+        self._guide = guide if guide is not None else Guide()
         self._talk: TutorTalk | None = None
         self._asked = 0
         # 답을 끝낸 도구 호출에도 결과를 돌려줘야 한다. 다음 질문과 함께 보낸다
@@ -143,9 +159,9 @@ class Tutor:
         if self._asked >= self._config.keep_questions:
             self.forget()
         if self._talk is None:
-            self._talk = self._model.open(SYSTEM, TOOLS)
+            self._talk = self._model.open(self._guide.system, self._guide.tools)
         talk, mark = self._talk, self._talk.mark()
-        desk = Desk(
+        desk = self._guide.desk(
             self._engine, scene.now, scene.scene, scene.user,
             known=scene.known, depth=self._config.depth,
         )  # fmt: skip
@@ -161,6 +177,8 @@ class Tutor:
         finally:
             if not done:
                 talk.rewind(mark)
+        if self._guide.brief is not None:
+            talk.condense(mark, self._guide.brief)
         self._asked += 1
         answer = TutorAnswer(
             steps, rounds, sent_back, usage, round((time.perf_counter() - started) * 1000, 1)
@@ -197,7 +215,11 @@ class Tutor:
                 text = f"{problem}\n고쳐서 {SHOW}로 다시 답하세요."
                 continue
             shown: tuple[ShownStep, ...] | None = None
+            looks = any(call.name != SHOW for call in turn.calls)
             for call in turn.calls:
+                if looks and call.name == SHOW:  # 함께 부른 도구의 결과를 보지 않고 쓴 답이다
+                    results.append(ToolResult(call, _TOO_SOON, failed=True))
+                    continue
                 result, steps = await self._run(desk, call, tell)
                 results.append(result)
                 shown = shown or steps
@@ -233,13 +255,16 @@ class Tutor:
         return ToolResult(call, content, failed=not ok), steps
 
 
+_TOO_SOON = f"{SHOW}는 다른 도구와 함께 부를 수 없습니다. 함께 부른 도구의 결과를 보고, 그에 맞게 답을 써서 다시 부르세요."
+
+
 async def _look(desk: Desk, scene: TutorScene) -> list[str]:
     """거의 모든 질문에 필요한 것을 먼저 알아 둔다. 모델을 한 번 덜 부르는 만큼 답이 빨라진다."""
     found = []
     for start, board in (("now", scene.now), ("scene", scene.scene)):
         if board is not None and (start == "now" or board != scene.now):
             try:
-                found.append(f"엔진이 본 {start}: {await desk.call('best_moves', {'start': start})}")
+                found.append(f"엔진이 본 {start}: {await desk.glance(start)}")
             except Rejected:
                 continue
     return found

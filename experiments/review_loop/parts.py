@@ -20,6 +20,7 @@ from app.analyzer.position_factors import side_of
 from app.coach.korean import josa
 from app.coach.move_why import reason_beats
 from evals_cause.review.contract import Cell
+from experiments.review_loop.deeds import Deed
 from experiments.review_loop.evidence import Evidence, Haul, Prize, Reply, after, haul, same_prize, skip, win
 from experiments.review_loop.words import acts, aim, can, done, given, hit_together, kind_name, loses, piece, role, sent, shut_in, spoils, told, worth
 
@@ -44,6 +45,7 @@ class Plan:
     prize: Haul | None = None
     reach: int = 0  # 얻는 것을 몇 번째 수까지 보고 찾았나
     far: bool = False
+    deeds: tuple[Deed, ...] = ()  # 기물을 얻지 않는 계획이면, 그 수가 판에서 하는 일
 
 
 @dataclass
@@ -618,7 +620,7 @@ async def answer_classify(e: Evidence, d: Draft, p: Params) -> Cell | None:
         case Response.TAKE:
             text = f"{how} 공격하려던 기물을 없애요."
         case Response.DODGE:
-            text = f"상대가 노리던 {josa(goal, '을/를')} 먼저 {chess.square_name(chess.Move.from_uci(d.best).to_square)}로 옮겨 피해요."
+            text = f"상대가 노리던 {josa(goal, '을/를')} 먼저 {josa(chess.square_name(chess.Move.from_uci(d.best).to_square), '으로/로')} 옮겨 피해요."
         case Response.BLOCK:
             text = f"{how} 상대가 {josa(there, '으로/로')} 오는 길을 막아요."
         case Response.GUARD:
@@ -747,7 +749,7 @@ async def answer_avoid(e: Evidence, d: Draft, p: Params) -> Cell | None:
         wrong, right = e.mistake.mine[2:4], chess.square_name(step.to_square)
         text = f"{josa(name, '을/를')} {wrong} 대신 {josa(right, '으로/로')} 보내요. 거기서는 잡히지 않아요."
     elif name.startswith(chess.square_name(step.from_square)):
-        text = f"{josa(name, '을/를')} {chess.square_name(step.to_square)}로 옮겨 잡히지 않게 피해요."
+        text = f"{josa(name, '을/를')} {josa(chess.square_name(step.to_square), '으로/로')} 옮겨 잡히지 않게 피해요."
     elif name.startswith(here):  # 내가 옮기는 바람에 잃은 기물이다. 그대로 두면 잃지 않는다
         text = f"{josa(name, '은/는')} 안전한 {here}에 그대로 두고, {acts(e.board, d.best)}."
     else:
