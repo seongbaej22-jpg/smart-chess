@@ -65,7 +65,10 @@ class Judge:
         self.drops = {k: [self.lead - self._worth(e.apply(self.board)) for e in f.edits] for k, f in self.things.items()}
         plain = {f.id: f for k, f in self.things.items() if k not in WHOLE}
         usual = _usual({i: self.drops[i] for i in plain if i in self.drops}, [f for i, f in plain.items() if i in self.drops], self.leader)
-        self._usual = {k: TEMPO_CP if k == "time" else usual.get(k, 0) for k in self.things}
+        # 혼자서 바꾼 값보다 많이 빼지 않는다. 그러지 않으면 작은 까닭을 붙였다고 맞는 까닭의 몫까지 깎인다
+        self._usual = {
+            k: max(0.0, min(TEMPO_CP if k == "time" else usual.get(k, 0), median(d))) for k, d in self.drops.items()
+        }
         self.alone = {k: self._share(median(d) - self._usual[k]) for k, d in self.drops.items()}
         self.ranked = sorted(self.alone, key=lambda k: (-self.alone[k], k))
         self._joint: dict[frozenset[str], float] = {}
