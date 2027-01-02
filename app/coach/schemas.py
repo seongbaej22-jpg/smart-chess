@@ -21,6 +21,7 @@ from app.analyzer.move_advice import MoveAdvice
 from app.analyzer.move_reasons import MoveReasons
 from app.analyzer.proof import LedGroup
 from app.analyzer.severity import Severity
+from app.coach.review_cue import ReviewCue, ReviewPart, ReviewStep
 from app.core.schemas import (
     Beat,
     BeatScript,
@@ -65,6 +66,8 @@ class CoachTool(StrEnum):
     EXPLAIN_LAYER = "EXPLAIN_LAYER"  # 형세의 근거나 개념을 레이어 1~3으로 파고드는 질문
     ROLLBACK = "ROLLBACK"
     OUT_OF_SCOPE = "OUT_OF_SCOPE"
+    REVIEW = "REVIEW"  # 실수 장면을 옮기거나, 미리 써 둔 복기의 한 칸을 말한다
+    ASK_TUTOR = "ASK_TUTOR"  # 미리 준비할 수 없는 질문. 2층의 프론티어 모델이 답한다
 
 
 class RollbackScope(StrEnum):
@@ -161,6 +164,8 @@ class RouterInput(Schema):
     # 이 국면에 대해 이어 가던 형세 설명. '왜?'가 무엇을 가리키는지 정한다
     context_layer: Layer | None = None
     context_concept: ConceptId | None = None
+    review: ReviewCue | None = None  # 대국에서 찾은 실수와 지금 보고 있는 장면
+    tutor: bool = False  # 2층에 물어볼 수 있으면 True
 
 
 class DecisionSource(StrEnum):
@@ -186,6 +191,7 @@ class RouterDecision(Schema):
     file: str | None = Field(default=None, pattern=r"^[a-h]$")  # 'e파일이 왜 문제야?'의 e
     challenge: bool = False  # '괜찮은 거 아니야?'처럼 설명에 반문했으면 True
     more: bool = False  # 앞에서 말하지 않은 다른 근거를 물었으면 True
+    review: ReviewStep | ReviewPart | None = None  # REVIEW 전용
     source: DecisionSource
     reason: str
 
@@ -433,6 +439,17 @@ class SamplePosition(Schema):
     # 예시 실행 버튼이 손으로 옮길 수(없을 수 있음)와 이어서 물을 질문
     hand_move: tuple[Square, Square] | None
     question: str
+    moves: tuple[UciMove, ...] = ()  # fen에서 시작해 이미 둔 수. 복기할 대국이면 있다
+
+
+class ReviewView(Schema):
+    """화면에 보일 복기의 진행."""
+
+    total: int = Field(ge=0)
+    ready: int = Field(ge=0)  # 설명까지 준비된 실수의 수
+    searching: bool
+    index: int | None = None  # 보고 있는 실수(0부터)
+    part: ReviewPart | None = None
 
 
 class BoardSnapshot(Schema):
@@ -455,3 +472,6 @@ class BoardSnapshot(Schema):
     explanation: ExplanationContext | None
     coach: str  # 지금 쓰는 코치: 모델 이름 또는 '규칙 기반'
     sample_id: str | None
+    review: ReviewView | None = None
+    tutor: str | None = None  # 2층 모델의 이름. 없으면 꺼져 있다
+    tutor_problem: str | None = None  # 켜려고 했는데 켜지 못한 까닭

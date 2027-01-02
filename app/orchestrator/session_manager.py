@@ -16,9 +16,9 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from collections.abc import Awaitable, Callable, Coroutine, Mapping
+from collections.abc import Awaitable, Callable, Coroutine, Mapping, Sequence
 from dataclasses import dataclass, replace
-from typing import TypeVar
+from typing import Any, TypeVar
 
 import chess
 
@@ -40,8 +40,14 @@ from app.coach.layers import told_at_once
 from app.coach.llm_client import LlmClient
 from app.coach.move_why import concerns
 from app.coach.narration import BAD_GRADES, ROLLBACK_LINE
+from app.coach.prepare import Preparer
 from app.coach.questions import asks_why
+from app.coach.review import GameMistake, PreparedReview
+from app.coach.review_cue import PARTS, ReviewCue, ReviewPart, ReviewStep
+from app.coach.review_scenes import closing, opening, review_scenes
 from app.coach.router import Router
+from app.coach.scenes import Scene, beats_of
+from app.coach.utterance import squares_in
 from app.coach.schemas import (
     BeatRequest,
     CoachScript,
@@ -66,6 +72,7 @@ from app.coach.schemas import (
     NoticeLevel,
     RecoveryReport,
     RecoveryStatus,
+    ReviewView,
     RollbackScope,
     RouterDecided,
     RouterDecision,
@@ -94,6 +101,7 @@ from app.core.schemas import (
     SensorEvent,
     SessionState,
     Side,
+    Square,
     UciMove,
     UndoAction,
 )
@@ -102,11 +110,15 @@ from app.hardware.hand_board import (
     DetectedMove,
     HandBoard,
     HandMoveTracker,
+    LineAction,
     reverse_transfers,
 )
 from app.hardware.motion_planner import SLOTS_PER_COLOR, MotionPlan, MotionPlanningError
 from app.orchestrator.sync_runner import BeatRunner, InvalidScriptError, RunnerConfig
 from app.plugins.voice_tts import SpeechOutput
+from app.tutor.desk import KnownLine, ShownStep, Start
+from app.tutor.models import TutorError
+from app.tutor.tutor import Tutor, TutorAnswer, TutorFailed, TutorScene
 
 logger = logging.getLogger(__name__)
 
@@ -178,6 +190,11 @@ class SessionManager:
     _diagnosis: tuple[AnalysisFactBundle, PositionDiagnosis] | None
     _fault: str | None
     _failed_action: BoardAction | None  # 고장 났을 때 하던 이동
+    _review: GameMistake | None  # 보고 있는 실수
+    _review_part: ReviewPart | None  # 그 실수에서 방금 말한 칸
+    # 지난 장면으로 돌아가 있는 동안의 대국 전체. 대국으로 돌아갈 때 이 수순을 다시 둔다
+    _game: tuple[UciMove, ...] | None
+    _heard: list[str]  # 2층에 마지막으로 물은 뒤로 오간 말
 
     def __init__(
         self,
@@ -190,6 +207,8 @@ class SessionManager:
         config: SessionConfig | None = None,
         runner_config: RunnerConfig | None = None,
         clock: Callable[[], float] = time.monotonic,
+        preparer: Preparer | None = None,
+        tutor: Tutor | None = None,
     ) -> None:
         self.bus = bus if bus is not None else EventBus()
         self._hardware = hardware
@@ -208,6 +227,9 @@ class SessionManager:
         self._advisor = MoveAdvisor(engine, advice) if advice is not None else None
         self._runner_config = runner_config
         self._clock = clock
+        self._preparer = preparer  # 1층: 복기를 미리 준비한다. 없으면 물을 때마다 계산한다
+        self._tutor = tutor  # 2층. 없으면 모든 질문에 1층이 답한다
+        self._waiting: asyncio.Task[Any] | None = None  # 새 말이 오면 바로 그만둘 일
         self._fsm = SessionFSM(self.bus)
         self._mode = SessionMode.PLAY
         self._lock = asyncio.Lock()
@@ -276,6 +298,21 @@ class SessionManager:
         return self._diagnosis[1] if self._diagnosis is not None else None
 
     @property
+    def review(self) -> ReviewView | None:
+        """복기의 진행. 미리 준비하지 않는 세션이면 None."""
+        if self._preparer is None:
+            return None
+        mistakes = self._preparer.mistakes
+        active = self._reviewing()
+        return ReviewView(
+            total=len(mistakes),
+            ready=sum(self._preparer.is_ready(m) for m in mistakes),
+            searching=self._preparer.searching,
+            index=mistakes.index(active) if active is not None else None,
+            part=self._review_part if active is not None else None,
+        )
+
+    @property
     def last_move(self) -> UciMove | None:
         """지금 판에서 마지막에 둔 수. 한 수 쉬기는 세지 않는다."""
         moves = [move for move in self._board.board().move_stack if move]
@@ -312,10 +349,20 @@ class SessionManager:
         async with self._lock:
             if self._fsm.can(Trigger.END):
                 self._fsm.fire(Trigger.END)
+        if self._preparer is not None:
+            await self._preparer.close()
+        if self._tutor is not None:
+            await self._tutor.close()
 
-    async def load_position(self, fen: str, arrange: Arrange | None = None) -> None:
-        """새 국면으로 판을 다시 시작한다. 고장 상태에서도 쓸 수 있다."""
+    async def load_position(
+        self, fen: str, arrange: Arrange | None = None, moves: Sequence[UciMove] = ()
+    ) -> None:
+        """새 국면으로 판을 다시 시작한다. 고장 상태에서도 쓸 수 있다.
+
+        moves를 주면 fen에서 그 수들을 둔 대국으로 시작한다. 지난 수를 알아야 복기할 수 있다."""
         board = HandBoard(fen)  # 성립하지 않는 국면이면 아무것도 바꾸기 전에 실패한다
+        for uci in moves:
+            board.adopt(uci)
         self.interrupt()
         async with self._lock:
             if arrange is not None:
@@ -326,7 +373,7 @@ class SessionManager:
             await self._light(None)
             if self._fsm.can(Trigger.END):
                 self._fsm.fire(Trigger.END)
-            self._reset_position(fen)
+            self._reset_position(fen, board)
             self._fsm.fire(Trigger.START)
             self._refresh_eval()
 
@@ -341,6 +388,7 @@ class SessionManager:
     def interrupt(self) -> None:
         """생각 중인 답은 버리고, 재생 중인 말은 멈춘다. 움직이던 기물은 끝까지 옮긴다."""
         self._epoch += 1
+        self._stop_waiting()
         self._runner.interrupt()
 
     async def settle_for_hand(self, src: Location, dst: Location) -> None:
@@ -370,7 +418,14 @@ class SessionManager:
                 return decision
             if self.fen != routed_fen:  # 끊긴 해설이 기물을 더 옮겼다
                 decision = await self._route(text)
-            await self._dispatch(decision, text, epoch)
+            if self._preparer is not None:
+                self._preparer.hold()  # 답하는 동안은 미리 계산하는 엔진이 CPU를 양보한다
+            try:
+                self._heard.append(f"사용자: {text}")
+                await self._dispatch(decision, text, epoch)
+            finally:
+                if self._preparer is not None:
+                    self._preparer.release()
         return decision
 
     async def rollback_to_anchor(self) -> bool:
@@ -395,7 +450,7 @@ class SessionManager:
 
     # --- 발화 처리 ---
 
-    async def _route(self, text: str) -> RouterDecision:
+    async def _route(self, text: str, *, tutor: bool = True) -> RouterDecision:
         board = self._board.board()
         context = self._live_context()
         last, told = self._last_tool, self._live_told()
@@ -412,6 +467,8 @@ class SessionManager:
             move_concept=told.concept if told is not None else None,
             context_layer=context.current_layer if context is not None else None,
             context_concept=context.active_concept_id if context is not None else None,
+            review=self._review_cue(),
+            tutor=tutor and self._tutor is not None,
         )
         started = time.perf_counter()
         decision = await self._router.route(request)
@@ -430,6 +487,10 @@ class SessionManager:
                     await self._switch_mode(decision.target_mode)
                 else:
                     await self._rollback(decision.rollback_scope or RollbackScope.ANCHOR)
+                return
+            case CoachTool.REVIEW:
+                assert decision.review is not None
+                await self._tell_review(decision.review, text, epoch)
                 return
             case CoachTool.COMMIT_MOVE if not reviewing:
                 await self._commit_move(decision, text, epoch)
@@ -460,6 +521,8 @@ class SessionManager:
                 await self._explain_mistake(text, epoch)
             case CoachTool.EXPLAIN_MOVE:
                 await self._explain_move(text, epoch)
+            case CoachTool.ASK_TUTOR:
+                await self._ask_tutor(text, epoch)
             case CoachTool.EXPLAIN_POSITION | CoachTool.EXPLAIN_LAYER:
                 if decision.target_mode is not None:
                     await self._switch_mode(decision.target_mode)
@@ -676,6 +739,8 @@ class SessionManager:
         advice = self._advice
         if advice is not None and (advice.fen, advice.move) == (facts.fen_before, facts.move):
             return advice
+        if self._preparer and (ready := self._preparer.advice(facts.fen_before, facts.move)):
+            return ready
         started = time.perf_counter()
         try:
             advice = await self._advisor.examine(facts)
@@ -712,6 +777,9 @@ class SessionManager:
         why = self._why
         if why is not None and (why.fen, why.move) == (facts.fen_before, facts.move):
             return why
+        if against is None and self._preparer is not None:
+            if ready := self._preparer.reasons(facts.fen_before, facts.move):
+                return ready
         started = time.perf_counter()
         try:
             why = await self._reasoner.explain(facts.fen_before, facts.move, against)
@@ -738,6 +806,256 @@ class SessionManager:
         if told is None or not len(stack) or stack.peek().fen != told.facts.fen_before:
             return None
         return told.facts.fen_before
+
+    # --- 1층: 미리 준비한 복기 ---
+
+    def _reviewing(self) -> GameMistake | None:
+        """실수 장면이나 거기서 뻗은 탐색을 보고 있으면 그 실수."""
+        found = self._review
+        if found is None or self._preparer is None or found not in self._preparer.mistakes:
+            return None
+        return found if self._main_ply() == found.ply else None
+
+    def _review_cue(self) -> ReviewCue | None:
+        if self._preparer is None:
+            return None
+        active = self._reviewing()
+        return ReviewCue(
+            # 아직 찾는 중이면 있을 수도 있다고 본다
+            total=len(self._preparer.mistakes) or int(self._preparer.searching),
+            active=active is not None,
+            theirs=active.theirs if active is not None else None,
+            mine=active.mine if active is not None else None,
+            last=self._review_part if active is not None else None,
+        )
+
+    async def _tell_review(self, asked: ReviewStep | ReviewPart, text: str, epoch: int) -> None:
+        """실수 장면으로 가서 네 칸을 차례로, 또는 물어본 한 칸만 시연한다."""
+        assert self._preparer is not None
+        if self._mode is not SessionMode.REVIEW:
+            await self._switch_mode(SessionMode.REVIEW)
+        step = asked if isinstance(asked, ReviewStep) else None
+        whole = step is not None
+        if whole and self._preparer.searching:
+            self._notify(NoticeLevel.INFO, "대국을 훑어 실수를 찾고 있어요.")
+            self._preparer.release()
+            await self._interruptible(self._preparer.search())
+            if epoch != self._epoch:
+                return
+        mistakes = self._preparer.mistakes
+        current = self._reviewing()
+        if not mistakes:
+            self._notify(NoticeLevel.INFO, "이 대국에서는 큰 실수를 찾지 못해 형세를 설명해요.")
+            await self._explain(
+                RouterDecision(
+                    tool=CoachTool.EXPLAIN_POSITION,
+                    layer=Layer.DIAGNOSIS,
+                    source=DecisionSource.RULE,
+                    reason="복기할 실수가 없어 형세를 설명",
+                ),
+                text,
+                epoch,
+            )
+            return
+        index = mistakes.index(current) if current is not None else 0
+        if current is not None and step is not None:
+            index += {ReviewStep.NEXT: 1, ReviewStep.PREVIOUS: -1}.get(step, 0)
+        if not 0 <= index < len(mistakes):
+            last = index > 0
+            line = "마지막 실수까지 모두 봤어요. 수고하셨어요." if last else "이 장면이 첫 번째 실수예요."
+            await self._perform(Scene((Beat(speak=line),)), CoachTool.REVIEW, text)
+            return
+        mistake = mistakes[index]
+        prepared = await self._interruptible(self._preparer.review(mistake))
+        if prepared is None or epoch != self._epoch or not await self._go_to(mistake.ply):
+            return
+        if mistake != self._review:
+            self._review, self._review_part = mistake, None
+        parts = PARTS if whole else (ReviewPart(asked),)
+        if parts == (ReviewPart.IDEA,) and prepared.cell(ReviewPart.IDEA) is None and self._tutor:
+            await self._ask_tutor(text, epoch)
+            return
+        if whole:
+            if not await self._perform(
+                opening(prepared, index + 1, len(mistakes)), CoachTool.REVIEW, text
+            ):
+                return
+        for part, scene in review_scenes(prepared, parts):
+            if epoch != self._epoch:
+                return
+            self._review_part = part
+            if not await self._perform(scene, CoachTool.REVIEW, text, back_to=mistake.ply):
+                return
+        if whole and epoch == self._epoch:
+            await self._perform(closing(prepared), CoachTool.REVIEW, text)
+        if epoch == self._epoch and self.state is SessionState.READY:
+            # 이어지는 '왜 꼭 이 수야?', '다른 수는 안 돼?'는 추천 수를 묻는 말이다
+            self._context = None
+            self._told = _ToldMove(prepared.best, (), self.fen)
+            self._last_tool = self.fen, CoachTool.SUGGEST_BEST
+
+    async def _perform(
+        self, scene: Scene, tool: CoachTool, label: str, back_to: int | None = None
+    ) -> bool:
+        """장면 하나를 재생한다. 기물을 움직였으면 back_to(없으면 시작한 국면)로 조용히 되돌린다.
+
+        끊기거나 고장 나면 False."""
+        begun = self._board.ply
+        self._fsm.fire(Trigger.ASK)
+        if any(beat.board_action is not None for beat in scene.beats):
+            self._push_checkpoint(label)
+            if scene.passes:
+                self._board.pass_turn()
+        script = CoachScript(beats=scene.beats, tool=tool)
+        self.bus.publish(ScriptPrepared(script=script, elapsed_ms=0))
+        report = await self._play(script)
+        if report is None or report.outcome is not RunOutcome.COMPLETED:
+            return False
+        target = back_to if back_to is not None else begun
+        if scene.stay or self._board.ply == target:
+            return True
+        return await self._rollback_to(target, "")
+
+    def _main_ply(self) -> int:
+        return self._anchor.ply if self._anchor is not None else self._board.ply
+
+    def _game_line(self) -> tuple[str, tuple[UciMove, ...]]:
+        """대국을 시작한 국면과 본선의 모든 수. 지난 장면을 보고 있어도 대국 전체를 돌려준다."""
+        board = self._board.board()
+        played = tuple(move.uci() for move in board.move_stack[: self._main_ply()])
+        return board.root().fen(), self._game if self._game is not None else played
+
+    async def _go_to(self, ply: int) -> bool:
+        """본선의 ply번째 국면으로 기물을 옮긴다. 대국의 나머지 수는 기억해 둔다."""
+        main = self._main_ply()
+        if self._board.ply != main and not await self._rollback_to(main, ""):
+            return False
+        _, line = self._game_line()
+        if ply < main:
+            self._game = line
+            await self._rollback_to(ply, "그 장면으로 돌아갈게요.")
+        elif ply > main:
+            self._fsm.fire(Trigger.ASK)
+            action = LineAction(uci=line[main], then=line[main + 1 : ply])
+            await self._play(BeatScript(beats=(Beat(board_action=action),)))
+        if self._board.ply == len(line):
+            self._game = None
+        return self.state is SessionState.READY and self._board.ply == ply
+
+    async def _interruptible(self, work: Coroutine[Any, Any, T]) -> T | None:
+        """새 말이나 손 이동이 오면 바로 그만두고 None을 돌려준다."""
+        task = asyncio.create_task(work)
+        self._waiting = task
+        try:
+            return await task
+        except asyncio.CancelledError:
+            current = asyncio.current_task()
+            if current is not None and current.cancelling():
+                raise
+            return None
+        finally:
+            task.cancel()
+            self._waiting = None
+
+    def _stop_waiting(self) -> None:
+        if self._waiting is not None:
+            self._waiting.cancel()
+
+    # --- 2층: 프론티어 모델 ---
+
+    async def _ask_tutor(self, text: str, epoch: int) -> None:
+        """모델의 답을 판에서 재생한다. 답하지 못하면 1층이 아는 만큼 답한다."""
+        assert self._tutor is not None
+        started = time.perf_counter()
+        self._fsm.fire(Trigger.ASK)
+        scene = self._tutor_scene(text)
+        # 기다리는 동안 무엇을 두고 생각하는지 판에서 먼저 짚어 준다
+        lit = scene.looking_at
+        await self._light(Highlight(squares=lit) if lit else None)
+        answer: TutorAnswer | None = None
+        problem: TutorError | None = None
+        try:
+            answer = await self._interruptible(self._tutor.answer(text, scene, self.bus.publish))
+        except TutorError as exc:
+            problem = exc
+        except Exception as exc:  # 모델 쪽의 어떤 문제로도 판이 생각 중에 멈추면 안 된다
+            logger.exception("2층이 답하지 못했습니다")
+            problem = TutorError(f"2층에 문제가 생겼습니다({type(exc).__name__}).")
+        finally:
+            self._stop_thinking()
+        await self._light(None)
+        if epoch != self._epoch or self.state is not SessionState.READY:
+            return
+        if problem is not None:
+            self.bus.publish(
+                TutorFailed(
+                    model=self._tutor.name, reason=str(problem), elapsed_ms=_ms_since(started)
+                )
+            )
+            self._notify(NoticeLevel.WARNING, f"{problem} 체스판이 아는 만큼 답할게요.")
+            decision = await self._route(text, tutor=False)
+            if decision.tool not in (CoachTool.IGNORE, CoachTool.OUT_OF_SCOPE):
+                await self._dispatch(decision, text, epoch)
+            return
+        if answer is None:
+            return
+        scenes = _scenes_of(answer.steps)
+        for number, steps in enumerate(scenes, start=1):
+            if epoch != self._epoch:
+                return
+            if steps[0].start is Start.SCENE and self.exploring_depth:
+                if not await self._rollback_to(self._main_ply(), ""):
+                    return
+            # 마지막 장면은 판에 남겨 둔다. 그 국면에서 이어 묻거나 '알겠어'로 되돌린다
+            if not await self._perform(
+                self._told_scene(steps, last=number == len(scenes)), CoachTool.ASK_TUTOR, text
+            ):
+                break
+        self._heard.clear()  # 여기까지는 모델도 알고 있다
+        self._context, self._told, self._shown = None, None, None
+        self._last_tool = self.fen, CoachTool.ASK_TUTOR
+
+    def _told_scene(self, steps: Sequence[ShownStep], *, last: bool) -> Scene:
+        board = self._board.board()
+        user = chess.WHITE if self.user_side is Side.WHITE else chess.BLACK
+        passes = steps[0].pass_first
+        if passes:
+            board.push(chess.Move.null())
+        beats: list[Beat] = []
+        for step in steps:
+            lit = Highlight(squares=step.squares) if step.squares else None
+            beats += beats_of(step.say, board, step.moves, user=user, focus=lit)
+            for uci in step.moves:
+                board.push_uci(uci)
+        moved = any(step.moves for step in steps)
+        return Scene(tuple(beats), passes=passes and moved, stay=last)
+
+    def _tutor_scene(self, text: str) -> TutorScene:
+        mistake = self._reviewing()
+        base = self.anchor_fen or self.fen
+        notes: list[str] = []
+        known: list[KnownLine] = []
+        ready = mistake is not None and self._preparer is not None and self._preparer.is_ready(mistake)
+        if mistake is not None and ready and self._preparer is not None:
+            prepared = self._preparer.peek(mistake)
+            notes, known = _what_is_known(prepared)
+        if self._heard[:-1]:
+            notes.append("방금까지 오간 말:\n" + "\n".join(self._heard[-13:-1]))
+        return TutorScene(
+            now=self.fen,
+            user=self.user_side,
+            scene=base,
+            notes=tuple(notes),
+            known=tuple(known),
+            looking_at=self._looking_at(text),
+        )
+
+    def _looking_at(self, text: str) -> tuple[Square, ...]:
+        squares = sorted(squares_in(text))
+        mistake = self._reviewing()
+        if not squares and mistake is not None and self.fen == mistake.fen:
+            squares = [mistake.theirs[2:4], mistake.mine[:2]]
+        return tuple(dict.fromkeys(squares))
 
     # --- 형세 설명(레이어 0~3) ---
 
@@ -1043,6 +1361,10 @@ class SessionManager:
 
     async def _play(self, script: BeatScript, *, rolling_back: bool = False) -> RunReport | None:
         self._tracker.reset()
+        if self._preparer is not None:
+            self._preparer.release()  # 말하고 움직이는 동안은 미리 계산해도 된다
+        if said := " ".join(beat.speak for beat in script.beats if beat.speak and not rolling_back):
+            self._heard.append(f"코치: {said}")
         self._fsm.fire(Trigger.ROLLBACK if rolling_back else Trigger.SCRIPT_READY)
         before = self._board.ply
         try:
@@ -1091,14 +1413,16 @@ class SessionManager:
         """되돌릴 것이 없으면 아무 일도 하지 않고, 실제로 되돌렸을 때만 True를 돌려준다."""
         self._pending, pending = None, self._pending
         target = self._rollback_target(scope, had_pending=pending is not None)
+        if scope is RollbackScope.START:
+            self._game, self._review = None, None  # 대국을 처음부터 다시 둔다
         return await self._rollback_to(target)
 
-    async def _rollback_to(self, target: int) -> bool:
+    async def _rollback_to(self, target: int, speak: str = ROLLBACK_LINE) -> bool:
         count = self._board.ply - target
         if count <= 0:
             return False
         script = BeatScript(
-            beats=(Beat(speak=ROLLBACK_LINE, board_action=UndoAction(count=count)),)
+            beats=(Beat(speak=speak, board_action=UndoAction(count=count)),)
         )
         await self._play(script, rolling_back=True)
         return self.state is SessionState.READY and self._board.ply == target
@@ -1126,6 +1450,10 @@ class SessionManager:
         if mode is SessionMode.PLAY and (self.exploring_depth or self._board.displaced):
             if not await self._rollback(RollbackScope.ANCHOR):
                 return
+        if mode is SessionMode.PLAY and self._game is not None:
+            self._notify(NoticeLevel.INFO, "대국을 멈춘 국면으로 기물을 옮길게요.")
+            if not await self._go_to(len(self._game)):
+                return
         self._pending = None
         if mode is not self._mode:
             self._mode = mode
@@ -1143,6 +1471,7 @@ class SessionManager:
 
     def _accept_hand_move(self, detected: DetectedMove) -> None:
         self._epoch += 1  # 옛 국면을 두고 생각하던 답은 버린다
+        self._stop_waiting()
         if self._lit:
             self._spawn(self._light(None))
         self._pending = None
@@ -1385,8 +1714,8 @@ class SessionManager:
 
     # --- 내부 도우미 ---
 
-    def _reset_position(self, fen: str) -> None:
-        self._board = HandBoard(fen)
+    def _reset_position(self, fen: str, board: HandBoard | None = None) -> None:
+        self._board = board if board is not None else HandBoard(fen)
         self._runner = BeatRunner(
             self._hardware, self._speech, self._board, self.bus, self._runner_config
         )
@@ -1404,6 +1733,11 @@ class SessionManager:
         self._diagnosis = None
         self._fault = None
         self._failed_action = None
+        self._review, self._review_part = None, None
+        self._game = None
+        self._heard = []
+        if self._tutor is not None:
+            self._tutor.forget()
 
     def _stop_thinking(self) -> None:
         # 생각하는 동안 판이 어긋나 이미 FAULT로 넘어갔을 수 있다.
@@ -1435,6 +1769,8 @@ class SessionManager:
 
     def _refresh_eval(self) -> None:
         """평가 막대를 현재 국면에 맞춘다. 이미 계산 중이면 끝나는 대로 다시 확인한다."""
+        if self._preparer is not None:
+            self._preparer.watch(*self._game_line(), self.user_side)
         if self._eval_task is None or self._eval_task.done():
             self._eval_task = self._spawn(self._evaluate())
 
@@ -1459,6 +1795,56 @@ class SessionManager:
                 fen=board.fen(), white_cp=cp, white_mate_in=white_mate
             )
             self.bus.publish(self._evaluation)
+
+
+def _scenes_of(steps: Sequence[ShownStep]) -> list[list[ShownStep]]:
+    """앞 단계에서 이어 두는 단계끼리 묶는다."""
+    found: list[list[ShownStep]] = []
+    for step in steps:
+        if step.start is Start.CONTINUE and found:
+            found[-1].append(step)
+        else:
+            found.append([step])
+    return found
+
+
+def _what_is_known(prepared: PreparedReview) -> tuple[list[str], list[KnownLine]]:
+    """1층이 준비한 복기를 2층에 넘길 글과, 엔진이 이미 본 수순."""
+    mistake, best, mine = prepared.mistake, prepared.best, prepared.mine
+    after = chess.Board(mistake.fen)
+    idle = None if after.is_check() else chess.Board(mistake.fen)
+    if idle is not None:
+        idle.push(chess.Move.null())
+    after.push_uci(mistake.mine)
+    starts = {
+        ReviewPart.IDEA: (idle.fen() if idle is not None else None, "scene에서 사용자가 한 수 쉰 뒤"),
+        ReviewPart.MISTAKE: (after.fen(), f"scene에서 {mistake.mine}을 둔 뒤"),
+        ReviewPart.ANSWER: (mistake.fen, "scene에서"),
+        ReviewPart.GAIN: (mistake.fen, "scene에서"),
+    }
+    notes = [
+        f"scene은 상대가 {mistake.theirs}을 둔 직후다. 대국에서 사용자는 여기서 {mistake.mine}을 두었고 이것이 실수였다.",
+        f"추천 수는 {best.move}이다.",
+    ]
+    known = [
+        KnownLine(mistake.fen, (best.move, *best.refutation_pv)),
+        KnownLine(mistake.fen, (mine.move, *mine.refutation_pv)),
+    ]
+    for part, cell in prepared.review.cells.items():
+        fen, where = starts[part]
+        line = f" (수순: {where} {' '.join(cell.line)})" if cell.line else ""
+        notes.append(f"체스판이 준비한 설명[{_PART_NAMES[part]}]: {cell.text}{line}")
+        if fen is not None:
+            known.append(KnownLine(fen, cell.line))
+    return notes, known
+
+
+_PART_NAMES = {
+    ReviewPart.IDEA: "상대의 아이디어",
+    ReviewPart.MISTAKE: "사용자의 수",
+    ReviewPart.ANSWER: "추천 수의 대응",
+    ReviewPart.GAIN: "얻는 것",
+}
 
 
 def _stages(

@@ -16,6 +16,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+claude = ["anthropic>=1.0"]  # 2층에 Claude를 이을 때만
 dev = ["pytest>=8", "pytest-asyncio>=0.24", "mypy>=1.11"]
 
 [tool.setuptools.packages.find]

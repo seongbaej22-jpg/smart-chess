@@ -137,6 +137,13 @@
   .layers li[aria-current] { background: var(--accent); border-color: var(--accent); color: #08131f; font-weight: 600; }
   .layers li.passed { color: var(--text); background: var(--raised); }
 
+  /* --- 복기: 실수 하나를 네 칸으로 --- */
+  .review { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 30px; }
+  .review button { height: 28px; }
+  .review .group button { border-radius: 0; }
+  .review .group button:first-child { border-radius: 6px 0 0 6px; }
+  .review .group button:last-child { border-radius: 0 6px 6px 0; }
+
   /* --- 코치 자막과 상태 --- */
   .caption {
     min-height: 58px; padding: 10px 14px; border-radius: 8px; background: var(--surface);
@@ -159,6 +166,7 @@
 
   .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .controls .tests { margin-left: auto; }
+  .controls button { padding: 0 9px; font-size: 13px; }
   .example { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .example p { margin: 0; flex: 1; min-width: 220px; }
 
@@ -172,6 +180,18 @@
   footer form button { height: 40px; }
   .phrases { display: flex; gap: 6px; margin-bottom: 8px; overflow-x: auto; scrollbar-width: none; }
   .phrases button { height: 28px; padding: 0 10px; border-radius: 14px; font-size: 13px; background: var(--raised); }
+
+  /* --- 대화 --- */
+  .talk { list-style: none; margin: 0; padding: 0; }
+  .talk li { padding: 8px 0; border-top: 1px solid var(--line); }
+  .talk li:first-child { border-top: 0; padding-top: 0; }
+  .talk p { margin: 0; overflow-wrap: anywhere; }
+  .talk .asked { display: flex; align-items: baseline; gap: 8px; }
+  .talk .asked b { flex: 1; min-width: 0; }
+  .talk .where { padding: 0 7px; border-radius: 4px; background: var(--raised); font-size: 12px; white-space: nowrap; }
+  .talk .where.far { background: var(--accent); color: #08131f; }
+  .talk .took { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .talk .status { color: var(--muted); font-size: 12px; }
 
   /* --- 디버그 --- */
   .debug { border-left: 1px solid var(--line); background: var(--surface); min-width: 0; display: flex; flex-direction: column; }
@@ -219,8 +239,10 @@
     .table { overflow: auto; }
     .debug { min-height: 0; }
     .debug section { display: flex; flex-direction: column; min-height: 0; }
-    .debug .facts { flex: 1 1 0; min-height: 150px; }
-    .debug .beats { flex: 1.7 1 0; min-height: 180px; }
+    .debug { overflow: auto; }
+    .debug .talks { flex: 1.5 1 0; min-height: 200px; }
+    .debug .facts { flex: 1 1 0; min-height: 130px; }
+    .debug .beats { flex: 1.2 1 0; min-height: 150px; }
     .debug section > div:not(.summary) { min-height: 0; overflow: auto; }
     .json, #timeline { max-height: none; }
   }
@@ -249,7 +271,8 @@
   <span class="fact">상태 <b id="session">연결 중</b></span>
   <span class="fact">차례 <b id="turn">백</b></span>
   <span class="spacer"></span>
-  <span class="fact">코치 <b id="coach">확인 중</b></span>
+  <span class="fact">1층 <b id="coach">확인 중</b></span>
+  <span class="fact">2층 <b id="tutor">확인 중</b></span>
   <a href="/replay" target="_blank" rel="noopener">CoreXY 리플레이</a>
 </header>
 
@@ -264,7 +287,14 @@
       <div class="stage" id="stage"><div class="frame"></div></div>
     </div>
     <div class="legend" id="legend"></div>
-    <div class="layers">
+    <div class="review" id="review" hidden>
+      <b id="review-count"></b>
+      <span class="group" role="group" aria-label="복기의 네 칸" id="review-parts"></span>
+      <span class="group" role="group" aria-label="다른 실수">
+        <button id="review-previous">이전 실수</button><button id="review-next">다음 실수</button>
+      </span>
+    </div>
+    <div class="layers" id="layers-row">
       <ol id="layers" aria-label="설명 레이어">
         <li>Layer 0 진단</li><li>Layer 1 측정</li><li>Layer 2 가치</li><li>Layer 3 결과</li>
       </ol>
@@ -297,7 +327,11 @@
     </div>
   </div>
 
-  <aside class="debug" aria-label="디버그">
+  <aside class="debug" aria-label="대화와 디버그">
+    <section class="talks">
+      <header><h2>대화</h2><span class="meta" id="review-ready"></span></header>
+      <div><ul class="talk" id="talk"><li class="empty">질문하면 어느 층이 몇 초 만에 답했는지 여기에 쌓입니다.</li></ul></div>
+    </section>
     <section>
       <header><h2>Router 판정</h2><span class="meta" id="router-meta"></span></header>
       <div id="router"><p class="empty">발화를 입력하면 판정 결과가 나옵니다.</p></div>
@@ -343,8 +377,13 @@ const PHRASES = {
   PLAY: ["아 여기 둘까, 저렇게 하면 안 되는데", "e4", "확정", "Nf3 둘게", "힌트 줘", "취소", "복기하자"],
   REVIEW: ["왜 불리해?", "지금 형세 어때?", "여기서 상대가 이렇게 할 수도 있나?", "이거 여기 두면 안 돼?", "왜 실수야?", "뭐가 제일 좋아?", "열린 파일이 뭐야?"],
   // 형세를 설명하는 중에 이어서 물을 만한 말
+  // 복기할 실수를 찾아 둔 대국
+  GAME: ["내 실수 복기해 줘", "지금 형세 어때?", "뭐가 제일 좋아?"],
+  // 실수 장면을 보는 중. 뒤의 셋은 2층으로 간다
+  MISTAKE: ["왜?", "상대는 왜 뒀어?", "왜 꼭 이 수야?", "다음 실수", "보통 이런 상황에서는 뭘 조심해야 해?", "나는 이 폰을 지키려고 한 건데", "더 쉽게 설명해 줘", "알겠어"],
   FOLLOW_UP: ["왜?", "그게 왜 문제야?", "막고 있으니까 괜찮은 거 아니야?", "그래서 당장 뭐가 문제야?", "다른 이유는?", "그럼 어떻게 막아?", "알겠어"],
 };
+const PARTS = [["idea", "상대의 아이디어", "상대는 왜 뒀어?"], ["mistake", "내 수", "왜 실수야?"], ["answer", "추천 수", "뭘 뒀어야 해?"], ["gain", "얻는 것", "추천 수를 두면 뭐가 좋아?"]];
 const LEGENDS = {
   move: [["--from", "출발"], ["--to", "도착·추천"], ["--threat", "위협"], ["--warn", "문제 칸"]],
   evidence: [["--threat", "타깃·약한 칸"], ["--attack", "겨누는 기물"], ["--to", "앞에서 누르는 칸"], ["--from", "수비에 묶인 기물"], ["--block", "막는 기물"]],
@@ -394,11 +433,12 @@ function connect(delay = 500) {
 function receive(message) {
   switch (message.type) {
     case "hello":
-      samples = message.samples;
+      samples = [...message.samples, ...message.games];
       concepts = message.concepts;
       renderSamples();
       showNotice("info", "");
       applyState(message.state);
+      if (message.state.tutor_problem) showNotice("warning", message.state.tutor_problem);
       break;
     case "state": applyState(message); break;
     case "event": onEvent(message.event, message.t); break;
@@ -551,7 +591,7 @@ function showBeatLeds(beat) {
       light(highlight.squares[1], "to");
     }
   }
-  if (beat.board_action?.type === "move") {
+  if (beat.board_action?.type === "move" && !beat.board_action.then) {
     const uci = beat.board_action.uci;
     light(uci.slice(0, 2), "from");
     light(uci.slice(2, 4), highlight?.tone === "threat" ? "threat" : "to");
@@ -644,6 +684,7 @@ function applyState(next) {
   $("session").textContent = STATES[next.session];
   $("turn").textContent = next.fen.split(" ")[1] === "w" ? "백" : "흑";
   $("coach").textContent = next.coach;
+  $("tutor").textContent = next.tutor ?? "꺼짐";
   document.querySelectorAll("[data-mode]").forEach((button) => {
     button.setAttribute("aria-pressed", button.dataset.mode === next.mode);
   });
@@ -670,7 +711,10 @@ function applyState(next) {
   }
   $("hand").hidden = !next.recent_hand_move;
   renderLayers(next.explanation);
-  const phrases = next.explanation ? "FOLLOW_UP" : next.mode;
+  renderReview(next);
+  const reviewable = next.mode === "REVIEW" && next.review?.total > 0;
+  const phrases = next.explanation ? "FOLLOW_UP"
+    : !reviewable ? next.mode : next.review.index === null ? "GAME" : "MISTAKE";
   if (phraseSet !== phrases) {
     phraseSet = phrases;
     $("phrases").replaceChildren(...PHRASES[phrases].map((text) => {
@@ -688,6 +732,22 @@ function applyState(next) {
   renderEval();
   for (let i = waiters.length - 1; i >= 0; i--) {
     if (waiters[i].condition()) waiters.splice(i, 1)[0].resolve();
+  }
+}
+
+/** 복기하는 장면에서는 네 칸을, 형세를 설명할 때는 레이어를 보여 준다. */
+function renderReview({ review, explanation }) {
+  const shown = review && review.index !== null && !explanation;
+  $("review").hidden = !shown;
+  $("layers-row").hidden = shown;
+  $("review-ready").textContent = !review ? "" : review.searching ? "실수를 찾는 중"
+    : review.total ? `실수 ${review.total}개, 답 준비 ${review.ready}/${review.total}` : "";
+  if (!shown) return;
+  $("review-count").textContent = `실수 ${review.index + 1}/${review.total}`;
+  $("review-previous").disabled = review.index === 0;
+  $("review-next").disabled = review.index === review.total - 1;
+  for (const button of $("review-parts").children) {
+    button.setAttribute("aria-pressed", button.dataset.part === review.part);
   }
 }
 
@@ -724,7 +784,7 @@ function renderSamples() {
     return button;
   };
   $("samples").replaceChildren(
-    ...samples.map((sample, index) => make(sample.id, `${"①②③④"[index] ?? ""} ${sample.title}`)),
+    ...samples.map((sample, index) => make(sample.id, `${"①②③④⑤"[index] ?? ""} ${sample.title}`)),
     make("start", "초기 배치"),
   );
 }
@@ -747,7 +807,7 @@ async function runExample() {
   try {
     send({ type: "load_sample", sample_id: sample.id });
     send({ type: "set_mode", mode: "REVIEW" });
-    await until(() => state.fen === sample.fen && state.mode === "REVIEW" && state.session === "ready");
+    await until(() => state.fen === (sample.shown_fen ?? sample.fen) && state.mode === "REVIEW" && state.session === "ready");
     if (sample.hand_move) {
       send({ type: "hand_move", src: sample.hand_move[0], dst: sample.hand_move[1] });
       await until(() => state.recent_hand_move);
@@ -769,14 +829,22 @@ function showNotice(level, text) {
 function onEvent(event, t) {
   clockOffset = performance.now() - t;
   switch (event.type) {
-    case "router_decided": showRouter(event); break;
+    case "router_decided": showRouter(event); talkAsked(event, t); break;
+    case "tutor_asked":
+      clearLeds();
+      event.looking_at.forEach((square) => light(square, "from"));
+      talkStatus("모델이 생각하는 중");
+      break;
+    case "tutor_checked": talkChecked(event); break;
+    case "tutor_answered": talkAnswered(event); break;
+    case "tutor_failed": clearLeds(); talkStatus(`2층이 답하지 못해 1층이 답함: ${event.reason}`); break;
     case "facts_extracted": showFacts(event); break;
     case "diagnosis_ready": showDiagnosis(event); break;
     case "layer_explained": showEvidence(event); break;
     case "script_prepared": prepared = event; break;
     case "beat_started":
       showBeatLeds(event.beat);
-      if (event.beat.speak) showCaption(event.beat.speak);
+      if (event.beat.speak) { showCaption(event.beat.speak); talkSpoken(event.beat.speak, t); }
       timelineStart(event, t);
       break;
     case "speech_finished": timelineMark(event.index, "speech", t, event.ok); break;
@@ -788,6 +856,49 @@ function onEvent(event, t) {
     case "fault_recovery": showRecovery(event.report); break;
   }
 }
+// --- 대화: 어느 층이 얼마 만에 답했나 ---
+
+let talk = null; // 마지막 질문
+function talkAsked(event, t) {
+  const { tool, source } = event.decision;
+  if (tool === "IGNORE") return;
+  // 2층이 실패하거나 기물이 움직여 같은 말을 다시 판정했으면 새 질문으로 세지 않는다
+  if (!talk || talk.question !== event.utterance || talk.answered) {
+    const node = el("li"), head = el("p", "asked");
+    talk = {
+      question: event.utterance, asked: t - event.elapsed_ms, answered: false, node,
+      where: el("span", "where"), took: el("span", "took"), answer: el("p"), status: el("p", "status"),
+    };
+    head.append(el("b", "", event.utterance), talk.took, talk.where);
+    node.append(head, talk.answer, talk.status);
+    $("talk").querySelector(".empty")?.remove();
+    $("talk").prepend(node);
+    while ($("talk").children.length > 30) $("talk").lastChild.remove();
+  }
+  const far = tool === "ASK_TUTOR";
+  talk.where.textContent = far ? "2층" : source === "llm" ? "1층 + 로컬 LLM" : "1층";
+  talk.where.classList.toggle("far", far);
+}
+function talkSpoken(text, t) {
+  if (!talk) return;
+  if (!talk.answered) {
+    talk.answered = true;
+    talk.took.textContent = `${((t - talk.asked) / 1000).toFixed(1)}초`;
+    talk.took.title = "묻고 나서 말을 시작하기까지";
+  }
+  talk.answer.append(talk.answer.textContent ? ` ${text}` : text);
+}
+function talkStatus(text) { if (talk) talk.status.textContent = text; }
+function talkChecked(event) {
+  if (!event.ok) talkStatus("답을 엔진과 맞춰 보고 고치는 중");
+  else if (event.tool !== "show_on_board") talkStatus("엔진에 확인하는 중");
+}
+function talkAnswered(event) {
+  const tokens = event.input_tokens + event.output_tokens;
+  talkStatus(`${event.model}, 호출 ${event.rounds}번${event.sent_back ? `, 고쳐 쓴 답 ${event.sent_back}번` : ""}`
+    + (tokens ? `, 입력 ${event.input_tokens} 출력 ${event.output_tokens} 토큰` : ""));
+}
+
 function showCaption(text) {
   $("caption").textContent = text;
   $("caption").className = "";
@@ -1075,6 +1186,15 @@ $("rollback").onclick = () => say("알겠어");
 $("run-example").onclick = runExample;
 $("inject").onclick = () => send({ type: "inject_fault" });
 $("recover").onclick = () => send({ type: "recover" });
+
+$("review-parts").append(...PARTS.map(([part, label, question]) => {
+  const button = el("button", "", label);
+  button.dataset.part = part;
+  button.onclick = () => say(question);
+  return button;
+}));
+$("review-previous").onclick = () => say("이전 실수");
+$("review-next").onclick = () => say("다음 실수");
 
 buildBoard();
 setupPointer();

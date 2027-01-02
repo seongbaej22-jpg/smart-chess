@@ -28,7 +28,12 @@ from pydantic import TypeAdapter, ValidationError
 
 from app.analyzer.stockfish_engine import EngineConfig, StockfishEngine
 from app.coach.concept_cards import CARDS
+from app.analyzer.move_advice import AdviceConfig, MoveAdvisor
+from app.analyzer.move_reasons import ContrastConfig, MoveReasoner
+from app.analyzer.remembered_engine import EngineMemory, RememberedEngine
 from app.coach.llm_client import LlmClient, LlmConfig
+from app.coach.prepare import PrepareConfig, Preparer
+from app.coach.review import load_writer
 from app.coach.schemas import (
     BoardSnapshot,
     ClientMessage,
@@ -57,6 +62,7 @@ from app.hardware.virtual_board import VirtualBoard
 from app.orchestrator.session_manager import SessionConfig, SessionManager
 from app.orchestrator.sync_runner import RunnerConfig
 from app.plugins.voice_tts import WebSocketTTS
+from app.tutor.connect import TutorSettings, connect
 
 logger = logging.getLogger(__name__)
 
@@ -104,6 +110,31 @@ SAMPLES: tuple[SamplePosition, ...] = (
     ),
 )
 
+# 복기해 볼 대국. 수까지 둔 상태로 시작한다
+GAMES: tuple[SamplePosition, ...] = (
+    SamplePosition(
+        id="game",
+        title="실제 대국 복기",
+        description="사람이 둔 대국입니다. 백이 크게 실수한 네 장면을 찾아 차례로 복기합니다.",
+        fen=chess.STARTING_FEN,
+        hand_move=None,
+        question="내 실수 복기해 줘",
+        # Lichess 공개 대국(CC0) lichess.org/qvjzlqfs
+        moves=tuple(
+            "c2c3 g8f6 d2d4 e7e6 d1c2 d7d5 e2e3 c7c5 h2h3 b8c6 d4c5 f8c5 b2b4 c5b6 g2g4 c8d7 "
+            "g4g5 h7h6 g5f6 d8f6 c1b2 e8g8 c3c4 e6e5 c4c5 c6b4 c2b3 b6a5 a2a3 b4c2 e1d1 c2a1 "
+            "b2a1 f6f2 f1b5 d7f5 g1e2 f2g2 h1g1 g2f3 b1c3 d5d4 e3d4 e5d4 c3d5 d4d3".split()
+        ),
+    ),
+)
+
+
+def _fen_after(game: SamplePosition) -> str:
+    board = chess.Board(game.fen)
+    for uci in game.moves:
+        board.push_uci(uci)
+    return board.fen()
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -113,12 +144,15 @@ class Settings:
     analysis_depth: int = EngineConfig.depth
     # 브라우저가 TTS_DONE을 보내지 않을 때 기다리는 한도
     speech_timeout_s: float = 20.0
+    prepare: PrepareConfig | None = PrepareConfig()  # None이면 복기를 미리 준비하지 않는다
+    tutor: TutorSettings = TutorSettings()
 
     @classmethod
     def from_env(cls) -> Settings:
         return cls(
             llm=LlmConfig.from_env(),
             hardware_time_scale=float(os.environ.get("HW_TIME_SCALE", "0.5")),
+            tutor=TutorSettings.from_env(),
         )
 
 
@@ -142,12 +176,28 @@ class Simulator:
 
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
-        self._engine = StockfishEngine()
+        memory = EngineMemory()
+        self._engine = RememberedEngine(memory)
         self._llm = LlmClient(settings.llm)
         self._tts = WebSocketTTS()
         self._hardware = VirtualBoard(
             PhysicalBoard().placement(), time_scale=settings.hardware_time_scale
         )
+        depth = settings.analysis_depth
+        preparer = None
+        if settings.prepare is not None:
+            ahead = RememberedEngine(memory)  # 대답하는 엔진과 기억을 함께 쓰는 둘째 엔진
+            preparer = Preparer(
+                ahead,
+                load_writer(),
+                depth=depth,
+                config=settings.prepare,
+                reasoner=MoveReasoner(ahead, ContrastConfig()),
+                advisor=MoveAdvisor(ahead, AdviceConfig(depth=depth)),
+                on_change=self._broadcast_state,
+            )
+        self._clients: list[Client] = []
+        self._tutor, self._tutor_problem = connect(settings.tutor, self._engine, depth)
         self.session = SessionManager(
             self._hardware,
             self._tts,
@@ -155,8 +205,9 @@ class Simulator:
             llm=self._llm,
             config=SessionConfig(analysis_depth=settings.analysis_depth),
             runner_config=RunnerConfig(speech_timeout_s=settings.speech_timeout_s),
+            preparer=preparer,
+            tutor=self._tutor,
         )
-        self._clients: list[Client] = []
         self._tasks: set[asyncio.Task[None]] = set()
         self._hand_task: asyncio.Task[None] | None = None
         self._sample_id: str | None = None
@@ -188,6 +239,9 @@ class Simulator:
             {
                 "type": "hello",
                 "samples": [sample.model_dump(mode="json") for sample in SAMPLES],
+                "games": [
+                    {**game.model_dump(mode="json"), "shown_fen": _fen_after(game)} for game in GAMES
+                ],
                 "concepts": {concept: card.name_ko for concept, card in CARDS.items()},
                 "state": self._snapshot(),
             }
@@ -260,7 +314,7 @@ class Simulator:
         self._hardware.human_move(self.session.board.hand_transfers(src, dst))
 
     async def _load_sample(self, sample_id: str) -> None:
-        sample = next((s for s in SAMPLES if s.id == sample_id), None)
+        sample = next((s for s in (*SAMPLES, *GAMES) if s.id == sample_id), None)
         if sample is None and sample_id != "start":
             raise ValueError(f"없는 샘플입니다: {sample_id}")
 
@@ -268,7 +322,9 @@ class Simulator:
             self._hardware.set_up(placement)
 
         await self.session.load_position(
-            sample.fen if sample is not None else chess.STARTING_FEN, arrange
+            sample.fen if sample is not None else chess.STARTING_FEN,
+            arrange,
+            sample.moves if sample is not None else (),
         )
         self._sample_id = sample_id
 
@@ -336,6 +392,9 @@ class Simulator:
             evaluation=session.evaluation,
             coach=self._llm.config.model if self._llm.online else "규칙 기반",
             sample_id=self._sample_id,
+            review=session.review,
+            tutor=self._tutor.name if self._tutor is not None else None,
+            tutor_problem=self._tutor_problem,
         ).model_dump(mode="json")
 
     def _now_ms(self) -> int:

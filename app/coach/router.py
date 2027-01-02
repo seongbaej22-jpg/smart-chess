@@ -9,11 +9,13 @@
 from __future__ import annotations
 
 import logging
+import re
 from typing import Literal
 
 from app.coach import utterance as speech
 from app.analyzer.evidence import ConceptId
 from app.coach.concept_cards import CARDS, find_concept
+from app.coach.gate import is_unsure, wants_conversation
 from app.coach.llm_client import (
     FallbackRuleCoach,
     LlmClient,
@@ -21,6 +23,7 @@ from app.coach.llm_client import (
     bind_hand,
 )
 from app.coach.questions import asks_about_shown_move, read_question
+from app.coach.review import read_review
 from app.coach.schemas import (
     CoachTool,
     DecisionSource,
@@ -33,6 +36,9 @@ from app.coach.schemas import (
 from app.core.schemas import Schema
 
 logger = logging.getLogger(__name__)
+
+# 'a3 대신 나이트 c3 두면 어때?'에서 묻는 수는 뒤의 것이다
+_INSTEAD = re.compile(r"^.*대신(?:에)?\s+(?=.*[A-Ha-h][1-8])")
 
 _MOVE_TOOLS = (CoachTool.WHAT_IF_MOVE, CoachTool.COMMIT_MOVE, CoachTool.BARE_MOVE)
 
@@ -120,7 +126,18 @@ class Router:
     async def route(self, request: RouterInput) -> RouterDecision:
         if ignored := filter_self_talk(request):
             return ignored
+        if instead := _INSTEAD.match(request.utterance_text):
+            asked_move = request.utterance_text[instead.end() :]
+            request = request.model_copy(update={"utterance_text": asked_move})
         verdict = self._rules.route(request)
+        rule, certain = verdict.decision, verdict.certain
+        # '초보자한테 말하듯 상대 의도를 알려 줘'처럼, 준비한 글이 있어도 그대로 답할 수 없는 말이 먼저다
+        if why := wants_conversation(request, rule, certain):
+            return _to_tutor(why)
+        if asked := _reviews(request, rule):
+            return asked
+        if is_unsure(request, rule, certain):
+            return _to_tutor("규칙이 뜻을 확신하지 못함")
         if verdict.certain or self._llm is None or not self._llm.enabled:
             return verdict.decision
         try:
@@ -129,6 +146,27 @@ class Router:
             logger.info("LLM 라우팅 실패, 규칙 판정을 사용합니다: %s", exc)
             return verdict.decision
         return _merge(request, answer, verdict.decision)
+
+
+def _to_tutor(why: str) -> RouterDecision:
+    return RouterDecision(tool=CoachTool.ASK_TUTOR, source=DecisionSource.RULE, reason=why)
+
+
+def _reviews(request: RouterInput, rule: RouterDecision) -> RouterDecision | None:
+    """미리 준비한 복기로 답할 말. 대국 중에는 복기를 시작하자는 말만 받는다."""
+    if request.review is None:
+        return None
+    if request.mode is SessionMode.PLAY and rule.target_mode is not SessionMode.REVIEW:
+        return None
+    asked = read_review(request.utterance_text, request.review)
+    if asked is None:
+        return None
+    return RouterDecision(
+        tool=CoachTool.REVIEW,
+        review=asked,
+        source=DecisionSource.RULE,
+        reason="미리 준비한 복기",
+    )
 
 
 def _prompt(request: RouterInput) -> list[dict[str, str]]:
