@@ -87,13 +87,14 @@ def _end(board: chess.Board, line: Sequence[str]) -> chess.Board:
     return then
 
 
-async def argue(engine: StockfishEngine, board: chess.Board, depth: int = DEPTH) -> Argument | None:
-    """호각이거나, 체크나 끝난 판이라 한 수 쉴 수 없으면 None."""
+async def argue(engine: StockfishEngine, board: chess.Board, depth: int = DEPTH, good: chess.Color | None = None) -> Argument | None:
+    """호각이거나, 체크나 끝난 판이라 한 수 쉴 수 없으면 None. good을 주면 어느 쪽이 좋은지는 다시 묻지 않는다."""
     ask = Asker(engine, depth)
     top = (await ask.lines(board, chess.WHITE))[0]
-    if abs(top[0]) < START["even"]:
-        return None
-    good = top[0] > 0
+    if good is None:
+        if abs(top[0]) < START["even"]:
+            return None
+        good = top[0] > 0
     here, first = board.copy(stack=False), None
     if here.turn == good:
         first = top[1][0]
@@ -144,6 +145,88 @@ async def _sources(ask: Asker, board: chess.Board, here: chess.Board, good: ches
         if drops and median(drops) >= START["even"]:
             found.append(Test(thing.kind, tuple(chess.square_name(s) for s in thing.squares), round(median(drops)), len(drops)))
     return tuple(sorted(found, key=lambda t: -t.drop)[:5])
+
+
+async def evened(engine: StockfishEngine, board: chess.Board, good: chess.Color, depth: int = DEPTH) -> Test | None:
+    """나쁜 쪽이 상대만큼만 전개를 마쳤다면. 전개에서 뒤지지 않으면 None."""
+    ask = Asker(engine, depth)
+    thing = next((t for t in things(board, good) if t.kind == "develop"), None)
+    views = [v for put in thing.puts if (v := put_on(board, put)) is not None] if thing else []
+    if thing is None or not views:
+        return None
+    base = await ask.cp(board, good)
+    drop = median([base - await ask.cp(v, good) for v in views])
+    return Test("develop", tuple(chess.square_name(s) for s in thing.squares), round(drop), len(views))
+
+
+def weak_pawns(board: chess.Board, side: chess.Color) -> list[chess.Square]:
+    """고립되거나 뒤처졌고, 상대 기물이 이미 겨누는 폰."""
+    return [
+        s
+        for s in board.pieces(chess.PAWN, side)
+        if any(holds(TERMS[k], board, s, side) for k in ("isolated", "backward")) and any(board.piece_type_at(a) in OFFICERS for a in board.attackers(not side, s))
+    ]
+
+
+async def retreats(engine: StockfishEngine, board: chess.Board, good: chess.Color, depth: int = 12) -> tuple[Test, ...]:
+    """나쁜 쪽 폰이 한두 칸 덜 나와 있었다면. 폰은 되돌아갈 수 없으니, 나와서 내준 칸과 막은 길이 여기서 드러난다."""
+    ask, old, back, found = Asker(engine, depth), _risk(board), 8 if good else -8, []
+    base = await ask.cp(board, good)
+    for square in board.pieces(chess.PAWN, not good):
+        drops = []
+        for to in (square + back, square + 2 * back):
+            if not 8 <= to < 56 or board.piece_at(to):
+                break
+            then = put_on(board, ((square, None), (to, chess.Piece(chess.PAWN, not good))))
+            if then is not None and not _risk(then) - old:
+                drops.append(base - await ask.cp(then, good))
+        if drops and max(drops) >= NEAR:
+            found.append(Test("pawn", (chess.square_name(square),), max(drops), len(drops)))
+    return tuple(sorted(found, key=lambda t: -t.drop))
+
+
+@dataclass(frozen=True)
+class Only:
+    """둘 차례인 쪽의 가장 좋은 수와 다음 수의 차이, 그리고 무엇을 바꾸면 그 차이가 줄어드나."""
+
+    move: str
+    gap: int
+    line: tuple[str, ...]
+    wins: int
+    sources: tuple[Test, ...]
+
+
+async def only(engine: StockfishEngine, board: chess.Board, good: chess.Color, depth: int = 12) -> Only | None:
+    """좋은 수 하나에 기대는 판이면 그 수가 통하는 까닭. 다른 수도 비슷하면 None."""
+    ask = Asker(engine, depth)
+    top = await ask.lines(board, board.turn, 2)
+    if len(top) < 2 or top[0][0] - top[1][0] < 2 * NEAR:
+        return None
+    line = top[0][1]
+    move = chess.Move.from_uci(line[0])
+
+    async def gap(view: chess.Board) -> int:
+        found = await ask.lines(view, board.turn, 2)
+        other = next((cp for cp, pv in found if pv[0] != line[0]), found[0][0])
+        mine = next((cp for cp, pv in found if pv[0] == line[0]), None)
+        if mine is None:
+            after = view.copy(stack=False)
+            after.push(move)
+            mine = (_CAP if after.is_checkmate() else 0) if after.is_game_over() else await ask.cp(after, board.turn)
+        return mine - other
+
+    whole, found = top[0][0] - top[1][0], []
+    for thing in things(board, good):
+        drops = []
+        for put in thing.puts[:4]:
+            then = None if any(s == move.from_square for s, _ in put) else put_on(board, put)
+            if then is not None and move in then.legal_moves:
+                drops.append(whole - await gap(then))
+        if drops and median(drops) >= NEAR:
+            found.append(Test(thing.kind, tuple(chess.square_name(s) for s in thing.squares), round(median(drops)), len(drops)))
+    end = _end(board, line)
+    wins = _points(end, board.turn) - _points(board, board.turn)
+    return Only(line[0], whole, line[:PLIES], wins, tuple(sorted(found, key=lambda t: -t.drop)[:4]))
 
 
 def breaks(board: chess.Board, square: chess.Square) -> dict[str, list[chess.Board]]:

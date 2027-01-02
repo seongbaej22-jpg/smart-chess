@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 from pathlib import Path
 
@@ -10,8 +11,9 @@ import chess
 import pytest
 
 from experiments.review_loop.ask.terms import TERMS, holds
-from experiments.review_loop.cause.argue import argue, breaks
+from experiments.review_loop.cause.argue import argue, breaks, only
 from experiments.review_loop.cause.born import _related, born, plainly, turned
+from experiments.review_loop.cause.brief import brief
 from experiments.review_loop.cause.change import put_on, skip_turn, slow, things
 from experiments.review_loop.cause.say import say, speaks
 from experiments.review_loop.cause.weigh import Cause, Weighed, odds, weigh
@@ -190,3 +192,28 @@ async def test_argument_says_what_waiting_costs(tmp_path: Path) -> None:
         found = await argue(engine, board, depth=10)
     assert found is not None and found.good == "white" and found.must_answer and found.wins > 0
     assert found.sources and any(s in t.squares for t in found.sources[:3] for s in ("e5", "f6"))
+
+
+@needs_engine
+@pytest.mark.asyncio
+async def test_the_only_good_move_and_what_carries_it(tmp_path: Path) -> None:
+    """Qh4+가 h1 룩까지 얻는 판. 그 수를 통하게 하는 것에 갇힌 백 킹이 들어 있어야 한다."""
+    board = chess.Board("rnbqk2r/ppp2ppp/4p3/3p4/2PPn3/P1PQ1P2/4P1PP/R1B1KBNR b KQkq - 0 7")
+    async with RememberingEngine(tmp_path / "s.sqlite") as engine:
+        found = await only(engine, board, chess.BLACK, depth=10)
+        calm = await only(engine, chess.Board(), chess.WHITE, depth=8)
+    assert calm is None
+    assert found is not None and found.move == "d8h4" and found.wins > 0
+    assert any("e1" in t.squares for t in found.sources)
+
+
+@needs_engine
+@pytest.mark.asyncio
+async def test_brief_only_names_what_is_on_the_board(tmp_path: Path) -> None:
+    board = chess.Board("2r2rk1/pp1q1ppp/4bn2/3p4/3Q4/1PN1PB2/P4PPP/2RR2K1 w - - 3 18")
+    async with RememberingEngine(tmp_path / "s.sqlite") as engine:
+        text = await brief(engine, board)
+    assert "d5 폰이 약한 까닭 가르기" in text
+    kinds = {"킹": chess.KING, "퀸": chess.QUEEN, "룩": chess.ROOK, "비숍": chess.BISHOP, "나이트": chess.KNIGHT, "폰": chess.PAWN}
+    for side, square, name in re.findall(r"(백|흑) ([a-h][1-8]) (킹|퀸|룩|비숍|나이트|폰)", text):
+        assert board.piece_at(chess.parse_square(square)) == chess.Piece(kinds[name], side == "백")
