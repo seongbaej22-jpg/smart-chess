@@ -1,0 +1,3365 @@
+{
+ "dg-034": [
+  {
+   "text": "백이 뒤처진 c6 폰을 공격하려는 생각이군요. 그런데 c6 폰은 뒤처진 폰이 아니에요. c5를 백 폰이 지키지 않거나 길이 이미 막혀 있어요. 그래도 수 자체는 괜찮아요. 이렇게 두면 백이 0.8폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "c6",
+    "move": "e5c5",
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": [
+    "e5c5",
+    "a7a5",
+    "c2c3",
+    "a5a4",
+    "b3c2",
+    "h8d8",
+    "c2e4",
+    "f6e7"
+   ]
+  },
+  {
+   "text": "다시 봐도 같아요. 그런데 c6 폰은 뒤처진 폰이 아니에요. c5를 백 폰이 지키지 않거나 길이 이미 막혀 있어요. 그래도 수 자체는 괜찮아요. 이렇게 두면 백이 0.8폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "c6",
+    "move": "e5c5",
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": [
+    "e5c5",
+    "a7a5",
+    "c2c3",
+    "a5a4",
+    "b3c2",
+    "h8d8",
+    "c2e4",
+    "f6e7"
+   ]
+  },
+  {
+   "text": "다시 봐도 같아요. 그런데 c6 폰은 뒤처진 폰이 아니에요. c5를 백 폰이 지키지 않거나 길이 이미 막혀 있어요. 그래도 수 자체는 괜찮아요. 이렇게 두면 백이 0.8폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "c6",
+    "move": "e5c5",
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": [
+    "e5c5",
+    "a7a5",
+    "c2c3",
+    "a5a4",
+    "b3c2",
+    "h8d8",
+    "c2e4",
+    "f6e7"
+   ]
+  }
+ ],
+ "dg-044": [
+  {
+   "text": "좋은 수예요. 흑이 h7 폰을 h6으로 밀어 백의 f3 나이트를 가두려고 해요. 이렇게 두면 흑이 1.6폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "e6e5",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "e6e5",
+    "e3d2",
+    "h7h6",
+    "e2g3",
+    "f8e8",
+    "a2a3",
+    "a6a5",
+    "a3a4"
+   ]
+  },
+  {
+   "text": "다시 봐도 같아요. 좋은 수예요. 흑이 h7 폰을 h6으로 밀어 백의 f3 나이트를 가두려고 해요. 이렇게 두면 흑이 1.6폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "e6e5",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "e6e5",
+    "e3d2",
+    "h7h6",
+    "e2g3",
+    "f8e8",
+    "a2a3",
+    "a6a5",
+    "a3a4"
+   ]
+  },
+  {
+   "text": "좋은 수예요. 흑이 h7 폰을 h6으로 밀어 백의 f3 나이트를 가두려고 해요. 이렇게 두면 흑이 1.5폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "e6e5",
+    "reply": "e3d2"
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "e6e5",
+    "e3d2",
+    "h7h6",
+    "e2g3",
+    "b7b5",
+    "c2c4",
+    "b5b4",
+    "a2a3"
+   ]
+  }
+ ],
+ "dg-051": [
+  {
+   "text": "주도권은 여러 뜻이 있어요. 킹을 공격하려는 건가요, 아니면 상대가 막느라 수를 쓰게 해서 시간을 벌려는 건가요?",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "b1c3",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "백의 나이트가 b5로 가려는 생각이군요. 흑이 가만히 있으면 백의 나이트가 b5로 갈 수 있어요. 그래서 흑은 캐슬링해 받아요. 그래도 밀고 나가면 흑이 a7 폰을 a6으로 밀어 백의 b5 나이트를 쫓고, 이어서 b6 비숍을 c7로 보내 백의 d6 퀸을 쫓으려고 해요. 바로 이루지는 못해도, 흑이 막느라 한 수를 쓰게 하는 좋은 수예요. 이렇게 두면 백이 0.8폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": "b5",
+    "move": "b1c3",
+    "reply": null
+   },
+   "verdict": "상대가 막는다",
+   "stop": "e8g8",
+   "line": [
+    "b1c3",
+    "e8g8",
+    "f1d1",
+    "b6c7",
+    "d6a3",
+    "a7a6",
+    "c1b2",
+    "a8b8"
+   ]
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": "b5",
+    "move": "c4b5",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-017": [
+  {
+   "text": "흑이 e3으로 가려는 생각이군요. 백이 가만히 있으면 흑이 e3으로 갈 수 있어요. 그래서 백은 d1 퀸을 d2로 보내 e3을 지켜요. 바로 이루지는 못해도, 백이 막느라 한 수를 쓰게 하는 좋은 수예요. 이렇게 두면 백이 1.7폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": "e3",
+    "move": "f6d5",
+    "reply": null
+   },
+   "verdict": "상대가 막는다",
+   "stop": "d1d2",
+   "line": [
+    "f6d5",
+    "d1d2",
+    "d8e7",
+    "f1f2",
+    "e7c5",
+    "f4f5",
+    "b8c6",
+    "f5e6"
+   ]
+  },
+  {
+   "text": "그런데 백이 가만히 있어도 이 수로는 그렇게 되지 않아요. d8 퀸을 e7로 보내면 백이 1.8폰쯤 좋은 판인데, 이 수를 두면 백이 5.2폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": null,
+    "spot": "e3",
+    "move": "d5e3",
+    "reply": null
+   },
+   "verdict": "수와 이어지지 않는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "그런데 백이 가만히 있어도 이 수로는 그렇게 되지 않아요. d8 퀸을 e7로 보내면 백이 1.8폰쯤 좋은 판인데, 이 수를 두면 백이 2.9폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": null,
+    "spot": "e3",
+    "move": "f7f5",
+    "reply": null
+   },
+   "verdict": "수와 이어지지 않는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-067": [
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "e5c4",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "e5 나이트는 지금 자리에서 d6으로 바로 갈 수 없어요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "c2 퀸은 지금 자리에서 d8로 바로 갈 수 없어요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-054": [
+  {
+   "text": "좋은 수예요. 흑이 d7 나이트를 e5로 보내 백의 f3 퀸을 쫓고, 이어서 나이트를 맞바꾸려고 해요. 이렇게 두면 흑이 1.1폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "d7e5",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "d7e5",
+    "f3f2",
+    "c8d7",
+    "c3d5",
+    "f8g7",
+    "d4f3",
+    "e5f3",
+    "f2f3"
+   ]
+  },
+  {
+   "text": "다시 봐도 같아요. 좋은 수예요. 흑이 d7 나이트를 e5로 보내 백의 f3 퀸을 쫓고, 이어서 나이트를 맞바꾸려고 해요. 이렇게 두면 흑이 1.1폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "d7e5",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "d7e5",
+    "f3f2",
+    "c8d7",
+    "c3d5",
+    "f8g7",
+    "d4f3",
+    "e5f3",
+    "f2f3"
+   ]
+  },
+  {
+   "text": "좋은 수예요. 흑이 d7 나이트를 e5로 보내 백의 f3 퀸을 쫓고, 이어서 e5 나이트로 d3 비숍을 잡아요. 이렇게 두면 흑이 1.1폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "d7e5",
+    "reply": "f3f4"
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "d7e5",
+    "f3f4",
+    "f8g7",
+    "c3d5",
+    "c8e6",
+    "a2a4",
+    "e5d3",
+    "c2d3"
+   ]
+  }
+ ],
+ "dg-072": [
+  {
+   "text": "지금 e3으로 바로 갈 수 있는 폰이 없어요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "d8 퀸이 d2로 가는 길을 d7 폰이 막고 있어요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-059": [
+  {
+   "text": "어떤 점이 좋아진다고 보셨어요? 잡거나 공격하려는 기물, 차지하려는 칸, 넓히려는 자리 가운데 어느 쪽에 가까운가요?",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "e7 나이트는 지금 자리에서 c3으로 바로 갈 수 없어요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-020": [
+  {
+   "text": "좋은 수예요. 이렇게 두면 백이 0.7폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "b6b5",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "b6b5",
+    "h6c1",
+    "d8e7",
+    "c2c3",
+    "a7a5",
+    "a2a3",
+    "f8e8",
+    "e1e2"
+   ]
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "b6b5",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "좋은 수예요. 흑이 c7 폰을 c6으로 밀어 백의 d5 비숍을 쫓으려고 해요. 이렇게 두면 백이 0.7폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "b6b5",
+    "reply": "h6c1"
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "b6b5",
+    "h6c1",
+    "c7c6",
+    "d5b3",
+    "f8e8",
+    "c2c3",
+    "a7a5",
+    "g3h3"
+   ]
+  }
+ ],
+ "dg-028": [
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "f2f4",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어느 폰을 밀어 공간을 넓히려는 건가요?",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "f1 룩이 f8로 가는 길을 f2 폰이 막고 있어요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-008": [
+  {
+   "text": "흑이 g5까지 폰을 밀어 공간을 넓히려는 생각이군요. 뜻대로 할 수는 있어요. 하지만 흑은 a6 비숍을 잃어요. f6 나이트를 e4로 보내면 백이 0.9폰쯤 좋은 판인데, 이 수를 두면 백이 4.8폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": "공간",
+    "spot": "g5",
+    "move": "g7g5",
+    "reply": null
+   },
+   "verdict": "얻는 것보다 잃는 것이 크다",
+   "stop": null,
+   "line": [
+    "g7g5",
+    "d3a6",
+    "f6e4",
+    "d2c1",
+    "e4d6",
+    "a6c8",
+    "d6c8",
+    "b6c6"
+   ]
+  },
+  {
+   "text": "다시 봐도 같아요. 뜻대로 할 수는 있어요. 하지만 흑은 a6 비숍을 잃어요. f6 나이트를 e4로 보내면 백이 0.9폰쯤 좋은 판인데, 이 수를 두면 백이 4.8폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": "공간",
+    "spot": "g5",
+    "move": "g7g5",
+    "reply": null
+   },
+   "verdict": "얻는 것보다 잃는 것이 크다",
+   "stop": null,
+   "line": [
+    "g7g5",
+    "d3a6",
+    "f6e4",
+    "d2c1",
+    "e4d6",
+    "a6c8",
+    "d6c8",
+    "b6c6"
+   ]
+  },
+  {
+   "text": "백이 그렇게 받으면 흑이 f6 나이트를 e4로 보내 백의 d2 킹과 d6 비숍을 포크로 함께 노리고, 이어서 d5 폰으로 되잡아요. 백이 0.8폰쯤 좋은 판이 돼요. 백은 d3 비숍으로 a6 비숍을 잡아 받는 편이 나아요. 그러면 백이 4.8폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": "공간",
+    "spot": "g5",
+    "move": "g7g5",
+    "reply": "a2a3"
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "g7g5",
+    "a2a3",
+    "f6e4",
+    "d3e4",
+    "d5e4",
+    "a3a4",
+    "a6d3",
+    "c2a2"
+   ]
+  }
+ ],
+ "dg-024": [
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "g5f3",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "d1d4",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-030": [
+  {
+   "text": "주도권은 여러 뜻이 있어요. 킹을 공격하려는 건가요, 아니면 상대가 막느라 수를 쓰게 해서 시간을 벌려는 건가요?",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "e8a8",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "백이 a6 폰을 공격하려는 생각이군요. 통하는 생각이에요. 그대로 두면 흑은 a6 폰을 잃어요. 흑은 c7 킹을 b7로 보내 받는 것이 가장 나아요. 이렇게 두면 거의 비슷한 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": "a6",
+    "move": "e8a8",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "e8a8",
+    "c7b7",
+    "a8f8",
+    "d5d4",
+    "c3c4",
+    "b5c4",
+    "d3c4",
+    "c6b4"
+   ]
+  },
+  {
+   "text": "다시 봐도 같아요. 통하는 생각이에요. 그대로 두면 흑은 a6 폰을 잃어요. 흑은 c7 킹을 b7로 보내 받는 것이 가장 나아요. 이렇게 두면 거의 비슷한 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": "a6",
+    "move": "e8a8",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "e8a8",
+    "c7b7",
+    "a8f8",
+    "d5d4",
+    "c3c4",
+    "b5c4",
+    "d3c4",
+    "c6b4"
+   ]
+  },
+  {
+   "text": "통하는 생각이에요. 그대로 두면 흑은 a6 폰을 잃어요. 흑은 c7 킹을 b7로 보내 받는 것이 가장 나아요. 이렇게 두면 거의 비슷한 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": "a6",
+    "move": "e8a8",
+    "reply": "c7b7"
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "e8a8",
+    "c7b7",
+    "a8h8",
+    "h6h5",
+    "a2a4",
+    "b5a4",
+    "e1a1",
+    "c6e5"
+   ]
+  }
+ ],
+ "dg-022": [
+  {
+   "text": "백이 뒤처진 d6 폰을 공격하려는 생각이군요. 통하는 생각이에요. 흑의 d6 폰은 옆에서 지켜 줄 폰이 없고 d5로 나오기도 어려운 뒤처진 폰이에요. 이 폰을 공격하면 흑은 e7 퀸으로 계속 지켜야 해서 그 기물이 묶여요. 흑은 d5로 밀어야 약점이 풀리는데, 지금 밀면 폰을 잃어요. 이 폰이 뒤처지지 않았다면 우세가 절반쯤 줄었을 거예요. 이렇게 두면 백이 1.0폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "d6",
+    "move": "f1d1",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "f1d1",
+    "e7c7",
+    "h2h4",
+    "g6e7",
+    "h4h5",
+    "b6c5",
+    "f3h4",
+    "g8h8"
+   ]
+  },
+  {
+   "text": "다시 봐도 같아요. 통하는 생각이에요. 이 폰을 공격하면 흑은 e7 퀸으로 계속 지켜야 해서 그 기물이 묶여요. 이 폰이 뒤처지지 않았다면 우세가 절반쯤 줄었을 거예요. 이렇게 두면 백이 1.0폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "d6",
+    "move": "f1d1",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "f1d1",
+    "e7c7",
+    "h2h4",
+    "g6e7",
+    "h4h5",
+    "b6c5",
+    "f3h4",
+    "g8h8"
+   ]
+  },
+  {
+   "text": "다시 봐도 같아요. 통하는 생각이에요. 이 폰을 공격하면 흑은 e7 퀸으로 계속 지켜야 해서 그 기물이 묶여요. 이 폰이 뒤처지지 않았다면 우세가 절반쯤 줄었을 거예요. 이렇게 두면 백이 1.0폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "d6",
+    "move": "f1d1",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "f1d1",
+    "e7c7",
+    "h2h4",
+    "g6e7",
+    "h4h5",
+    "b6c5",
+    "f3h4",
+    "g8h8"
+   ]
+  }
+ ],
+ "dg-002": [
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "d4e6",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "백이 e4 폰을 잡으려는 생각이군요. 흑이 d5 폰으로 e4 퀸을 잡아서 얻는 것이 남지 않아요. 백은 e3 퀸을 잃고 폰만 얻어요. d4 나이트를 e6으로 보내면 백이 0.8폰쯤 좋은 판인데, 이 수를 두면 흑이 7.5폰쯤 좋은 판이 돼요. 같은 뜻이라면 d2 폰을 d3으로 밀어 두는 편이 나아요. 그러면 거의 비슷한 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": "e4",
+    "move": "e3e4",
+    "reply": null
+   },
+   "verdict": "상대가 막는다",
+   "stop": "d5e4",
+   "line": [
+    "e3e4",
+    "d5e4",
+    "c2c3",
+    "a6d3",
+    "b2b3",
+    "f6g4",
+    "h2h3",
+    "g4f2"
+   ]
+  }
+ ],
+ "dg-062": [
+  {
+   "text": "좋은 수예요. 흑이 f6 나이트를 g4로 보내 백의 g1 킹 옆의 h2를 겨누고, 이어서 d6 폰으로 되잡아요. f8 룩을 e8로 보내면 백이 1.5폰쯤 좋은 판인데, 이 수를 두면 백이 1.8폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "f6g4",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "f6g4",
+    "f1f3",
+    "f7f5",
+    "a1f1",
+    "c6e7",
+    "f4e5",
+    "d6e5",
+    "c4c5"
+   ]
+  },
+  {
+   "text": "흑은 g4 나이트를 잃어요. c6 나이트를 e7로 보내면 백이 1.8폰쯤 좋은 판인데, 이 수를 두면 백이 5.7폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "g4e3",
+    "reply": null
+   },
+   "verdict": "얻는 것보다 잃는 것이 크다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-026": [
+  {
+   "text": "백은 비숍을 맞바꾸고 b2 폰을 잃어요. d3 비숍으로 f5 비숍을 잡으면 흑이 1.5폰쯤 좋은 판인데, 이 수를 두면 흑이 4.2폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "b2b4",
+    "reply": null
+   },
+   "verdict": "얻는 것보다 잃는 것이 크다",
+   "stop": null,
+   "line": [
+    "b2b4",
+    "f5d3",
+    "c2d3",
+    "f8b4",
+    "c3e4",
+    "g8f6",
+    "f3g5",
+    "f6e4"
+   ]
+  },
+  {
+   "text": "백이 b4까지 폰을 밀어 공간을 넓히려는 생각이군요. 뜻대로 할 수는 있어요. 하지만 백은 비숍을 맞바꾸고 b2 폰을 잃어요. d3 비숍으로 f5 비숍을 잡으면 흑이 1.5폰쯤 좋은 판인데, 이 수를 두면 흑이 4.2폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": "공간",
+    "spot": "b4",
+    "move": "b2b4",
+    "reply": null
+   },
+   "verdict": "얻는 것보다 잃는 것이 크다",
+   "stop": null,
+   "line": [
+    "b2b4",
+    "f5d3",
+    "c2d3",
+    "f8b4",
+    "c3e4",
+    "g8f6",
+    "f3g5",
+    "f6e4"
+   ]
+  }
+ ],
+ "dg-055": [
+  {
+   "text": "백이 c5까지 폰을 밀어 공간을 넓히려는 생각이군요. 통하는 생각이에요. 백의 c5 폰이 b6을 지켜서, 흑 기물이 그리로 갈 수 없어요. 흑은 b7 폰을 밀어 이 폰에 맞서야 자리를 되찾아요. 이 폰이 한 칸 뒤에 있었다면 우세가 절반쯤 줄었을 거예요. 이 수를 두면 백의 우세가 1.4폰쯤이고, c4 폰으로 d5 폰을 잡으면 1.6폰쯤이에요.",
+   "meant": {
+    "idea": "공간",
+    "spot": "c5",
+    "move": "c4c5",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "c4c5",
+    "f6h5",
+    "f3g5",
+    "d7f6",
+    "g5h7",
+    "f6g4",
+    "g3h4",
+    "d8c7"
+   ]
+  },
+  {
+   "text": "다시 봐도 같아요. 통하는 생각이에요. 이 폰이 한 칸 뒤에 있었다면 우세가 절반쯤 줄었을 거예요. 이 수를 두면 백의 우세가 1.4폰쯤이고, c4 폰으로 d5 폰을 잡으면 1.6폰쯤이에요.",
+   "meant": {
+    "idea": "공간",
+    "spot": "c5",
+    "move": "c4c5",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "c4c5",
+    "f6h5",
+    "f3g5",
+    "d7f6",
+    "g5h7",
+    "f6g4",
+    "g3h4",
+    "d8c7"
+   ]
+  },
+  {
+   "text": "다시 봐도 같아요. 통하는 생각이에요. 이 폰이 한 칸 뒤에 있었다면 우세가 절반쯤 줄었을 거예요. 이 수를 두면 백의 우세가 1.4폰쯤이고, c4 폰으로 d5 폰을 잡으면 1.6폰쯤이에요.",
+   "meant": {
+    "idea": "공간",
+    "spot": "c5",
+    "move": "c4c5",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "c4c5",
+    "f6h5",
+    "f3g5",
+    "d7f6",
+    "g5h7",
+    "f6g4",
+    "g3h4",
+    "d8c7"
+   ]
+  }
+ ],
+ "dg-036": [
+  {
+   "text": "흑이 뒤처진 e3 폰을 공격하려는 생각이군요. 그런데 e3 폰은 뒤처진 폰이 아니에요. e4를 흑 폰이 지키지 않거나 길이 이미 막혀 있어요. 흑은 f6 나이트를 잃어요. b6 폰으로 c5 폰을 잡으면 흑이 1.6폰쯤 좋은 판인데, 이 수를 두면 백이 4.6폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "e3",
+    "move": "f6g4",
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": [
+    "f6g4",
+    "d1g4",
+    "e8g8",
+    "c5b6",
+    "a7b6",
+    "g4e2",
+    "c6c5",
+    "d3b5"
+   ]
+  },
+  {
+   "text": "어떤 점이 좋아진다고 보셨어요? 잡거나 공격하려는 기물, 차지하려는 칸, 넓히려는 자리 가운데 어느 쪽에 가까운가요?",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "e3",
+    "move": "f6g4",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-003": [
+  {
+   "text": "흑이 뒤처진 a3 폰을 공격하려는 생각이군요. 그런데 a3 폰은 뒤처진 폰이 아니에요. a4를 흑 폰이 지키지 않거나 길이 이미 막혀 있어요. 그래도 수 자체는 괜찮아요. 이렇게 두면 흑이 0.6폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "a3",
+    "move": "d8d3",
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": [
+    "d8d3",
+    "f3d4",
+    "c6d4",
+    "e3d4",
+    "d3h3",
+    "g1g2",
+    "h3d3",
+    "a1d1"
+   ]
+  },
+  {
+   "text": "다시 봐도 같아요. 그런데 a3 폰은 뒤처진 폰이 아니에요. a4를 흑 폰이 지키지 않거나 길이 이미 막혀 있어요. 그래도 수 자체는 괜찮아요. 이렇게 두면 흑이 0.6폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "a3",
+    "move": "d8d3",
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": [
+    "d8d3",
+    "f3d4",
+    "c6d4",
+    "e3d4",
+    "d3h3",
+    "g1g2",
+    "h3d3",
+    "a1d1"
+   ]
+  },
+  {
+   "text": "그런데 a3 폰은 뒤처진 폰이 아니에요. a4를 흑 폰이 지키지 않거나 길이 이미 막혀 있어요. 흑은 c6 나이트를 잃어요. f7 폰을 f5로 밀면 흑이 0.7폰쯤 좋은 판인데, 이 수를 두면 백이 5.2폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "a3",
+    "move": "c6d4",
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": [
+    "c6d4",
+    "f3d4",
+    "g8g7",
+    "a1d1",
+    "d8e8",
+    "g1f2",
+    "f7f5",
+    "g4g5"
+   ]
+  }
+ ],
+ "dg-042": [
+  {
+   "text": "좋은 수예요. 백이 c3 폰을 c4로 밀어 흑의 d5 퀸을 쫓고, 이어서 d2 나이트를 e4로 보내 흑의 g7 킹 옆의 f6을 겨누려고 해요. 이렇게 두면 백이 2.0폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "f3d2",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "f3d2",
+    "a5c6",
+    "b4b1",
+    "c6e7",
+    "c3c4",
+    "d5d8",
+    "d2e4",
+    "b7b6"
+   ]
+  },
+  {
+   "text": "그 기물로 무엇을 하려는 건가요? 가려는 칸이나 노리는 기물이 있으면 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "d2e4",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-066": [
+  {
+   "text": "흑의 나이트가 약한 칸 f3을 차지하려는 생각이군요. 그런데 이 수를 두어도 그 일에 가까워지지 않아요. 그래도 수 자체는 괜찮아요. 이렇게 두면 백이 1.6폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": "약한 칸",
+    "spot": "f3",
+    "move": "a8c8",
+    "reply": null
+   },
+   "verdict": "수와 이어지지 않는다",
+   "stop": null,
+   "line": [
+    "a8c8",
+    "c6b5",
+    "e7e5",
+    "b2b3",
+    "g7f8",
+    "c1e3",
+    "a7a6",
+    "b5a5"
+   ]
+  },
+  {
+   "text": "그 기물로 무엇을 하려는 건가요? 가려는 칸이나 노리는 기물이 있으면 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "h5f3",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-031": [
+  {
+   "text": "백이 뒤처진 c6 폰을 공격하려는 생각이군요. 그런데 c6 폰은 뒤처진 폰이 아니에요. 옆의 b7 폰이 나란히 있거나 뒤에 있어서 지켜 줄 수 있어요. 그래도 수 자체는 괜찮아요. 이렇게 두면 백이 0.4폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "c6",
+    "move": "d3e4",
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": [
+    "d3e4",
+    "f6f5",
+    "e4d3",
+    "b6d7",
+    "b2a3",
+    "d7f6",
+    "c2e2",
+    "b7b6"
+   ]
+  },
+  {
+   "text": "어떤 점이 좋아진다고 보셨어요? 잡거나 공격하려는 기물, 차지하려는 칸, 넓히려는 자리 가운데 어느 쪽에 가까운가요?",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "e4c6",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-064": [
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "d2e2",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "지금은 백이 0.3폰쯤 좋은 판이에요. 백은 f1 룩을 d1로 보내 두는 것이 가장 좋아요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "b5",
+    "move": null,
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어떤 점이 좋아진다고 보셨어요? 잡거나 공격하려는 기물, 차지하려는 칸, 넓히려는 자리 가운데 어느 쪽에 가까운가요?",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "b5",
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-053": [
+  {
+   "text": "그 기물로 무엇을 하려는 건가요? 가려는 칸이나 노리는 기물이 있으면 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "g2g4",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "g2g4",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "백이 g4까지 폰을 밀어 공간을 넓히려는 생각이군요. 뜻대로 할 수는 있어요. 하지만 백은 c5 퀸을 잃어요. c5 퀸을 c4로 보내면 백이 1.2폰쯤 좋은 판인데, 이 수를 두면 흑이 8.4폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": "공간",
+    "spot": "g4",
+    "move": "g2g4",
+    "reply": null
+   },
+   "verdict": "얻는 것보다 잃는 것이 크다",
+   "stop": null,
+   "line": [
+    "g2g4",
+    "d6c5",
+    "b1d2",
+    "c8g4",
+    "b2f6",
+    "d8f6",
+    "a1c1",
+    "g4f3"
+   ]
+  }
+ ],
+ "dg-045": [
+  {
+   "text": "좋은 수예요. 흑이 b6 나이트를 c4로 보내 폰으로 쫓아낼 수 없는 자리를 나이트로 차지하고, 이어서 a6 폰을 a5로 밀어 백의 b4 폰을 공격하려고 해요. 이렇게 두면 백이 0.6폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "d7b6",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "d7b6",
+    "e3f2",
+    "b6c4",
+    "d1e2",
+    "a6a5",
+    "a2a3",
+    "d8d7",
+    "h2h4"
+   ]
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "d7b6",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "좋은 수예요. 흑이 b6 나이트를 c4로 보내 폰으로 쫓아낼 수 없는 자리를 나이트로 차지하고, 이어서 a6 폰을 a5로 밀어 백의 b4 폰을 공격하려고 해요. 이렇게 두면 백이 0.5폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "d7b6",
+    "reply": "e3f2"
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "d7b6",
+    "e3f2",
+    "b6c4",
+    "d1e2",
+    "a6a5",
+    "a2a3",
+    "c8d7",
+    "f2h4"
+   ]
+  }
+ ],
+ "dg-010": [
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "c3c4",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어느 폰을 밀어 공간을 넓히려는 건가요?",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-075": [
+  {
+   "text": "지금은 백이 0.8폰쯤 좋은 판이에요. 흑은 b8 나이트를 a6으로 보내 두는 것이 가장 좋아요.",
+   "meant": {
+    "idea": null,
+    "spot": "d4",
+    "move": null,
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": "d4",
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "그런데 이 수를 두지 않아도 흑이 d4 폰을 공격할 수 있어요. 이 수가 그 일을 거들지는 않아요. 그래도 수 자체는 괜찮아요. 이렇게 두면 백이 0.7폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": "d4",
+    "move": "e8c8",
+    "reply": null
+   },
+   "verdict": "수와 이어지지 않는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-065": [
+  {
+   "text": "지금 d6으로 바로 갈 수 있는 폰이 없어요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-023": [
+  {
+   "text": "주도권은 여러 뜻이 있어요. 킹을 공격하려는 건가요, 아니면 상대가 막느라 수를 쓰게 해서 시간을 벌려는 건가요?",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "e3d5",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "다시 봐도 같아요. 좋은 수예요. 백이 e3 나이트를 d5로 보내 흑의 d4 비숍을 가두고, 이어서 폰을 맞바꾸려고 해요. 이렇게 두면 백이 1.3폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "e3d5",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "e3d5",
+    "f7f5",
+    "e4f5",
+    "e6f5",
+    "g1f1",
+    "e5e4",
+    "f2f4",
+    "e4f3"
+   ]
+  },
+  {
+   "text": "다시 봐도 같아요. 좋은 수예요. 백이 e3 나이트를 d5로 보내 흑의 d4 비숍을 가두고, 이어서 폰을 맞바꾸려고 해요. 이렇게 두면 백이 1.3폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "e3d5",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "e3d5",
+    "f7f5",
+    "e4f5",
+    "e6f5",
+    "g1f1",
+    "e5e4",
+    "f2f4",
+    "e4f3"
+   ]
+  },
+  {
+   "text": "좋은 수예요. 백이 e3 나이트를 d5로 보내 흑의 d4 비숍을 가두고, 이어서 폰을 맞바꾸려고 해요. 이렇게 두면 백이 1.5폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "e3d5",
+    "reply": "f7f5"
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "e3d5",
+    "f7f5",
+    "e4f5",
+    "e6f5",
+    "g1f1",
+    "e5e4",
+    "f2f3",
+    "e4f3"
+   ]
+  }
+ ],
+ "dg-006": [
+  {
+   "text": "흑이 뒤처진 f2 폰을 공격하려는 생각이군요. 그런데 f2 폰은 뒤처진 폰이 아니에요. f3을 흑 폰이 지키지 않거나 길이 이미 막혀 있어요. 흑은 c3 룩을 잃어요. d3 나이트를 c5로 보내면 흑이 1.6폰쯤 좋은 판인데, 이 수를 두면 백이 5.6폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "f2",
+    "move": "c3c2",
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": [
+    "c3c2",
+    "e3c2",
+    "f5f4",
+    "b1d1",
+    "d7e8",
+    "f1d3",
+    "e4d3",
+    "d1d3"
+   ]
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "f2",
+    "move": "c3c2",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "백이 그렇게 받으면 흑이 c2 룩을 c3으로 보내 백의 b3 폰을 공격하고, 이어서 e4 폰으로 되잡아요. 흑이 1.1폰쯤 좋은 판이 돼요. 백은 e3 나이트로 c2 룩을 잡아 받는 편이 나아요. 그러면 백이 5.6폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "f2",
+    "move": "c3c2",
+    "reply": "b1d1"
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": [
+    "c3c2",
+    "b1d1",
+    "c2c3",
+    "f1d3",
+    "e4d3",
+    "d1b1",
+    "d3d2",
+    "b1d1"
+   ]
+  }
+ ],
+ "dg-038": [
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "f2f4",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "d4 나이트는 지금 자리에서 f6으로 바로 갈 수 없어요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-013": [
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "c3a4",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "지금 c5로 바로 갈 수 있는 나이트가 없어요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "지금 c5로 바로 갈 수 있는 나이트가 없어요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "d3으로 갈 수 있는 비숍이 없어요. 비숍은 처음 선 칸과 같은 색 칸으로만 다녀요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-073": [
+  {
+   "text": "흑이 d5 폰을 d4로 밀어 백의 e3 나이트를 쫓고, 이어서 f4 퀸을 g5로 보내 백의 d5 나이트를 쫓으려고 해요. d1 퀸을 b3으로 보내면 흑이 1.2폰쯤 좋은 판인데, 이 수를 두면 흑이 1.6폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "a3c2",
+    "reply": null
+   },
+   "verdict": "얻는 것보다 잃는 것이 크다",
+   "stop": null,
+   "line": [
+    "a3c2",
+    "b8c6",
+    "c2e3",
+    "d5d4",
+    "e3d5",
+    "f4g5",
+    "d5b6",
+    "a8b8"
+   ]
+  },
+  {
+   "text": "그 기물로 무엇을 하려는 건가요? 가려는 칸이나 노리는 기물이 있으면 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "d1d4",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-019": [
+  {
+   "text": "백이 뒤처진 c6 폰을 공격하려는 생각이군요. 그런데 c6 폰은 뒤처진 폰이 아니에요. 옆의 b7 폰이 나란히 있거나 뒤에 있어서 지켜 줄 수 있어요. 그래도 수 자체는 괜찮아요. 이렇게 두면 백이 1.6폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "c6",
+    "move": "d3e4",
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": [
+    "d3e4",
+    "e7d6",
+    "e4g4",
+    "d7b6",
+    "f1e1",
+    "h4h3",
+    "g2h3",
+    "b8a8"
+   ]
+  },
+  {
+   "text": "어떤 점이 좋아진다고 보셨어요? 잡거나 공격하려는 기물, 차지하려는 칸, 넓히려는 자리 가운데 어느 쪽에 가까운가요?",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "e4c6",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-071": [
+  {
+   "text": "어느 수를 말씀하시는 거예요? 캐슬링하면, 캐슬링하면 중에 골라 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": "c6",
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "f3 나이트는 지금 자리에서 c6으로 바로 갈 수 없어요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-052": [
+  {
+   "text": "지금 f5로 바로 갈 수 있는 폰이 없어요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어떤 점이 좋아진다고 보셨어요? 잡거나 공격하려는 기물, 차지하려는 칸, 넓히려는 자리 가운데 어느 쪽에 가까운가요?",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-039": [
+  {
+   "text": "백이 e6 폰을 공격하려는 생각이군요. 통하는 생각이에요. 흑은 f6 퀸을 e7로 보내 받는 것이 가장 나아요. 이렇게 두면 백이 1.5폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": "e6",
+    "move": "f1e1",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "f1e1",
+    "f6e7",
+    "h6d2",
+    "f7f6",
+    "d2c3",
+    "c8d7",
+    "e1e3",
+    "e7f7"
+   ]
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": "e6",
+    "move": "f1e1",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-056": [
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "b7b5",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어느 폰을 밀어 공간을 넓히려는 건가요?",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "지금 a4로 바로 갈 수 있는 폰이 없어요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-041": [
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "f6d5",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "그 기물로 무엇을 하려는 건가요? 가려는 칸이나 노리는 기물이 있으면 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-058": [
+  {
+   "text": "백이 d6 폰을 공격하려는 생각이군요. 통하는 생각이에요. 그대로 두면 흑은 f8 룩을 잃고 비숍만 얻어요. 흑은 e7 비숍을 f6으로 보내 받는 것이 가장 나아요. 이렇게 두면 백이 1.1폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": "d6",
+    "move": "h4f5",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "h4f5",
+    "e7f6",
+    "c3e2",
+    "b7c8",
+    "g2g4",
+    "h5f4",
+    "e2f4",
+    "e5f4"
+   ]
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": "d6",
+    "move": "h4f5",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "다시 봐도 같아요. 통하는 생각이에요. 그대로 두면 흑은 f8 룩을 잃고 비숍만 얻어요. 흑은 e7 비숍을 f6으로 보내 받는 것이 가장 나아요. 이렇게 두면 백이 1.1폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": "d6",
+    "move": "h4f5",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "h4f5",
+    "e7f6",
+    "c3e2",
+    "b7c8",
+    "g2g4",
+    "h5f4",
+    "e2f4",
+    "e5f4"
+   ]
+  }
+ ],
+ "dg-043": [
+  {
+   "text": "흑이 b5까지 폰을 밀어 공간을 넓히려는 생각이군요. 통하는 생각이에요. 흑의 b5 폰이 백의 a4 퀸을 쫓아내요. 백은 a4를 다시 쓰기 어려워요. 백은 a3 폰을 밀어 이 폰에 맞서야 자리를 되찾아요. 이 폰이 한 칸 뒤에 있었다면 우세가 거의 없었을 거예요. 이렇게 두면 흑이 0.5폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": "공간",
+    "spot": "b5",
+    "move": "b7b5",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "b7b5",
+    "a4d1",
+    "c8b7",
+    "b1d2",
+    "f6d5",
+    "d2e4",
+    "d6e7",
+    "e4c5"
+   ]
+  },
+  {
+   "text": "다시 봐도 같아요. 통하는 생각이에요. 이 폰이 한 칸 뒤에 있었다면 우세가 거의 없었을 거예요. 이렇게 두면 흑이 0.5폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": "공간",
+    "spot": "b5",
+    "move": "b7b5",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "b7b5",
+    "a4d1",
+    "c8b7",
+    "b1d2",
+    "f6d5",
+    "d2e4",
+    "d6e7",
+    "e4c5"
+   ]
+  },
+  {
+   "text": "다시 봐도 같아요. 통하는 생각이에요. 이 폰이 한 칸 뒤에 있었다면 우세가 거의 없었을 거예요. 이렇게 두면 흑이 0.5폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": "공간",
+    "spot": "b5",
+    "move": "b7b5",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "b7b5",
+    "a4d1",
+    "c8b7",
+    "b1d2",
+    "f6d5",
+    "d2e4",
+    "d6e7",
+    "e4c5"
+   ]
+  }
+ ],
+ "dg-057": [
+  {
+   "text": "좋은 수예요. 백이 b7 나이트를 d6으로 보내 흑의 c8 룩을 쫓고, 이어서 룩을 맞바꾸려고 해요. 이렇게 두면 백이 1.1폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "a5b7",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "a5b7",
+    "g7g6",
+    "b7d6",
+    "c8b8",
+    "a1a8",
+    "b8a8",
+    "g1g2",
+    "a8a2"
+   ]
+  },
+  {
+   "text": "다시 봐도 같아요. 좋은 수예요. 백이 b7 나이트를 d6으로 보내 흑의 c8 룩을 쫓고, 이어서 룩을 맞바꾸려고 해요. 이렇게 두면 백이 1.1폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "a5b7",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "a5b7",
+    "g7g6",
+    "b7d6",
+    "c8b8",
+    "a1a8",
+    "b8a8",
+    "g1g2",
+    "a8a2"
+   ]
+  },
+  {
+   "text": "다시 봐도 같아요. 좋은 수예요. 백이 b7 나이트를 d6으로 보내 흑의 c8 룩을 쫓고, 이어서 룩을 맞바꾸려고 해요. 이렇게 두면 백이 1.1폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "a5b7",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "a5b7",
+    "g7g6",
+    "b7d6",
+    "c8b8",
+    "a1a8",
+    "b8a8",
+    "g1g2",
+    "a8a2"
+   ]
+  }
+ ],
+ "dg-029": [
+  {
+   "text": "백이 g4까지 폰을 밀어 공간을 넓히려는 생각이군요. 뜻대로 할 수는 있어요. 하지만 백은 h4 나이트를 잃어요. f2 폰을 f4로 밀면 흑이 0.8폰쯤 좋은 판인데, 이 수를 두면 흑이 5.6폰쯤 좋은 판이 돼요. 그 수로도 같은 뜻을 이어 갈 수 있어요.",
+   "meant": {
+    "idea": "공간",
+    "spot": "g4",
+    "move": "g3g4",
+    "reply": null
+   },
+   "verdict": "얻는 것보다 잃는 것이 크다",
+   "stop": null,
+   "line": [
+    "g3g4",
+    "f6h4",
+    "f2f4",
+    "e6g4",
+    "e2g4",
+    "h4g4",
+    "f4e5",
+    "c6e5"
+   ]
+  },
+  {
+   "text": "다시 봐도 같아요. 뜻대로 할 수는 있어요. 하지만 백은 h4 나이트를 잃어요. f2 폰을 f4로 밀면 흑이 0.8폰쯤 좋은 판인데, 이 수를 두면 흑이 5.6폰쯤 좋은 판이 돼요. 그 수로도 같은 뜻을 이어 갈 수 있어요.",
+   "meant": {
+    "idea": "공간",
+    "spot": "g4",
+    "move": "g3g4",
+    "reply": null
+   },
+   "verdict": "얻는 것보다 잃는 것이 크다",
+   "stop": null,
+   "line": [
+    "g3g4",
+    "f6h4",
+    "f2f4",
+    "e6g4",
+    "e2g4",
+    "h4g4",
+    "f4e5",
+    "c6e5"
+   ]
+  }
+ ],
+ "dg-074": [
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "f1e1",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "좋은 수예요. 이렇게 두면 백이 0.6폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "c3a4",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "c3a4",
+    "d7g4",
+    "f1e1",
+    "b8d7",
+    "c2c4",
+    "f8e7",
+    "b2b4",
+    "f6h5"
+   ]
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "a2a4",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-040": [
+  {
+   "text": "흑이 g6 폰으로 되잡아요. d2 나이트로 e4 폰을 잡으면 거의 비슷한 판인데, 이 수를 두면 흑이 2.9폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "f2f4",
+    "reply": null
+   },
+   "verdict": "얻는 것보다 잃는 것이 크다",
+   "stop": null,
+   "line": [
+    "f2f4",
+    "d7b6",
+    "a3c2",
+    "c8e6",
+    "g3g4",
+    "c7c5",
+    "g4f5",
+    "g6f5"
+   ]
+  },
+  {
+   "text": "다시 봐도 같아요. 흑이 g6 폰으로 되잡아요. d2 나이트로 e4 폰을 잡으면 거의 비슷한 판인데, 이 수를 두면 흑이 2.9폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "f2f4",
+    "reply": null
+   },
+   "verdict": "얻는 것보다 잃는 것이 크다",
+   "stop": null,
+   "line": [
+    "f2f4",
+    "d7b6",
+    "a3c2",
+    "c8e6",
+    "g3g4",
+    "c7c5",
+    "g4f5",
+    "g6f5"
+   ]
+  }
+ ],
+ "dg-009": [
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "f3g5",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "지금은 백이 0.7폰쯤 좋은 판이에요. 백은 h2 폰을 h4로 밀어 두는 것이 가장 좋아요.",
+   "meant": {
+    "idea": null,
+    "spot": "f7",
+    "move": null,
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어떤 점이 좋아진다고 보셨어요? 잡거나 공격하려는 기물, 차지하려는 칸, 넓히려는 자리 가운데 어느 쪽에 가까운가요?",
+   "meant": {
+    "idea": null,
+    "spot": "f7",
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "지금 g8로 바로 갈 수 있는 룩이 없어요.",
+   "meant": {
+    "idea": null,
+    "spot": "f7",
+    "move": null,
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-005": [
+  {
+   "text": "어떤 점이 좋아진다고 보셨어요? 잡거나 공격하려는 기물, 차지하려는 칸, 넓히려는 자리 가운데 어느 쪽에 가까운가요?",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "그 기물로 무엇을 하려는 건가요? 가려는 칸이나 노리는 기물이 있으면 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "지금 h3으로 바로 갈 수 있는 폰이 없어요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-049": [
+  {
+   "text": "흑이 뒤처진 e3 폰을 공격하려는 생각이군요. 그런데 e3 폰은 뒤처진 폰이 아니에요. 옆의 f2 폰이 나란히 있거나 뒤에 있어서 지켜 줄 수 있어요. 그래도 수 자체는 괜찮아요. 이렇게 두면 백이 1.2폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "e3",
+    "move": "f6d5",
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": [
+    "f6d5",
+    "c3d2",
+    "b7b6",
+    "e3e4",
+    "d5f6",
+    "b3e3",
+    "c8b7",
+    "a1c1"
+   ]
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "e3",
+    "move": "f6d5",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-011": [
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "f3h4",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "d3f5",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "백이 c5 폰을 잡으려는 생각이군요. 흑이 d6 폰으로 c5 폰을 잡아서 얻는 것이 남지 않아요. 흑이 d6 폰으로 c5 폰을 잡고, 이어서 d8 퀸으로 되잡아요. e1 룩으로 e8 룩을 잡으면 흑이 0.2폰쯤 좋은 판인데, 이 수를 두면 흑이 1.1폰쯤 좋은 판이 돼요. 같은 뜻이라면 d3 퀸을 f5로 보내 두는 편이 나아요. 그러면 흑이 0.4폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": "c5",
+    "move": "d4c5",
+    "reply": null
+   },
+   "verdict": "상대가 막는다",
+   "stop": "d6c5",
+   "line": [
+    "d4c5",
+    "d6c5",
+    "e1e8",
+    "d8e8",
+    "d3d5",
+    "a8d8",
+    "d5b7",
+    "a7b8"
+   ]
+  }
+ ],
+ "dg-063": [
+  {
+   "text": "흑은 g4 비숍을 잃어요. g4 비숍을 h5로 보내면 흑이 0.7폰쯤 좋은 판인데, 이 수를 두면 백이 4.3폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "f6e4",
+    "reply": null
+   },
+   "verdict": "얻는 것보다 잃는 것이 크다",
+   "stop": null,
+   "line": [
+    "f6e4",
+    "h3g4",
+    "f8e8",
+    "a2a3",
+    "d8f6",
+    "d1e2",
+    "f6e6",
+    "g4g5"
+   ]
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "e4c3",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-050": [
+  {
+   "text": "흑의 나이트가 약한 칸 e4를 차지하려는 생각이군요. 뜻은 좋지만 백이 e5 폰으로 d6 나이트를 잡아 그 일을 할 기물을 없애요. f5 나이트를 e3으로 보내면 흑이 1.6폰쯤 좋은 판인데, 이 수를 두면 백이 4.9폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": "약한 칸",
+    "spot": "e4",
+    "move": "f5d6",
+    "reply": null
+   },
+   "verdict": "상대가 막는다",
+   "stop": "e5d6",
+   "line": [
+    "f5d6",
+    "e5d6",
+    "d8d6",
+    "d1d2",
+    "b4c6",
+    "b3c2",
+    "e8g8",
+    "b1c3"
+   ]
+  },
+  {
+   "text": "그 기물로 무엇을 하려는 건가요? 가려는 칸이나 노리는 기물이 있으면 말씀해 주세요.",
+   "meant": {
+    "idea": "약한 칸",
+    "spot": "e4",
+    "move": "f5d6",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-012": [
+  {
+   "text": "좋은 수예요. 백이 h3 나이트를 f4로 보내 흑의 g6 폰을 공격하고, 이어서 f4 나이트를 e6으로 보내 흑의 d8 룩을 쫓으려고 해요. 이렇게 두면 흑이 0.8폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "h3f4",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "h3f4",
+    "g6g5",
+    "f4e6",
+    "d8d5",
+    "d2c2",
+    "g7e5",
+    "a3b2",
+    "g8f7"
+   ]
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "h3f4",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "흑이 그렇게 받으면 백이 f4 나이트로 되잡고, 이어서 룩을 맞바꾸려고 해요. 거의 비슷한 판이 돼요. 흑은 g6 폰을 g5로 밀어 받는 편이 나아요. 그러면 흑이 0.8폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "h3f4",
+    "reply": "g7f6"
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "h3f4",
+    "g7f6",
+    "a3b2",
+    "c3d5",
+    "f4d5",
+    "f6b2",
+    "d5e7",
+    "g8f7"
+   ]
+  }
+ ],
+ "dg-018": [
+  {
+   "text": "주도권은 여러 뜻이 있어요. 킹을 공격하려는 건가요, 아니면 상대가 막느라 수를 쓰게 해서 시간을 벌려는 건가요?",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "d6d5",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "d6d5",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "흑이 d5까지 폰을 밀어 공간을 넓히려는 생각이군요. 뜻대로 할 수는 있어요. 하지만 백이 c4 나이트를 d6으로 보내 폰으로 쫓아낼 수 없는 자리를 나이트로 차지하고, 이어서 d1 퀸을 f3으로 보내 흑의 d5 폰을 공격하려고 해요. d6 폰으로 e5 폰을 잡으면 백이 1.0폰쯤 좋은 판인데, 이 수를 두면 백이 3.0폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": "공간",
+    "spot": "d5",
+    "move": "d6d5",
+    "reply": null
+   },
+   "verdict": "얻는 것보다 잃는 것이 크다",
+   "stop": null,
+   "line": [
+    "d6d5",
+    "c4d6",
+    "e8f8",
+    "f2f4",
+    "b8c6",
+    "b2b3",
+    "f8g7",
+    "d1f3"
+   ]
+  },
+  {
+   "text": "다시 봐도 같아요. 뜻대로 할 수는 있어요. 하지만 백이 c4 나이트를 d6으로 보내 폰으로 쫓아낼 수 없는 자리를 나이트로 차지하고, 이어서 d1 퀸을 f3으로 보내 흑의 d5 폰을 공격하려고 해요. d6 폰으로 e5 폰을 잡으면 백이 1.0폰쯤 좋은 판인데, 이 수를 두면 백이 3.0폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": "공간",
+    "spot": "d5",
+    "move": "d6d5",
+    "reply": null
+   },
+   "verdict": "얻는 것보다 잃는 것이 크다",
+   "stop": null,
+   "line": [
+    "d6d5",
+    "c4d6",
+    "e8f8",
+    "f2f4",
+    "b8c6",
+    "b2b3",
+    "f8g7",
+    "d1f3"
+   ]
+  }
+ ],
+ "dg-027": [
+  {
+   "text": "백이 g4까지 폰을 밀어 공간을 넓히려는 생각이군요. 뜻대로 할 수는 있어요. 하지만 백은 e4 폰을 잃어요. e4 폰을 e5로 밀면 백이 0.4폰쯤 좋은 판인데, 이 수를 두면 흑이 1.7폰쯤 좋은 판이 돼요. 그 수로도 같은 뜻을 이어 갈 수 있어요.",
+   "meant": {
+    "idea": "공간",
+    "spot": "g4",
+    "move": "g3g4",
+    "reply": null
+   },
+   "verdict": "얻는 것보다 잃는 것이 크다",
+   "stop": null,
+   "line": [
+    "g3g4",
+    "d5e4",
+    "f3g5",
+    "c6d4",
+    "c1c8",
+    "f8c8",
+    "b2d4",
+    "b6d4"
+   ]
+  },
+  {
+   "text": "다시 봐도 같아요. 뜻대로 할 수는 있어요. 하지만 백은 e4 폰을 잃어요. e4 폰을 e5로 밀면 백이 0.4폰쯤 좋은 판인데, 이 수를 두면 흑이 1.7폰쯤 좋은 판이 돼요. 그 수로도 같은 뜻을 이어 갈 수 있어요.",
+   "meant": {
+    "idea": "공간",
+    "spot": "g4",
+    "move": "g3g4",
+    "reply": null
+   },
+   "verdict": "얻는 것보다 잃는 것이 크다",
+   "stop": null,
+   "line": [
+    "g3g4",
+    "d5e4",
+    "f3g5",
+    "c6d4",
+    "c1c8",
+    "f8c8",
+    "b2d4",
+    "b6d4"
+   ]
+  }
+ ],
+ "dg-014": [
+  {
+   "text": "백이 f4 폰으로 g5 나이트를 잡고, 이어서 d2 나이트를 f1로 보내 흑의 g3 비숍을 쫓으려고 해요. g5 나이트를 h7로 보내면 흑이 1.1폰쯤 좋은 판인데, 이 수를 두면 백이 2.1폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "f7f5",
+    "reply": null
+   },
+   "verdict": "얻는 것보다 잃는 것이 크다",
+   "stop": null,
+   "line": [
+    "f7f5",
+    "f4g5",
+    "h3g4",
+    "d1c2",
+    "d6g3",
+    "d2f1",
+    "g3e1",
+    "a1e1"
+   ]
+  },
+  {
+   "text": "흑이 f5까지 폰을 밀어 공간을 넓히려는 생각이군요. 뜻대로 할 수는 있어요. 하지만 백이 f4 폰으로 g5 나이트를 잡고, 이어서 d2 나이트를 f1로 보내 흑의 g3 비숍을 쫓으려고 해요. g5 나이트를 h7로 보내면 흑이 1.1폰쯤 좋은 판인데, 이 수를 두면 백이 2.1폰쯤 좋은 판이 돼요. 같은 뜻이라면 h6 폰을 h5로 밀어 두는 편이 나아요. 그러면 백이 1.3폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": "공간",
+    "spot": "f5",
+    "move": "f7f5",
+    "reply": null
+   },
+   "verdict": "얻는 것보다 잃는 것이 크다",
+   "stop": null,
+   "line": [
+    "f7f5",
+    "f4g5",
+    "h3g4",
+    "d1c2",
+    "d6g3",
+    "d2f1",
+    "g3e1",
+    "a1e1"
+   ]
+  },
+  {
+   "text": "백이 그렇게 받으면 흑이 h3 비숍을 g4로 보내 백의 d1 퀸을 쫓고, 이어서 g5 나이트를 f3으로 보내 백의 g1 킹과 e1 룩을 포크로 함께 노리려고 해요. 흑이 0.8폰쯤 좋은 판이 돼요. 백은 f4 폰으로 g5 나이트를 잡아 받는 편이 나아요. 그러면 백이 2.1폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": "공간",
+    "spot": "f5",
+    "move": "f7f5",
+    "reply": "b3c1"
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "f7f5",
+    "b3c1",
+    "h3g4",
+    "d1c2",
+    "g5f3",
+    "d2f3",
+    "g4f3",
+    "c2f2"
+   ]
+  }
+ ],
+ "dg-047": [
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "f6g4",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "f6 나이트는 지금 자리에서 e3으로 바로 갈 수 없어요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-001": [
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "c2c3",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "지금은 백이 1.8폰쯤 좋은 판이에요. 백은 d2 퀸을 d3으로 보내 두는 것이 가장 좋아요.",
+   "meant": {
+    "idea": null,
+    "spot": "c7",
+    "move": null,
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "d2 퀸은 지금 자리에서 c8로 바로 갈 수 없어요.",
+   "meant": {
+    "idea": null,
+    "spot": "c7",
+    "move": null,
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-016": [
+  {
+   "text": "좋은 수예요. 흑이 b6 폰을 b5로 밀어 백의 c4 나이트를 쫓고, 이어서 a6 폰을 a5로 밀어 백의 b4 폰과 맞부딪혀 b파일을 열려고 해요. 이렇게 두면 백이 0.4폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "b6b5",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "b6b5",
+    "c4d2",
+    "a7a6",
+    "b3b4",
+    "a6a5",
+    "a2a3",
+    "a5b4",
+    "a3b4"
+   ]
+  },
+  {
+   "text": "다시 봐도 같아요. 좋은 수예요. 흑이 b6 폰을 b5로 밀어 백의 c4 나이트를 쫓고, 이어서 a6 폰을 a5로 밀어 백의 b4 폰과 맞부딪혀 b파일을 열려고 해요. 이렇게 두면 백이 0.4폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "b6b5",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "b6b5",
+    "c4d2",
+    "a7a6",
+    "b3b4",
+    "a6a5",
+    "a2a3",
+    "a5b4",
+    "a3b4"
+   ]
+  },
+  {
+   "text": "좋은 수예요. 흑이 b6 폰을 b5로 밀어 백의 c4 나이트를 쫓고, 이어서 a6 폰을 a5로 밀어 백의 b4 폰과 맞부딪혀 b파일을 열려고 해요. 이렇게 두면 백이 0.5폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "b6b5",
+    "reply": "c4d2"
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "b6b5",
+    "c4d2",
+    "a7a6",
+    "b3b4",
+    "a6a5",
+    "a2a3",
+    "a5b4",
+    "a3b4"
+   ]
+  }
+ ],
+ "dg-037": [
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "d5c5",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "지금은 백이 0.9폰쯤 좋은 판이에요. 흑은 b7 폰을 b6으로 밀어 두는 것이 가장 좋아요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "c3",
+    "move": null,
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "c3",
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-069": [
+  {
+   "text": "지금 g6으로 바로 갈 수 있는 폰이 없어요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어떤 점이 좋아진다고 보셨어요? 잡거나 공격하려는 기물, 차지하려는 칸, 넓히려는 자리 가운데 어느 쪽에 가까운가요?",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-035": [
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "c6d4",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "지금은 흑이 0.9폰쯤 좋은 판이에요. 흑은 d6 폰을 d5로 밀어 두는 것이 가장 좋아요.",
+   "meant": {
+    "idea": null,
+    "spot": "b5",
+    "move": null,
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": "b5",
+    "move": "b6b5",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-025": [
+  {
+   "text": "좋은 수예요. 흑이 d6 나이트를 c4로 보내 백의 b2 폰을 공격하고, 이어서 룩을 맞바꾸려고 해요. 이렇게 두면 거의 비슷한 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "d6c4",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "d6c4",
+    "a1d1",
+    "d7d1",
+    "c3d1",
+    "f8d6",
+    "f4c1",
+    "g8e7",
+    "b2b3"
+   ]
+  },
+  {
+   "text": "흑은 룩을 맞바꾸고 c4 나이트를 잃어요. d7 룩으로 d1 룩을 잡으면 거의 비슷한 판인데, 이 수를 두면 백이 4.9폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "c4a3",
+    "reply": null
+   },
+   "verdict": "얻는 것보다 잃는 것이 크다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-070": [
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "d1a4",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "지금은 흑이 1.4폰쯤 좋은 판이에요. 백은 f4 룩을 g4로 보내 두는 것이 가장 좋아요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "a6",
+    "move": null,
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "a6",
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-061": [
+  {
+   "text": "지금은 흑이 1.4폰쯤 좋은 판이에요. 백은 g2 비숍을 h3으로 보내 두는 것이 가장 좋아요.",
+   "meant": {
+    "idea": null,
+    "spot": "c6",
+    "move": null,
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "지금은 흑이 1.4폰쯤 좋은 판이에요. 백은 g2 비숍을 h3으로 보내 두는 것이 가장 좋아요.",
+   "meant": {
+    "idea": null,
+    "spot": "c6",
+    "move": null,
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-048": [
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "d4b3",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-015": [
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "c5c4",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어느 폰을 밀어 공간을 넓히려는 건가요?",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "e8 킹은 지금 자리에서 h1로 바로 갈 수 없어요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-021": [
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "e4e5",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-007": [
+  {
+   "text": "백의 나이트가 약한 칸 f6을 차지하려는 생각이군요. 뜻은 좋지만 흑이 c8 비숍으로 d7 나이트를 잡아 그 일을 할 기물을 없애요. h3 폰을 h4로 밀면 백이 0.9폰쯤 좋은 판인데, 이 수를 두면 흑이 5.2폰쯤 좋은 판이 돼요. 같은 뜻이라면 e5 나이트를 g4로 보내 두는 편이 나아요. 그러면 백이 0.6폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": "약한 칸",
+    "spot": "f6",
+    "move": "e5d7",
+    "reply": null
+   },
+   "verdict": "상대가 막는다",
+   "stop": "c8d7",
+   "line": [
+    "e5d7",
+    "c8d7",
+    "h3h4",
+    "d7e8",
+    "h4h5",
+    "g6h5",
+    "h1h5",
+    "e8h5"
+   ]
+  },
+  {
+   "text": "뜻은 좋지만 흑이 f8 룩으로 f6 나이트를 잡아 그 일을 할 기물을 없애요. 이렇게 두면 백이 0.7폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": "약한 칸",
+    "spot": "f6",
+    "move": "g4f6",
+    "reply": null
+   },
+   "verdict": "상대가 막는다",
+   "stop": "f8f6",
+   "line": []
+  },
+  {
+   "text": "백이 e5 폰을 잡으려는 생각이군요. 그렇게 할 수는 있어요. 하지만 흑이 c8 비숍으로 g4 나이트를 잡아요. g4 나이트를 f6으로 보내면 백이 0.7폰쯤 좋은 판인데, 이 수를 두면 흑이 1.6폰쯤 좋은 판이 돼요. 같은 뜻이라면 g4 나이트로 e5 폰을 잡아 두는 편이 나아요. 그러면 흑이 0.6폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": "e5",
+    "move": "d4e5",
+    "reply": null
+   },
+   "verdict": "얻는 것보다 잃는 것이 크다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-032": [
+  {
+   "text": "주도권은 여러 뜻이 있어요. 킹을 공격하려는 건가요, 아니면 상대가 막느라 수를 쓰게 해서 시간을 벌려는 건가요?",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "f3d4",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "백의 나이트가 b5로 가려는 생각이군요. 그런데 흑이 가만히 있어도 이 수로는 그렇게 되지 않아요. 캐슬링하면 백이 0.6폰쯤 좋은 판인데, 이 수를 두면 흑이 0.9폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": null,
+    "spot": "b5",
+    "move": "f3d4",
+    "reply": null
+   },
+   "verdict": "수와 이어지지 않는다",
+   "stop": null,
+   "line": [
+    "f3d4",
+    "e4d2",
+    "e1d2",
+    "c7e5",
+    "b2c3",
+    "e5e4",
+    "f2f3",
+    "e4e7"
+   ]
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": "b5",
+    "move": "d4b5",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-060": [
+  {
+   "text": "백이 뒤처진 g6 폰을 공격하려는 생각이군요. 그런데 g6 폰은 뒤처진 폰이 아니에요. 옆의 f7 폰이 나란히 있거나 뒤에 있어서 지켜 줄 수 있어요. 그래도 수 자체는 괜찮아요. 이렇게 두면 거의 비슷한 판이에요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "g6",
+    "move": "c4e5",
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": [
+    "c4e5",
+    "c5c4",
+    "e4d5",
+    "c6d5",
+    "d3c4",
+    "d5c4",
+    "e5c4",
+    "d8c7"
+   ]
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": "뒤처진 폰",
+    "spot": "g6",
+    "move": "c4e5",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-004": [
+  {
+   "text": "좋은 수예요. 백이 룩을 맞바꾸고, 이어서 g3 퀸을 a3으로 보내 흑의 a6 비숍을 쫓으려고 해요. 이렇게 두면 백이 0.9폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "c3e4",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "c3e4",
+    "e8d8",
+    "d1d8",
+    "e7d8",
+    "g3a3",
+    "a6c4",
+    "e4d6",
+    "f5f4"
+   ]
+  },
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "d1d6",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "다시 봐도 같아요. 좋은 수예요. 백이 룩을 맞바꾸고, 이어서 g3 퀸을 a3으로 보내 흑의 a6 비숍을 쫓으려고 해요. 이렇게 두면 백이 0.9폰쯤 좋은 판이에요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "c3e4",
+    "reply": null
+   },
+   "verdict": "통한다",
+   "stop": null,
+   "line": [
+    "c3e4",
+    "e8d8",
+    "d1d8",
+    "e7d8",
+    "g3a3",
+    "a6c4",
+    "e4d6",
+    "f5f4"
+   ]
+  }
+ ],
+ "dg-068": [
+  {
+   "text": "어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "h4f5",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "h4 나이트는 지금 자리에서 h6으로 바로 갈 수 없어요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": []
+  },
+  {
+   "text": "h4 나이트는 지금 자리에서 h6으로 바로 갈 수 없어요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": null,
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-046": [
+  {
+   "text": "백의 나이트가 약한 칸 c4를 차지하려는 생각이군요. 그런데 c4는 약한 칸이 아니에요. 흑이 b6 폰을 b5로 밀어 쫓아낼 수 있어요. 그래도 수 자체는 괜찮아요. 이렇게 두면 거의 비슷한 판이에요.",
+   "meant": {
+    "idea": "약한 칸",
+    "spot": "c4",
+    "move": "f3e5",
+    "reply": null
+   },
+   "verdict": "판이 말과 다르다",
+   "stop": null,
+   "line": [
+    "f3e5",
+    "c8b7",
+    "f1e1",
+    "d8d5",
+    "f2f3",
+    "c5d4",
+    "e2d4",
+    "e7c5"
+   ]
+  },
+  {
+   "text": "그 기물로 무엇을 하려는 건가요? 가려는 칸이나 노리는 기물이 있으면 말씀해 주세요.",
+   "meant": {
+    "idea": null,
+    "spot": null,
+    "move": "c3c4",
+    "reply": null
+   },
+   "verdict": "되묻는다",
+   "stop": null,
+   "line": []
+  }
+ ],
+ "dg-033": [
+  {
+   "text": "흑이 d3으로 가려는 생각이군요. 그런데 백이 가만히 있어도 이 수로는 그렇게 되지 않아요. e5 나이트를 g6으로 보내면 백이 0.4폰쯤 좋은 판인데, 이 수를 두면 백이 0.9폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": null,
+    "spot": "d3",
+    "move": "e5d3",
+    "reply": null
+   },
+   "verdict": "수와 이어지지 않는다",
+   "stop": null,
+   "line": [
+    "e5d3",
+    "c1b1",
+    "e7d7",
+    "f1d1",
+    "f6h4",
+    "a2a3",
+    "b4b5",
+    "a3a4"
+   ]
+  },
+  {
+   "text": "다시 봐도 같아요. 그런데 백이 가만히 있어도 이 수로는 그렇게 되지 않아요. e5 나이트를 g6으로 보내면 백이 0.4폰쯤 좋은 판인데, 이 수를 두면 백이 0.9폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": null,
+    "spot": "d3",
+    "move": "e5d3",
+    "reply": null
+   },
+   "verdict": "수와 이어지지 않는다",
+   "stop": null,
+   "line": [
+    "e5d3",
+    "c1b1",
+    "e7d7",
+    "f1d1",
+    "f6h4",
+    "a2a3",
+    "b4b5",
+    "a3a4"
+   ]
+  },
+  {
+   "text": "그런데 백이 가만히 있어도 이 수로는 그렇게 되지 않아요. b4 룩을 c4로 보내면 백이 0.3폰쯤 좋은 판인데, 이 수를 두면 백이 6.1폰쯤 좋은 판이 돼요.",
+   "meant": {
+    "idea": null,
+    "spot": "d3",
+    "move": "b4b1",
+    "reply": null
+   },
+   "verdict": "수와 이어지지 않는다",
+   "stop": null,
+   "line": []
+  }
+ ]
+}
