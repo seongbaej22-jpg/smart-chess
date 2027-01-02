@@ -167,3 +167,14 @@ def test_sealed_file_has_no_plain_text() -> None:
     sealed = Path(__file__).parent / "sealed.txt"
     assert "turns" not in sealed.read_text(encoding="utf-8")
     assert score(load_practice(), {}).total == 0
+
+
+def test_judging_skips_the_listening() -> None:
+    from evals_cause.dialogue.judge import GIVEN, Judged, cases
+
+    vague = dialogue(_truth(Verdict.STOPPED, near=("c8e6",), stops=("f6d5",), softs=("h7h6",)), "t", Random(1), vague=True)
+    asked = cases([vague])
+    assert [c.group for c in asked] == [WRONG, GIVEN]
+    good = Judged(case=asked[0], reply=Reply(text="", verdict=Verdict.STOPPED, stop="f6d5"))
+    assert good.right and good.stopped
+    assert not Judged(case=asked[1], reply=good.reply).right
