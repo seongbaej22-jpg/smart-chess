@@ -39,6 +39,7 @@ class Cause:
     cp: int  # 바꾼 판에서 줄어든 점수
     steady: float = 0.0  # 바꾸는 방법마다 사라진 몫의 평균. 어떻게 바꿔도 크면 더 믿을 만하다
     to: Put = ()  # 가운데 값을 낸 바꾸는 방법
+    near: tuple[tuple[Put, float], ...] = ()  # 우세가 비슷하게 줄어드는 다른 방법과 그때 사라지는 몫
 
 
 @dataclass(frozen=True)
@@ -100,7 +101,7 @@ class Scale:
         over = middle - self._over(thing)
         base = await self.base(depth)
         steady = sum(self.share(base, d - self._over(thing)) for d, _ in found) / len(found)
-        return Cause(thing, self.share(base, over), round(middle), steady, found[len(found) // 2][1])
+        return Cause(thing, self.share(base, over), round(middle), steady, found[len(found) // 2][1], tuple((q, self.share(base, d - self._over(thing))) for d, q in found if d >= 0.7 * middle))
 
     def _over(self, thing: Thing) -> float:
         if thing.kind == "time":

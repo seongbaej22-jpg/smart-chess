@@ -19,8 +19,8 @@ from experiments.review_loop.outlook.see import side_name
 from experiments.review_loop.words import piece
 
 LINES, PLIES, DEPTH = 4, 9, 12
-_FOE = ("isolated", "backward", "doubled", "king_center", "exposed_king")  # 상대에게 생기면 좋은 것
-_MINE = ("passed", "protected_passer", "connected_passers", "outpost", "rook_seventh", "bishop_pair", "rook_open_file")
+FOE = ("isolated", "backward", "doubled", "king_center", "exposed_king")  # 상대에게 생기면 좋은 것
+MINE = ("passed", "protected_passer", "connected_passers", "outpost", "rook_seventh", "bishop_pair", "rook_open_file")
 _Seen = tuple[str, bool, int]  # (사실, 편, 칸이나 개수)
 
 
@@ -44,10 +44,10 @@ def _ends(board: chess.Board, lines: list[tuple[str, ...]]) -> list[chess.Board]
     return found
 
 
-def _seen(board: chess.Board, good: chess.Color) -> set[_Seen]:
+def seen(board: chess.Board, good: chess.Color) -> set[_Seen]:
     found: set[_Seen] = set()
-    for mark in marks(board, [TERMS[k] for k in (*_FOE, *_MINE)]):
-        if (mark.term.key in _MINE) == (mark.side == good):
+    for mark in marks(board, [TERMS[k] for k in (*FOE, *MINE)]):
+        if (mark.term.key in MINE) == (mark.side == good):
             found.add((mark.term.key, mark.side, mark.square))
     lead = sum(POINTS[k] * (len(board.pieces(k, good)) - len(board.pieces(k, not good))) for k in POINTS)
     found |= {("points", good, n) for n in range(-20, lead + 1)}
@@ -67,9 +67,9 @@ async def later(engine: StockfishEngine, w: Weighed, cause: Cause) -> Later | No
     other = put_on(w.board, cause.to) if cause.to else None
     if other is None or cause.thing.kind == "material":
         return None
-    now = _seen(w.board, w.good)
-    ends = [_seen(b, w.good) for b in _ends(w.board, await _lines(engine, w.board))]
-    without = [_seen(b, w.good) for b in _ends(other, await _lines(engine, other))]
+    now = seen(w.board, w.good)
+    ends = [seen(b, w.good) for b in _ends(w.board, await _lines(engine, w.board))]
+    without = [seen(b, w.good) for b in _ends(other, await _lines(engine, other))]
     if len(ends) < 2 or len(without) < 2:
         return None  # 수순이 하나뿐이면 그 까닭 덕분인지 그 수순 덕분인지 모른다
     always = set.intersection(*ends) - now - set().union(*without)
@@ -77,10 +77,10 @@ async def later(engine: StockfishEngine, w: Weighed, cause: Cause) -> Later | No
     gained = [s for s in always if s[0] == "points"]
     if gained:
         return Later(f"{head} {side_name(w.good)}이 기물 점수를 {len(gained)}점 더 벌어요", len(ends))
-    for key in (*_FOE, *_MINE):
+    for key in (*FOE, *MINE):
         for name, side, square in sorted(always):
             if name == key:
-                return Later(f"{head} {_told(key, side, square)}", len(ends))
+                return Later(f"{head} {describe(key, side, square)}", len(ends))
     return None
 
 
@@ -98,7 +98,7 @@ async def _spare(engine: StockfishEngine, w: Weighed) -> Later | None:
     return Later(f"{who}이 한 수를 더 둘 수 있어서 {josa(piece(view, move.from_square), '을/를')} {josa(to, '으로/로')} 옮겼다면", 1)
 
 
-def _told(key: str, side: bool, square: int) -> str:
+def describe(key: str, side: bool, square: int) -> str:
     who, spot = side_name(side), chess.square_name(square)
     if key == "king_center":
         return f"{who} 킹이 가운데에 묶여요"

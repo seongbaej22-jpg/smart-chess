@@ -11,6 +11,7 @@ import os
 import re
 import subprocess
 import sys
+from dataclasses import replace
 from functools import cache
 from pathlib import Path
 from typing import IO, Any
@@ -18,9 +19,10 @@ from typing import IO, Any
 import chess
 
 from app.analyzer.stockfish_engine import StockfishEngine, find_stockfish
+from experiments.review_loop.cause.born import Born, born, plan
 from experiments.review_loop.cause.future import later
-from experiments.review_loop.cause.say import Said, say, speaks
-from experiments.review_loop.cause.weigh import START, Params, weigh
+from experiments.review_loop.cause.say import Said, denied, say, speaks
+from experiments.review_loop.cause.weigh import START, Cause, Params, Weighed, weigh
 from experiments.review_loop.engine import RememberingEngine
 
 
@@ -28,7 +30,19 @@ async def told(engine: StockfishEngine, board: chess.Board, p: Params | None = N
     w = await weigh(engine, board, p, speaks)
     if w is None:
         return Said("어느 쪽도 뚜렷이 좋지 않은 판이에요.", ())
-    return say(w, await later(engine, w, w.causes[0]) if w.causes else None)
+    if not w.causes:
+        return say(w)
+    found: list[tuple[Cause, Born | None]] = []
+    for cause in w.causes[:2]:  # 셋째 까닭은 짧게만 말한다
+        said = [u for _, b in found if b is not None for u in b.line]
+        found.append(await born(engine, w, cause, _wanted(w, cause), said))
+    w = replace(w, causes=(*(c for c, _ in found), *w.causes[2:]))
+    return say(w, await later(engine, w, w.causes[0]), [b for _, b in found], await plan(engine, w))
+
+
+def _wanted(w: Weighed, cause: Cause) -> list[chess.Square]:
+    thing = cause.thing
+    return denied(w.board, thing.squares[0], w.good)[:4] if thing.kind in ("piece", "pawn") and thing.side == w.good else []
 
 
 def _engine() -> RememberingEngine:

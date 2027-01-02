@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import chess
@@ -13,7 +14,8 @@ import chess
 from app.analyzer.fact_extractor import PIECE_VALUES
 from app.coach.korean import josa
 from experiments.review_loop.ask.terms import TERMS, check, holds
-from experiments.review_loop.cause.change import POINTS
+from experiments.review_loop.cause.born import Born, plainly
+from experiments.review_loop.cause.change import POINTS, put_on
 from experiments.review_loop.cause.future import Later
 from experiments.review_loop.cause.weigh import Cause, Weighed
 from experiments.review_loop.outlook.see import chasers, exits, names, side_name
@@ -29,9 +31,19 @@ _KING = ("king_center", "exposed_king", "back_rank")
 
 
 @dataclass(frozen=True)
+class Shown:
+    """글 한 도막과 함께 보여 줄 판. line은 board에서 시작하는 수순이다."""
+
+    text: str
+    board: chess.Board
+    line: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class Said:
     text: str
     reasons: tuple[dict[str, object], ...]
+    shows: tuple[Shown, ...] = ()
 
 
 def _list(words: list[str]) -> str:
@@ -42,29 +54,51 @@ def _end(text: str) -> str:
     return text.rstrip(".") + "."
 
 
-def say(w: Weighed, later: Later | None = None) -> Said:
+def say(w: Weighed, later: Later | None = None, births: Sequence[Born | None] = (), plan: Born | None = None) -> Said:
+    """births는 까닭마다 거기서 생기는 일, plan은 나은 쪽이 다음에 할 일."""
     good = side_name(w.good)
+    shows: list[Shown] = []
+
+    def add(text: str, board: chess.Board | None = None, line: tuple[str, ...] = ()) -> None:
+        shows.append(Shown(_end(text), board or w.board, line))
+
+    births = [*births, *[None] * len(w.causes)][: len(w.causes)]
+    known = [speaks(w, c) or b is not None for c, b in zip(w.causes, births, strict=True)]
     if not w.causes:
-        return Said(f"{good}이 좋지만, 하나씩 바꿔 봐도 뚜렷한 까닭이 나오지 않아요. 여러 가지가 조금씩 쌓인 판이에요.", ())
-    if not any(speaks(w, c) for c in w.causes):
+        add(f"{good}이 좋지만, 하나씩 바꿔 봐도 뚜렷한 까닭이 나오지 않아요. 여러 가지가 조금씩 쌓인 판이에요")
+    elif not any(known):
         who = [f"{side_name(c.thing.side)}의 {piece(w.board, c.thing.squares[0])}" for c in w.causes]
-        text = f"{good}이 좋아요. 바꿔 보면 {josa(_list(who), '이/가')} 가장 중요하고, {'함께 ' if len(who) > 1 else ''}평범한 자리로 옮기면 {good}의 우세가 {_much(w.together)}. 왜 그런지는 아직 말로 풀지 못했어요."
-        return Said(text, tuple(_reason(c) for c in w.causes))
-    told = [f"{good}이 좋아요."]
-    for n, cause in enumerate(w.causes):
-        head = "가장 큰 까닭은 " if n == 0 and len(w.causes) > 1 else "까닭은 " if n == 0 else "그다음은 " if n == 1 else "그리고 "
-        lines = _cause(w, cause)
-        told.append(head + _end(lines[0]))
-        told += [_end(t) for t in lines[1:]]
-        if n == 0:
-            told.append(_end(_alone(cause, good, later)))
-            if later is not None and cause.thing.kind != "time":
-                told.append(_end(later.text))
-    if len(w.causes) > 1:
-        told.append(f"{'둘' if len(w.causes) == 2 else '셋'}을 함께 없애 보면 {good}의 우세가 {_much(w.together)}.")
-    if w.together < 0.6:
-        told.append("나머지 우세는 여러 가지가 조금씩 쌓인 것이라, 하나로 짚지 못했어요.")
-    return Said(" ".join(told), tuple(_reason(c) for c in w.causes))
+        add(f"{good}이 좋아요. 바꿔 보면 {josa(_list(who), '이/가')} 가장 중요하고, {'함께 ' if len(who) > 1 else ''}평범한 자리로 옮기면 {good}의 우세가 {_much(w.together)}. 왜 그런지는 아직 말로 풀지 못했어요")
+    else:
+        add(f"{good}이 좋아요")
+        for n, (cause, birth) in enumerate(zip(w.causes, births, strict=True)):
+            head = "가장 큰 까닭은 " if n == 0 and len(w.causes) > 1 else "까닭은 " if n == 0 else "그다음은 " if n == 1 else "그리고 "
+            first, *rest = _cause(w, cause)
+            add(head + first)
+            if birth is None or _named_by_term(w, cause):  # 생기는 일이 있으면, 이름 없는 사실은 그것으로 대신한다
+                for text in rest:
+                    add(text)
+            if birth is not None:
+                add(plainly(w.board, ". ".join(birth.told)), birth.board, birth.line)
+            if n == 0:
+                add(_alone(cause, good, later), put_on(w.board, cause.to))
+                if later is not None and cause.thing.kind != "time" and birth is None:
+                    add(later.text)
+        if len(w.causes) > 1:
+            add(f"{'둘' if len(w.causes) == 2 else '셋'}을 함께 없애 보면 {good}의 우세가 {_much(w.together)}")
+        if w.together < 0.6:
+            add("나머지 우세는 여러 가지가 조금씩 쌓인 것이라, 하나로 짚지 못했어요")
+    if plan is not None and not any(b is not None and b.chance for b in births) and not any(plan.told[0].split("은 ", 1)[1].split("려고")[0] in x.text for x in shows):
+        add(plainly(w.board, ". ".join(plan.told)), plan.board, plan.line)
+    return Said(" ".join(x.text for x in shows), tuple(_reason(c) for c in w.causes), tuple(shows))
+
+
+def _named_by_term(w: Weighed, cause: Cause) -> bool:
+    """용어로 부를 수 있거나, 기물과 폰이 아닌 까닭인가."""
+    if cause.thing.kind not in ("piece", "pawn"):
+        return True
+    keys = (_PASSED if cause.thing.side == w.good else _WEAK) if cause.thing.kind == "pawn" else _GOOD if cause.thing.side == w.good else _BAD
+    return cause.thing.side != w.good and cause.thing.kind == "piece" or _term(w.board, cause.thing.squares[0], cause.thing.side, keys) is not None
 
 
 def _reason(cause: Cause) -> dict[str, object]:
@@ -172,7 +206,7 @@ def _ring(board: chess.Board, square: chess.Square, side: chess.Color) -> list[c
     return [] if king is None else list(board.attacks(square) & chess.SquareSet(chess.BB_KING_ATTACKS[king]))
 
 
-def _denied(board: chess.Board, square: chess.Square, side: chess.Color) -> list[chess.Square]:
+def denied(board: chess.Board, square: chess.Square, side: chess.Color) -> list[chess.Square]:
     """이 기물이나 폰이 지켜서 상대 나이트, 비숍이 편히 못 가는 빈칸."""
     found = [
         s
@@ -194,7 +228,7 @@ def _works(w: Weighed, square: chess.Square, side: chess.Color) -> list[str]:
     held = [s for s in board.attacks(square) & board.occupied_co[side] & ~board.kings if board.attackers(not side, s) and len(board.attackers(side, s)) <= len(board.attackers(not side, s))]
     if held:
         found.append(f"공격받는 {josa(piece(board, held[0]), '을/를')} 지켜요")
-    shut = _denied(board, square, side)
+    shut = denied(board, square, side)
     if shut:
         found.append(f"{foe} 기물이 {josa(names(shut[:2]), '을/를')} 편히 쓰지 못하게 해요")
     return found
@@ -237,10 +271,17 @@ def _poor(w: Weighed, square: chess.Square) -> list[str]:
     hit = [s for s in board.attackers(w.good, square) if PIECE_VALUES[board.piece_type_at(s) or chess.PAWN] < PIECE_VALUES[board.piece_type_at(square) or chess.PAWN]]
     if hit:
         return [first, f"{josa(short, '은/는')} {side_name(w.good)}의 {piece(board, hit[0])}에게 공격받고 있어요"]
-    chase = chasers(board, square, w.good)
+    chase = [s for s in chasers(board, square, w.good) if _one_push(board, s, square, w.good)]
     if chase:
-        return [first, f"{josa(short, '은/는')} {side_name(w.good)}이 {josa(piece(board, chase[0] if isinstance(chase, list) else next(iter(chase))), '을/를')} 밀면 쫓겨나는 자리에 있어요"]
+        return [first, f"{josa(short, '은/는')} {side_name(w.good)}이 {josa(piece(board, chase[0]), '을/를')} 밀면 쫓겨나는 자리에 있어요"]
     return [first]
+
+
+def _one_push(board: chess.Board, pawn: chess.Square, prey: chess.Square, side: chess.Color) -> bool:
+    """한 번만 밀면 그 기물을 공격하나."""
+    view = board.copy(stack=False)
+    view.turn, view.ep_square = side, None
+    return any(m.from_square == pawn and not view.is_capture(m) and chess.BB_PAWN_ATTACKS[side][m.to_square] & chess.BB_SQUARES[prey] for m in view.pseudo_legal_moves)
 
 
 def _pawn(w: Weighed, square: chess.Square, side: chess.Color) -> list[str]:
@@ -279,7 +320,7 @@ def _file(w: Weighed, squares: tuple[chess.Square, ...]) -> list[str]:
 
 def _room(w: Weighed, squares: tuple[chess.Square, ...]) -> list[str]:
     board = w.board
-    shut = sorted({s for p in squares for s in _denied(board, p, w.good)})
+    shut = sorted({s for p in squares for s in denied(board, p, w.good)})
     first = f"공간이에요. {side_name(w.good)}의 {names(list(squares))} 폰이 앞으로 나와 있어요"
     return [first, f"그래서 {side_name(not w.good)} 기물이 {josa(names(shut[:3]), '을/를')} 편히 쓰지 못해요"] if shut else [first]
 

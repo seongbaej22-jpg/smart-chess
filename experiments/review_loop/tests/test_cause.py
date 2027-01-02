@@ -9,6 +9,7 @@ from pathlib import Path
 import chess
 import pytest
 
+from experiments.review_loop.cause.born import _related, born, plainly, turned
 from experiments.review_loop.cause.change import put_on, skip_turn, things
 from experiments.review_loop.cause.say import say, speaks
 from experiments.review_loop.cause.weigh import Cause, Weighed, odds, weigh
@@ -110,3 +111,42 @@ async def test_finds_the_extra_knight(tmp_path: Path) -> None:
 async def test_level_board_is_called_level(tmp_path: Path) -> None:
     async with RememberingEngine(tmp_path / "m.sqlite") as engine:
         assert (await told(engine, chess.Board(LEVEL))).reasons == ()
+
+
+QUEEN_OUT = "r1bq1rk1/1p3pp1/pbn2n1p/3pp3/1P6/P1NBP2N/2P2PPP/R1BQ1RK1 w - - 0 12"
+
+
+def _piece_cause(board: chess.Board, square: str, to: str) -> Cause:
+    at, goal = chess.parse_square(square), chess.parse_square(to)
+    thing = next(t for t in things(board, B) if t.kind == "piece" and t.squares == (at,))
+    return Cause(thing, 0.5, 100, to=((at, None), (goal, board.piece_at(at))))
+
+
+def test_guard_is_only_said_of_the_other_side() -> None:
+    """제 기물이 제 기물이 갈 칸을 '지켜 줄 수 있었다'고 하지 않는다."""
+    board = chess.Board(QUEEN_OUT)
+    cause = _piece_cause(board, "f6", "e8")
+    there = put_on(board, cause.to)
+    here = turned(board, B)
+    assert there is not None and here is not None
+    assert _related(here, there, cause, ["d8c7"], True) is None
+    assert _related(board, there, cause, ["d1h5", "f6h5"]) == ""
+
+
+def test_pieces_not_on_the_board_are_not_named_by_square() -> None:
+    board = chess.Board(QUEEN_OUT)
+    assert plainly(board, "백은 d1 퀸을 h5로 보내요. 흑이 h5 퀸을 잡아요") == "백은 d1 퀸을 h5로 보내요. 흑이 그 퀸을 잡아요"
+
+
+@needs_engine
+async def test_tells_what_follows_from_the_cause(tmp_path: Path) -> None:
+    """f6 나이트가 막는 수를 말하고, 그 수순을 판에서 둘 수 있어야 한다."""
+    board = chess.Board(QUEEN_OUT)
+    async with RememberingEngine(tmp_path / "e.sqlite") as engine:
+        w = await weigh(engine, board, None, speaks)
+        assert w is not None
+        _, found = await born(engine, w, _piece_cause(board, "f6", "e7"))
+    assert found is not None
+    view = found.board.copy()
+    for uci in found.line:
+        view.push(view.parse_uci(uci))
