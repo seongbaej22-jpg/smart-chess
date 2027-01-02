@@ -8,16 +8,19 @@ from __future__ import annotations
 
 import asyncio
 import os
+import re
+import subprocess
 import sys
+from functools import cache
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 import chess
 
-from app.analyzer.stockfish_engine import StockfishEngine
+from app.analyzer.stockfish_engine import StockfishEngine, find_stockfish
 from experiments.review_loop.cause.future import later
 from experiments.review_loop.cause.say import Said, say, speaks
-from experiments.review_loop.cause.weigh import Params, weigh
+from experiments.review_loop.cause.weigh import START, Params, weigh
 from experiments.review_loop.engine import RememberingEngine
 
 
@@ -28,15 +31,44 @@ async def told(engine: StockfishEngine, board: chess.Board, p: Params | None = N
     return say(w, await later(engine, w, w.causes[0]) if w.causes else None)
 
 
-def explain(board: chess.Board) -> dict[str, Any]:
-    """봉인된 판이 디스크에 남지 않도록, 따로 정하지 않으면 메모리에만 기억한다."""
+def _engine() -> RememberingEngine:
+    """봉인된 판이 디스크에 남지 않도록, 따로 정하지 않으면 메모리에만 기억한다.
 
+    CAUSE_ENGINE은 까닭을 찾는 엔진이다. 채점하는 엔진(STOCKFISH_PATH)과 다르게 두어야 제 답을 제가 채점하지 않는다.
+    """
+    return RememberingEngine(Path(os.environ.get("CAUSE_STORE", ":memory:")), os.environ.get("CAUSE_ENGINE"))
+
+
+def explain(board: chess.Board) -> dict[str, Any]:
     async def once() -> Said:
-        async with RememberingEngine(Path(os.environ.get("CAUSE_STORE", ":memory:"))) as engine:
+        async with _engine() as engine:
             return await told(engine, board)
 
     said = asyncio.run(once())
     return {"text": said.text, "reasons": list(said.reasons)}
+
+
+@cache
+def _quick() -> tuple[IO[str], IO[str]]:
+    """수천 판을 이어서 물을 때 판마다 엔진을 새로 켜지 않는다. 이 프로그램이 끝나면 입력이 닫혀 엔진도 끝난다."""
+    engine = subprocess.Popen([os.environ.get("CAUSE_ENGINE") or str(find_stockfish())], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    assert engine.stdin is not None and engine.stdout is not None
+    return engine.stdin, engine.stdout
+
+
+def value(board: chess.Board) -> float:
+    """안에서 쓰는 자가 읽은 판의 점수. 백이 볼 때의 폰 단위."""
+    ask, answer = _quick()
+    ask.write(f"ucinewgame\nposition fen {board.fen()}\ngo depth {int(START['scan'])}\n")
+    ask.flush()
+    cp = 0
+    for line in answer:
+        if found := re.search(r" score (cp|mate) (-?\d+)", line):
+            much = int(found[2])
+            cp = much if found[1] == "cp" else (10000 if much > 0 else -10000)
+        if line.startswith("bestmove"):
+            break
+    return (cp if board.turn else -cp) / 100
 
 
 if __name__ == "__main__":

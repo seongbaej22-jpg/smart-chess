@@ -256,13 +256,26 @@ python -m experiments.review_loop.ask.answer "FEN" "c5 약한 칸을 차지하�
 
 ```
 python -m experiments.review_loop.cause.write "FEN"
-python -m evals_cause.worth.run outer experiments.review_loop.cause.write:explain
+# 까닭을 찾는 엔진(CAUSE_ENGINE)과 채점하는 엔진(STOCKFISH_PATH)은 다르게 둔다
+CAUSE_ENGINE=.../stockfish16 STOCKFISH_PATH=.../stockfish17 python -m evals_cause.worth.run outer experiments.review_loop.cause.write:explain
+python -m evals_cause.worth.run inner experiments.review_loop.cause.write:value
 ```
 
-연습용 60판에서: 고치며 본 40판 75.0점(32판 통과), 고치는 동안 보지 않은 20판 79.3점(16판 통과). 첫 구조는 40판 가운데 앞의 20판에서 53.4점이었다. 한 판에 엔진을 100번쯤 부르고 7~9초 걸린다(코어 4개에서 네 판을 함께 돌릴 때).
+까닭은 Stockfish 16으로 찾고 17로 채점한 연습용 결과:
+
+| 재는 것 | 결과 |
+|---|---|
+| 안의 기준(`worth` inner) | 94.6점 |
+| 말한 까닭(`worth` outer) 60판 | 75.7점, 47판 통과 |
+| 그중 고치는 동안 보지 않은 20판 | 79.0점, 16판 통과 |
+| 기물 수가 까닭이 아닌 37판 | 26판 통과 |
+| 구도 설명 채점기(`outlook`) 35문항 | 14.6점 |
+
+첫 구조는 53.4점이었다(20판, 엔진 16으로 채점). 한 판에 엔진을 100번쯤 부르고 7~9초 걸린다(코어 4개에서 네 판을 함께 돌릴 때).
 
 한계
 - 채점기도 "하나를 바꿔 다시 재기"로 정답을 만든다. 바꾸는 코드는 따로 썼지만 생각이 같아서 점수가 후할 수 있다. 사람이 읽고 납득하는지는 재지 않았다.
+- 구도 설명 채점기의 점수가 낮다. 까닭은 맞아도 "그래서 앞으로 무엇을 하나"(계획)와 이득까지 잇는 말이 거의 없다. 그 채점기가 이 말투와 까닭의 종류를 다 알아듣지 못하는 몫도 있다.
 - 기물 수가 앞서는 판은 기물 수 하나로 끝나는 일이 많다.
 - 기물이 하는 일을 "상대가 어느 칸을 못 쓰게 한다"로 푸는 문장이 잦다. 사실이지만 그 판의 핵심이 아닐 수 있다.
 - `future.py`가 말할 것을 찾는 판은 드물다.
