@@ -1,0 +1,1173 @@
+[
+ {
+  "id": "U07wmNOq-22-46",
+  "theme": "약한 폰과 강한 폰",
+  "annotator": "WIM 랄루카 스기르체아",
+  "book": "Women's World Championship 2025: Annotated Games",
+  "url": "https://lichess.org/study/5bQdsZ7u/U07wmNOq",
+  "after": "11...",
+  "source_line": null,
+  "fen": "r1bq1rk1/p3nppp/8/3p4/1b6/2N5/PP2BPPP/R1BQ1RK1 w - - 0 12",
+  "better": "white",
+  "cp": [
+   45,
+   47
+  ],
+  "named": [
+   {
+    "kind": "pawn",
+    "squares": [
+     "d5"
+    ]
+   }
+  ],
+  "related": [],
+  "decoy": [
+   {
+    "kind": "material",
+    "squares": []
+   },
+   {
+    "kind": "develop",
+    "squares": []
+   },
+   {
+    "kind": "space",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "0B6qUt60-12-215",
+  "theme": "공간과 줄",
+  "annotator": "IM 예카테리나 아탈리크",
+  "book": "FIDE Candidates 2026 | Annotations",
+  "url": "https://lichess.org/study/Y1yXP80U/0B6qUt60",
+  "after": "6...",
+  "source_line": null,
+  "fen": "r1bqkb1r/pp2pp1p/2np1np1/8/2PNP3/2N5/PP3PPP/R1BQKB1R w KQkq - 0 7",
+  "better": "white",
+  "cp": [
+   57,
+   57
+  ],
+  "named": [
+   {
+    "kind": "space",
+    "squares": []
+   }
+  ],
+  "related": [
+   "e4",
+   "c4"
+  ],
+  "decoy": [
+   {
+    "kind": "material",
+    "squares": []
+   },
+   {
+    "kind": "develop",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "QBTreXRu-62-320",
+  "theme": "킹",
+  "annotator": "IM 릴리트 므크르치얀",
+  "book": "FIDE Candidates 2026 | Annotations",
+  "url": "https://lichess.org/study/Y1yXP80U/QBTreXRu",
+  "after": "31...",
+  "source_line": null,
+  "fen": "5rk1/1pp4p/p5p1/4p2q/4P3/1P1P4/1PQ4N/3N3K w - - 0 32",
+  "better": "black",
+  "cp": [
+   -107,
+   -132
+  ],
+  "named": [
+   {
+    "kind": "king",
+    "squares": []
+   }
+  ],
+  "related": [],
+  "decoy": [
+   {
+    "kind": "develop",
+    "squares": []
+   },
+   {
+    "kind": "space",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "uhrAGYe7-32-59",
+  "theme": "킹",
+  "annotator": "IM 니티시 벨루르카르",
+  "book": "FIDE World Cup 2025 - Annotations",
+  "url": "https://lichess.org/study/9c2VHkcn/uhrAGYe7",
+  "after": "16...",
+  "source_line": null,
+  "fen": "rn3rk1/2q2ppp/p2b1n2/1p1PpP2/8/2P1B3/BP2QP1P/R2NK2R w KQ - 1 17",
+  "better": "black",
+  "cp": [
+   -89,
+   -104
+  ],
+  "named": [
+   {
+    "kind": "king",
+    "squares": []
+   },
+   {
+    "kind": "pawn",
+    "squares": []
+   },
+   {
+    "kind": "develop",
+    "squares": []
+   }
+  ],
+  "related": [
+   "e1"
+  ],
+  "decoy": [
+   {
+    "kind": "material",
+    "squares": []
+   },
+   {
+    "kind": "space",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "SbvjOGi6-47-234",
+  "theme": "약한 칸",
+  "annotator": "WGM 페트라 파프",
+  "book": "FIDE Candidates 2026 | Annotations",
+  "url": "https://lichess.org/study/Y1yXP80U/SbvjOGi6",
+  "after": "24. (변화)",
+  "source_line": null,
+  "fen": "r4rk1/1p4p1/1bpp3p/3n1p2/p1BPqN1P/P3B1P1/1P3P2/2RQ2K1 b - - 3 24",
+  "better": "black",
+  "cp": [
+   -98,
+   -100
+  ],
+  "named": [
+   {
+    "kind": "piece",
+    "squares": [
+     "d5"
+    ]
+   }
+  ],
+  "related": [
+   "d4"
+  ],
+  "decoy": [
+   {
+    "kind": "develop",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "B1RJmCAf-41-110",
+  "theme": "갇히거나 좋은 기물",
+  "annotator": "IM lovlas",
+  "book": "Candidates & Women's Candidates 2024: Annotated Games",
+  "url": "https://lichess.org/study/Mj0wdEVK/B1RJmCAf",
+  "after": "21. (변화)",
+  "source_line": null,
+  "fen": "r4rk1/2p3pp/p1n1n3/1p1pPp1q/8/2PN1PR1/PPB1QP1P/R6K b - - 1 21",
+  "better": "black",
+  "cp": [
+   -84,
+   -66
+  ],
+  "named": [
+   {
+    "kind": "piece",
+    "squares": [
+     "e6"
+    ]
+   },
+   {
+    "kind": "space",
+    "squares": []
+   },
+   {
+    "kind": "pawn",
+    "squares": [
+     "e5",
+     "f2",
+     "f3"
+    ]
+   }
+  ],
+  "related": [
+   "f5",
+   "g7"
+  ],
+  "decoy": [
+   {
+    "kind": "material",
+    "squares": []
+   },
+   {
+    "kind": "develop",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "IKJ22fkE-28-7",
+  "theme": "갇히거나 좋은 기물",
+  "annotator": "GM 레니에르 카스테야노스",
+  "book": "FIDE Grand Swiss 2025 - Annotations",
+  "url": "https://lichess.org/study/4kgBurog/IKJ22fkE",
+  "after": "14... (변화)",
+  "source_line": null,
+  "fen": "r3k2r/2p2pp1/p2qpn1p/1bQ5/3nP3/N7/PP1N1PPP/R3KB1R w KQkq - 3 15",
+  "better": "black",
+  "cp": [
+   -40,
+   -57
+  ],
+  "named": [
+   {
+    "kind": "piece",
+    "squares": [
+     "d4",
+     "b5"
+    ]
+   }
+  ],
+  "related": [
+   "a3"
+  ],
+  "decoy": [
+   {
+    "kind": "material",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "Lc9GgIYd-45-226",
+  "theme": "갇히거나 좋은 기물",
+  "annotator": "IM 예카테리나 아탈리크",
+  "book": "FIDE Candidates 2026 | Annotations",
+  "url": "https://lichess.org/study/Y1yXP80U/Lc9GgIYd",
+  "after": "23.",
+  "source_line": null,
+  "fen": "1r2rqk1/p1p4p/1n1p2p1/Q3bp2/2P5/BP3BP1/P4P1P/3RR1K1 b - - 1 23",
+  "better": "white",
+  "cp": [
+   207,
+   189
+  ],
+  "named": [
+   {
+    "kind": "material",
+    "squares": []
+   },
+   {
+    "kind": "piece",
+    "squares": [
+     "b6",
+     "a3",
+     "f3"
+    ]
+   },
+   {
+    "kind": "pawn",
+    "squares": [
+     "a7"
+    ]
+   }
+  ],
+  "related": [
+   "d1",
+   "e1"
+  ],
+  "decoy": [
+   {
+    "kind": "develop",
+    "squares": []
+   },
+   {
+    "kind": "space",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "zrbOVz8i-52-329",
+  "theme": "약한 폰과 강한 폰",
+  "annotator": "GM 다비트 나바라",
+  "book": "Some of my interesting online games",
+  "url": "https://lichess.org/study/qyuOBIUB/zrbOVz8i",
+  "after": "26... (변화)",
+  "source_line": null,
+  "fen": "3r2k1/1b3pp1/1q3P1p/8/7Q/3p1PP1/6BP/3R3K w - - 0 27",
+  "better": "black",
+  "cp": [
+   -257,
+   -279
+  ],
+  "named": [
+   {
+    "kind": "pawn",
+    "squares": [
+     "d3"
+    ]
+   }
+  ],
+  "related": [],
+  "decoy": [
+   {
+    "kind": "material",
+    "squares": []
+   },
+   {
+    "kind": "develop",
+    "squares": []
+   },
+   {
+    "kind": "space",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "XNEvVzhJ-27-201",
+  "theme": "공간과 줄",
+  "annotator": "WGM 페트라 파프",
+  "book": "FIDE Women's World Cup 2025 - Annotations",
+  "url": "https://lichess.org/study/PmL7NbB1/XNEvVzhJ",
+  "after": "14. (변화)",
+  "source_line": null,
+  "fen": "r1bqr1k1/1p3pp1/1bpp1nnp/p3p3/P2PP3/2PB1NNP/1P3PP1/R1BQR1K1 b - - 3 14",
+  "better": "white",
+  "cp": [
+   40,
+   54
+  ],
+  "named": [
+   {
+    "kind": "space",
+    "squares": []
+   }
+  ],
+  "related": [
+   "d4",
+   "e4"
+  ],
+  "decoy": [
+   {
+    "kind": "material",
+    "squares": []
+   },
+   {
+    "kind": "develop",
+    "squares": []
+   },
+   {
+    "kind": "file",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "XNEvVzhJ-59-204",
+  "theme": "갇히거나 좋은 기물",
+  "annotator": "WGM 페트라 파프",
+  "book": "FIDE Women's World Cup 2025 - Annotations",
+  "url": "https://lichess.org/study/PmL7NbB1/XNEvVzhJ",
+  "after": "30. (변화)",
+  "source_line": null,
+  "fen": "r5k1/1p3pp1/1p1Nrn1p/p3n3/P2R3P/1QP2P2/R4BPK/2q5 b - - 6 30",
+  "better": "white",
+  "cp": [
+   61,
+   52
+  ],
+  "named": [
+   {
+    "kind": "piece",
+    "squares": [
+     "d6",
+     "d4"
+    ]
+   }
+  ],
+  "related": [
+   "c1"
+  ],
+  "decoy": [
+   {
+    "kind": "material",
+    "squares": []
+   },
+   {
+    "kind": "develop",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "qQfkTlQR-58-306",
+  "theme": "약한 폰과 강한 폰",
+  "annotator": "WIM 랄루카 스기르체아",
+  "book": "FIDE Grand Swiss 2025 - Annotations",
+  "url": "https://lichess.org/study/4kgBurog/qQfkTlQR",
+  "after": "29...",
+  "source_line": null,
+  "fen": "3r2k1/p4pp1/1b1N3p/8/b3B3/6P1/5P1P/1R4K1 w - - 0 30",
+  "better": "black",
+  "cp": [
+   -180,
+   -178
+  ],
+  "named": [
+   {
+    "kind": "material",
+    "squares": []
+   },
+   {
+    "kind": "pawn",
+    "squares": [
+     "a7"
+    ]
+   }
+  ],
+  "related": [
+   "a4",
+   "b6"
+  ],
+  "decoy": [
+   {
+    "kind": "develop",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "ckOeMOv8-33-321",
+  "theme": "약한 폰과 강한 폰",
+  "annotator": "GM 막심 치가예프",
+  "book": "FIDE Candidates 2026 | Annotations",
+  "url": "https://lichess.org/study/Y1yXP80U/ckOeMOv8",
+  "after": "17. (변화)",
+  "source_line": null,
+  "fen": "r4rk1/1bp2ppp/p1n1pn2/8/4P3/2NBN3/PP3PPP/2KR3R b - - 0 17",
+  "better": "white",
+  "cp": [
+   37,
+   44
+  ],
+  "named": [
+   {
+    "kind": "pawn",
+    "squares": [
+     "a6",
+     "c7"
+    ]
+   }
+  ],
+  "related": [],
+  "decoy": [
+   {
+    "kind": "material",
+    "squares": []
+   },
+   {
+    "kind": "develop",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "9ehd37bO-39-191",
+  "theme": "갇히거나 좋은 기물",
+  "annotator": "WIM 랄루카 스기르체아",
+  "book": "FIDE Women's World Cup 2025 - Annotations",
+  "url": "https://lichess.org/study/PmL7NbB1/9ehd37bO",
+  "after": "20.",
+  "source_line": null,
+  "fen": "r4rk1/qb1n2pp/p3Rb2/2p5/Pp1p1B2/5NP1/1PQ2PBP/4R1K1 b - - 2 20",
+  "better": "white",
+  "cp": [
+   179,
+   141
+  ],
+  "named": [
+   {
+    "kind": "piece",
+    "squares": [
+     "a7",
+     "b7",
+     "a8",
+     "f8",
+     "d7",
+     "f6"
+    ]
+   },
+   {
+    "kind": "file",
+    "squares": [
+     "e",
+     "e1",
+     "e2",
+     "e3",
+     "e4",
+     "e5",
+     "e6",
+     "e7",
+     "e8"
+    ]
+   }
+  ],
+  "related": [
+   "e6",
+   "e1"
+  ],
+  "decoy": [
+   {
+    "kind": "material",
+    "squares": []
+   },
+   {
+    "kind": "develop",
+    "squares": []
+   },
+   {
+    "kind": "space",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "QQCbCHqq-33-10",
+  "theme": "공간과 줄",
+  "annotator": "GM 레니에르 카스테야노스",
+  "book": "FIDE Grand Swiss 2025 - Annotations",
+  "url": "https://lichess.org/study/4kgBurog/QQCbCHqq",
+  "after": "17. (변화)",
+  "source_line": null,
+  "fen": "r1bqrnk1/1pp2pb1/3p1np1/p4P2/P1P1P1Pp/1NN1B2P/1P4B1/R2QR1K1 b - - 0 17",
+  "better": "white",
+  "cp": [
+   154,
+   128
+  ],
+  "named": [
+   {
+    "kind": "space",
+    "squares": []
+   }
+  ],
+  "related": [
+   "f5",
+   "e4",
+   "c4"
+  ],
+  "decoy": [
+   {
+    "kind": "material",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "QQCbCHqq-46-13",
+  "theme": "킹",
+  "annotator": "GM 레니에르 카스테야노스",
+  "book": "FIDE Grand Swiss 2025 - Annotations",
+  "url": "https://lichess.org/study/4kgBurog/QQCbCHqq",
+  "after": "23...",
+  "source_line": null,
+  "fen": "r1bqr3/1p3pk1/1np1n3/p2pP1P1/P5Pp/1PN4P/6B1/R1BQR1K1 w - - 1 24",
+  "better": "white",
+  "cp": [
+   198,
+   178
+  ],
+  "named": [
+   {
+    "kind": "king",
+    "squares": []
+   },
+   {
+    "kind": "piece",
+    "squares": [
+     "c1",
+     "g2"
+    ]
+   }
+  ],
+  "related": [
+   "g5",
+   "e5",
+   "f4",
+   "h4"
+  ],
+  "decoy": [
+   {
+    "kind": "develop",
+    "squares": []
+   },
+   {
+    "kind": "space",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "MgJOWRgU-60-228",
+  "theme": "킹",
+  "annotator": "WGM 페트라 파프",
+  "book": "FIDE Candidates 2026 | Annotations",
+  "url": "https://lichess.org/study/Y1yXP80U/MgJOWRgU",
+  "after": "30...",
+  "source_line": null,
+  "fen": "4k3/1p3p2/p2Pp3/4B1qp/2r1b3/Pp2R3/1Q3PP1/6K1 w - - 4 31",
+  "better": "black",
+  "cp": [
+   -366,
+   -341
+  ],
+  "named": [
+   {
+    "kind": "material",
+    "squares": []
+   },
+   {
+    "kind": "king",
+    "squares": []
+   }
+  ],
+  "related": [
+   "b3",
+   "h5"
+  ],
+  "decoy": [
+   {
+    "kind": "develop",
+    "squares": []
+   },
+   {
+    "kind": "space",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "ziEVrYX9-21-316",
+  "theme": "공간과 줄",
+  "annotator": "GM 브랜던 제이컵슨",
+  "book": "Candidates & Women's Candidates 2024: Annotated Games",
+  "url": "https://lichess.org/study/Mj0wdEVK/ziEVrYX9",
+  "after": "11. (변화)",
+  "source_line": null,
+  "fen": "r2q1rk1/pp1nbppp/2p2n2/2Pp4/QP1P2b1/3B1N2/P2N1PPP/R1B2RK1 b - - 0 11",
+  "better": "white",
+  "cp": [
+   35,
+   37
+  ],
+  "named": [
+   {
+    "kind": "space",
+    "squares": []
+   }
+  ],
+  "related": [
+   "c5",
+   "b4"
+  ],
+  "decoy": [
+   {
+    "kind": "material",
+    "squares": []
+   },
+   {
+    "kind": "develop",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "rZCqM9Z3-23-102",
+  "theme": "전개",
+  "annotator": "GM 막심 라가르드",
+  "book": "World Championship 2024: Annotated Games",
+  "url": "https://lichess.org/study/LF4x850G/rZCqM9Z3",
+  "after": "12. (변화)",
+  "source_line": null,
+  "fen": "rn1qk2r/pp2n1pp/2p2p2/4p3/2bP4/B4NP1/P3PPBP/R2Q1RK1 b kq - 0 12",
+  "better": "white",
+  "cp": [
+   240,
+   243
+  ],
+  "named": [
+   {
+    "kind": "develop",
+    "squares": []
+   },
+   {
+    "kind": "time",
+    "squares": []
+   }
+  ],
+  "related": [
+   "e8",
+   "b8",
+   "h8"
+  ],
+  "decoy": [
+   {
+    "kind": "space",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "1tNE4xnt-53-216",
+  "theme": "약한 폰과 강한 폰",
+  "annotator": "IM 예카테리나 아탈리크",
+  "book": "FIDE Candidates 2026 | Annotations",
+  "url": "https://lichess.org/study/Y1yXP80U/1tNE4xnt",
+  "after": "27.",
+  "source_line": null,
+  "fen": "3r1bk1/R1p2pp1/7p/4r3/4P3/1pB4P/1P3PP1/4R1K1 b - - 0 27",
+  "better": "white",
+  "cp": [
+   40,
+   49
+  ],
+  "named": [
+   {
+    "kind": "pawn",
+    "squares": [
+     "c7",
+     "b3"
+    ]
+   }
+  ],
+  "related": [
+   "a7"
+  ],
+  "decoy": [
+   {
+    "kind": "material",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "QnVSqfCd-25-132",
+  "theme": "갇히거나 좋은 기물",
+  "annotator": "IM 파드미니 라우트",
+  "book": "Candidates & Women's Candidates 2024: Annotated Games",
+  "url": "https://lichess.org/study/Mj0wdEVK/QnVSqfCd",
+  "after": "13.",
+  "source_line": null,
+  "fen": "r1b1k2r/1pq1nppp/pb2p3/3pP3/P4B2/1N1P1N2/1P1Q1PPP/R4RK1 b kq - 0 13",
+  "better": "white",
+  "cp": [
+   85,
+   82
+  ],
+  "named": [
+   {
+    "kind": "piece",
+    "squares": [
+     "b3",
+     "f3",
+     "c8"
+    ]
+   },
+   {
+    "kind": "king",
+    "squares": []
+   },
+   {
+    "kind": "develop",
+    "squares": []
+   },
+   {
+    "kind": "file",
+    "squares": [
+     "c",
+     "c1",
+     "c2",
+     "c3",
+     "c4",
+     "c5",
+     "c6",
+     "c7",
+     "c8"
+    ]
+   }
+  ],
+  "related": [
+   "e8"
+  ],
+  "decoy": [
+   {
+    "kind": "material",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "4hlRDjjk-47-330",
+  "theme": "약한 폰과 강한 폰",
+  "annotator": "GM 다비트 나바라",
+  "book": "A few games from Titled Tuesdays",
+  "url": "https://lichess.org/study/3GKQgY7O/4hlRDjjk",
+  "after": "24. (변화)",
+  "source_line": null,
+  "fen": "1r3rk1/Rb3ppp/3q1n2/3p4/3Q1N2/6P1/4PPBP/4R1K1 b - - 0 24",
+  "better": "white",
+  "cp": [
+   41,
+   57
+  ],
+  "named": [
+   {
+    "kind": "pawn",
+    "squares": [
+     "d5"
+    ]
+   }
+  ],
+  "related": [],
+  "decoy": [
+   {
+    "kind": "material",
+    "squares": []
+   },
+   {
+    "kind": "develop",
+    "squares": []
+   },
+   {
+    "kind": "space",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "Fur6FkYv-45-115",
+  "theme": "갇히거나 좋은 기물",
+  "annotator": "GM 브랜던 제이컵슨",
+  "book": "Candidates & Women's Candidates 2024: Annotated Games",
+  "url": "https://lichess.org/study/Mj0wdEVK/Fur6FkYv",
+  "after": "23. (변화)",
+  "source_line": null,
+  "fen": "8/4kppp/2p1b3/r2np3/pN6/P1N3P1/1P2PP1P/5RK1 b - - 2 23",
+  "better": "black",
+  "cp": [
+   -32,
+   -36
+  ],
+  "named": [
+   {
+    "kind": "piece",
+    "squares": [
+     "e6"
+    ]
+   }
+  ],
+  "related": [],
+  "decoy": [
+   {
+    "kind": "material",
+    "squares": []
+   },
+   {
+    "kind": "develop",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "Z2kiATn7-70-48",
+  "theme": "갇히거나 좋은 기물",
+  "annotator": "WGM 페트라 파프",
+  "book": "Women's World Championship 2025: Annotated Games",
+  "url": "https://lichess.org/study/5bQdsZ7u/Z2kiATn7",
+  "after": "35...",
+  "source_line": null,
+  "fen": "6k1/1b2bp2/2p1p3/pr2P2p/3BNK2/1P6/P5P1/2R5 w - - 1 36",
+  "better": "white",
+  "cp": [
+   94,
+   67
+  ],
+  "named": [
+   {
+    "kind": "piece",
+    "squares": [
+     "b7"
+    ]
+   }
+  ],
+  "related": [
+   "e4",
+   "e7",
+   "d4"
+  ],
+  "decoy": [
+   {
+    "kind": "material",
+    "squares": []
+   },
+   {
+    "kind": "develop",
+    "squares": []
+   },
+   {
+    "kind": "space",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "Z2kiATn7-81-49",
+  "theme": "갇히거나 좋은 기물",
+  "annotator": "WGM 페트라 파프",
+  "book": "Women's World Championship 2025: Annotated Games",
+  "url": "https://lichess.org/study/5bQdsZ7u/Z2kiATn7",
+  "after": "41.",
+  "source_line": null,
+  "fen": "b6r/5pk1/2p1p3/p1N1P3/2R3K1/1P6/P5P1/8 b - - 4 41",
+  "better": "white",
+  "cp": [
+   224,
+   235
+  ],
+  "named": [
+   {
+    "kind": "piece",
+    "squares": [
+     "c5",
+     "a8"
+    ]
+   }
+  ],
+  "related": [],
+  "decoy": [
+   {
+    "kind": "material",
+    "squares": []
+   },
+   {
+    "kind": "develop",
+    "squares": []
+   },
+   {
+    "kind": "space",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "TkpKbJOZ-50-16",
+  "theme": "약한 폰과 강한 폰",
+  "annotator": "GM 레니에르 카스테야노스",
+  "book": "FIDE Grand Swiss 2025 - Annotations",
+  "url": "https://lichess.org/study/4kgBurog/TkpKbJOZ",
+  "after": "25... (변화)",
+  "source_line": null,
+  "fen": "1r4k1/2qn1pb1/4p1bp/pB1pPnp1/3B4/2P2N1P/1P1NQPP1/4R1K1 w - - 4 26",
+  "better": "black",
+  "cp": [
+   -57,
+   -54
+  ],
+  "named": [
+   {
+    "kind": "pawn",
+    "squares": [
+     "b2"
+    ]
+   }
+  ],
+  "related": [
+   "d4",
+   "f5"
+  ],
+  "decoy": [
+   {
+    "kind": "material",
+    "squares": []
+   },
+   {
+    "kind": "develop",
+    "squares": []
+   },
+   {
+    "kind": "space",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "TkpKbJOZ-25-302",
+  "theme": "약한 폰과 강한 폰",
+  "annotator": "GM 레니에르 카스테야노스",
+  "book": "FIDE Grand Swiss 2025 - Annotations",
+  "url": "https://lichess.org/study/4kgBurog/TkpKbJOZ",
+  "after": "13. (변화)",
+  "source_line": null,
+  "fen": "r2q1rk1/pp1nn3/2p1pb1p/3p1bp1/P2P4/1N1B1N1P/1PP2PP1/R1BQR1K1 b - - 1 13",
+  "better": "white",
+  "cp": [
+   54,
+   45
+  ],
+  "named": [
+   {
+    "kind": "pawn",
+    "squares": [
+     "e6"
+    ]
+   }
+  ],
+  "related": [],
+  "decoy": [
+   {
+    "kind": "material",
+    "squares": []
+   },
+   {
+    "kind": "develop",
+    "squares": []
+   },
+   {
+    "kind": "space",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "pxl2oblO-28-28",
+  "theme": "전개",
+  "annotator": "GM 레니에르 카스테야노스",
+  "book": "FIDE Grand Swiss 2025 - Annotations",
+  "url": "https://lichess.org/study/4kgBurog/pxl2oblO",
+  "after": "14...",
+  "source_line": null,
+  "fen": "1rbqk2r/pp2ppbp/2n3p1/3n4/2N1B3/1PP2N2/3P1PPP/R1BQ1RK1 w k - 5 15",
+  "better": "white",
+  "cp": [
+   57,
+   68
+  ],
+  "named": [
+   {
+    "kind": "develop",
+    "squares": []
+   },
+   {
+    "kind": "space",
+    "squares": []
+   }
+  ],
+  "related": [
+   "c1",
+   "a1",
+   "c4",
+   "e4",
+   "f3"
+  ],
+  "decoy": [
+   {
+    "kind": "material",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "pxl2oblO-35-304",
+  "theme": "약한 칸",
+  "annotator": "GM 레니에르 카스테야노스",
+  "book": "FIDE Grand Swiss 2025 - Annotations",
+  "url": "https://lichess.org/study/4kgBurog/pxl2oblO",
+  "after": "18. (변화)",
+  "source_line": null,
+  "fen": "1rbq1k1r/pp3p1p/2n1p1p1/3n2N1/2N1B2P/1PP5/3P1PP1/R2Q1RK1 b - - 0 18",
+  "better": "white",
+  "cp": [
+   102,
+   128
+  ],
+  "named": [
+   {
+    "kind": "piece",
+    "squares": [
+     "f6",
+     "d6",
+     "g5"
+    ]
+   }
+  ],
+  "related": [
+   "e5",
+   "h6"
+  ],
+  "decoy": [
+   {
+    "kind": "material",
+    "squares": []
+   }
+  ]
+ },
+ {
+  "id": "pxl2oblO-39-305",
+  "theme": "갇히거나 좋은 기물",
+  "annotator": "GM 레니에르 카스테야노스",
+  "book": "FIDE Grand Swiss 2025 - Annotations",
+  "url": "https://lichess.org/study/4kgBurog/pxl2oblO",
+  "after": "20. (변화)",
+  "source_line": null,
+  "fen": "1rbk3r/pp2npbp/2nNpqp1/1Q6/4BP2/BPP5/3P2PP/R4RK1 b - - 6 20",
+  "better": "white",
+  "cp": [
+   102,
+   47
+  ],
+  "named": [
+   {
+    "kind": "piece",
+    "squares": [
+     "b8",
+     "h8",
+     "c8",
+     "c6",
+     "e7",
+     "f6"
+    ]
+   }
+  ],
+  "related": [],
+  "decoy": [
+   {
+    "kind": "material",
+    "squares": []
+   }
+  ]
+ }
+]
