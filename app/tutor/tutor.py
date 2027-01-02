@@ -18,6 +18,7 @@ from app.tutor.models import (
     ModelTurn,
     ToolCall,
     ToolResult,
+    ToolSpec,
     TutorError,
     TutorModel,
     TutorTalk,
@@ -53,6 +54,15 @@ class TutorConfig:
     timeout_s: float = 60.0
     keep_questions: int = 12  # 이만큼 묻고 나면 새 대화로 시작해 사용료가 계속 늘지 않게 한다
     depth: int | None = None
+
+
+@dataclass(frozen=True)
+class Guide:
+    """모델에게 맡기는 일과, 그 일을 할 창구. 바꿔 끼우면 같은 대화를 다른 도구와 검사로 잇는다."""
+
+    system: str = SYSTEM
+    tools: tuple[ToolSpec, ...] = TOOLS
+    desk: Callable[..., Desk] = Desk
 
 
 @dataclass(frozen=True)
@@ -114,11 +124,16 @@ class TutorFailed(Event):
 
 class Tutor:
     def __init__(
-        self, model: TutorModel, engine: StockfishEngine, config: TutorConfig | None = None
+        self,
+        model: TutorModel,
+        engine: StockfishEngine,
+        config: TutorConfig | None = None,
+        guide: Guide | None = None,
     ) -> None:
         self._model = model
         self._engine = engine
         self._config = config if config is not None else TutorConfig()
+        self._guide = guide if guide is not None else Guide()
         self._talk: TutorTalk | None = None
         self._asked = 0
         # 답을 끝낸 도구 호출에도 결과를 돌려줘야 한다. 다음 질문과 함께 보낸다
@@ -143,9 +158,9 @@ class Tutor:
         if self._asked >= self._config.keep_questions:
             self.forget()
         if self._talk is None:
-            self._talk = self._model.open(SYSTEM, TOOLS)
+            self._talk = self._model.open(self._guide.system, self._guide.tools)
         talk, mark = self._talk, self._talk.mark()
-        desk = Desk(
+        desk = self._guide.desk(
             self._engine, scene.now, scene.scene, scene.user,
             known=scene.known, depth=self._config.depth,
         )  # fmt: skip

@@ -21,7 +21,7 @@ from app.analyzer.stockfish_engine import StockfishEngine
 from app.tutor.fake import FakeModel
 from app.tutor.models import TutorError, TutorModel
 from app.tutor.openai_model import OpenAiModel
-from app.tutor.tutor import Tutor, TutorConfig
+from app.tutor.tutor import Guide, Tutor, TutorConfig
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +37,7 @@ class TutorSettings:
     kind: str = "off"
     model: str = ""
     base_url: str = ""
-    effort: str = "low"  # Claude가 생각하는 깊이. 사실은 엔진이 알려 주므로 기다림을 줄이는 쪽을 골랐다
+    effort: str = "low"  # Claude와 Gemini가 생각하는 깊이. 사실은 엔진이 알려 주므로 기다림을 줄이는 쪽을 골랐다
     fake_delay_s: float = 0.0
     api_key: str = field(default="", repr=False)
 
@@ -56,7 +56,12 @@ class TutorSettings:
 
 
 def connect(
-    settings: TutorSettings, engine: StockfishEngine, depth: int | None = None
+    settings: TutorSettings,
+    engine: StockfishEngine,
+    depth: int | None = None,
+    *,
+    config: TutorConfig | None = None,
+    guide: Guide | None = None,
 ) -> tuple[Tutor | None, str | None]:
     """2층과, 켜지 못했으면 그 까닭. 2층이 없어도 체스판은 1층만으로 동작한다."""
     if settings.kind in ("", "off"):
@@ -66,7 +71,7 @@ def connect(
     except TutorError as exc:
         logger.warning("2층을 켜지 못했습니다: %s", exc)
         return None, str(exc)
-    return Tutor(model, engine, TutorConfig(depth=depth)), None
+    return Tutor(model, engine, config or TutorConfig(depth=depth), guide), None
 
 
 def _model(settings: TutorSettings) -> TutorModel:
@@ -99,4 +104,5 @@ def _compatible(settings: TutorSettings) -> TutorModel:
         raise TutorError("TUTOR_BASE_URL에 서버 주소를 적어 주세요.")
     if key_name and not settings.api_key:
         raise TutorError(f"환경변수 {key_name}가 비어 있습니다.")
-    return OpenAiModel(settings.model, address, settings.api_key)
+    effort = settings.effort if settings.kind == "gemini" else ""
+    return OpenAiModel(settings.model, address, settings.api_key, effort=effort)

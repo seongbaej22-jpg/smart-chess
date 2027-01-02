@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import Sequence
 from typing import Any
@@ -9,6 +10,8 @@ from typing import Any
 import httpx
 
 from app.tutor.models import History, ModelTurn, ToolCall, ToolResult, ToolSpec, TutorError, Usage
+
+RETRY_S = 2.0
 
 
 class OpenAiModel:
@@ -18,10 +21,12 @@ class OpenAiModel:
         base_url: str,
         api_key: str = "",
         *,
+        effort: str = "",
         timeout_s: float = 60.0,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self.name = model
+        self._effort = effort  # 생각하는 깊이. 받지 않는 모델도 있어 정했을 때만 보낸다
         self._http = httpx.AsyncClient(
             base_url=base_url.rstrip("/") + "/",
             headers={"Authorization": f"Bearer {api_key}"} if api_key else {},
@@ -30,7 +35,7 @@ class OpenAiModel:
         )
 
     def open(self, system: str, tools: Sequence[ToolSpec]) -> OpenAiTalk:
-        return OpenAiTalk(self._http, self.name, system, tools)
+        return OpenAiTalk(self._http, self.name, system, tools, self._effort)
 
     async def close(self) -> None:
         await self._http.aclose()
@@ -38,7 +43,12 @@ class OpenAiModel:
 
 class OpenAiTalk(History):
     def __init__(
-        self, http: httpx.AsyncClient, model: str, system: str, tools: Sequence[ToolSpec]
+        self,
+        http: httpx.AsyncClient,
+        model: str,
+        system: str,
+        tools: Sequence[ToolSpec],
+        effort: str = "",
     ) -> None:
         super().__init__()
         self._http = http
@@ -55,6 +65,8 @@ class OpenAiTalk(History):
                 for tool in tools
             ],
         }  # fmt: skip
+        if effort:
+            self._request["reasoning_effort"] = effort
 
     async def send(self, text: str = "", results: Sequence[ToolResult] = ()) -> ModelTurn:
         asked: list[dict[str, Any]] = [
@@ -83,9 +95,11 @@ class OpenAiTalk(History):
 
     async def _ask(self, messages: list[Any]) -> Any:
         try:
-            response = await self._http.post(
-                "chat/completions", json={**self._request, "messages": messages}
-            )
+            body = {**self._request, "messages": messages}
+            response = await self._http.post("chat/completions", json=body)
+            if response.status_code == 503:  # 잠깐 붐빌 때가 잦다
+                await asyncio.sleep(RETRY_S)
+                response = await self._http.post("chat/completions", json=body)
             response.raise_for_status()
             return response.json()
         except httpx.HTTPStatusError as exc:
