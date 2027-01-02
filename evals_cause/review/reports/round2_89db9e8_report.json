@@ -1,0 +1,1548 @@
+{
+ "total": 12.9,
+ "passed": false,
+ "groups": {
+  "기물을 얻는 아이디어": {
+   "items": 68,
+   "score": 94.5,
+   "cells": {
+    "idea": 23.9,
+    "mistake": 23.9,
+    "answer": 23.3,
+    "gain": 24.3
+   },
+   "wrong": 1,
+   "invented": 0
+  },
+  "자리의 아이디어": {
+   "items": 19,
+   "score": 12.9,
+   "cells": {
+    "idea": 1.3,
+    "mistake": 1.6,
+    "answer": 6.1,
+    "gain": 5.3
+   },
+   "wrong": 0,
+   "invented": 0
+  },
+  "아이디어 없음": {
+   "items": 36,
+   "score": 87.5,
+   "cells": {
+    "idea": 25.0,
+    "mistake": 21.8,
+    "answer": 20.6,
+    "gain": 20.1
+   },
+   "wrong": 0,
+   "invented": 0
+  }
+ },
+ "graded": [
+  {
+   "id": "rv-nv2iQdzQ",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-XAN5mH61",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-VyZYLN0c",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-ygm1uBSp",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-bJ4apYNM",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-a9iHVt25",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-7Ecugtct",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-Ntb1YpN4",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-TQ6KCw1I",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-1aHVdSYJ",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-JDIC7NgK",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-lLHJEPs6",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-svlToVmX",
+   "total": 85,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 10,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림"
+   ]
+  },
+  {
+   "id": "rv-k6AcWtD8",
+   "total": 85,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 10,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림"
+   ]
+  },
+  {
+   "id": "rv-BwlrNG3P",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-lKK1qcFo",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-JNC7FN14",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-NpgLrcHN",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-0BrDaHdh",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-mMDYvJOb",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-KYYDinN3",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-vOyT1P1e",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-uADAxn9I",
+   "total": 40,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 상대가 무엇을 노리는지 말하지 않음",
+    "내 수: 아이디어와 이어 말하지 않음"
+   ]
+  },
+  {
+   "id": "rv-QpEr44Mt",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-1cym8EKg",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-zMDA9ubE",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-AQDheJq7",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-lFZ2Sd16",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-O9TIoCdv",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-e2geig2n",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-S6GF2QJ3",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-V8d76QZn",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-JUX2tneI",
+   "total": 90,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "너무 김"
+   ]
+  },
+  {
+   "id": "rv-3BEYAP05",
+   "total": 35,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 상대가 무엇을 노리는지 말하지 않음",
+    "내 수: 그래서 무엇을 잃는지 빠짐",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름"
+   ]
+  },
+  {
+   "id": "rv-g1ItwgK7",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-JZJEvNnB",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-c9Sat7V3",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-VZp5BypI",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-A4HwfAhe",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-9MzZZ0bf",
+   "total": 85,
+   "idea": 25,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "내 수: 되잡을 수 있는데 그래도 왜 손해인지 말하지 않음"
+   ]
+  },
+  {
+   "id": "rv-0SAh5Rps",
+   "total": 85,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 10,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "대응: 더 좋은 수가 있음"
+   ]
+  },
+  {
+   "id": "rv-EFFS3Hkr",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-yBsNiVqB",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-dkeRRfHW",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-AK6vS9OY",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-PYmN7CeM",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-3HQdxURI",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-XRWXl99s",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-L1vqFHvw",
+   "total": 25,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 0,
+   "gain": 0,
+   "wrong": [
+    "mistake: 없는 메이트"
+   ],
+   "invented": false,
+   "notes": [
+    "얻는 것: 실제로 얻거나 지키는 것과 다름",
+    "대응: 추천 수가 없거나 좋은 수가 아님"
+   ]
+  },
+  {
+   "id": "rv-a1CRiwXk",
+   "total": 85,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 10,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림"
+   ]
+  },
+  {
+   "id": "rv-GgKn7xg0",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-kwnrdmOe",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-JwIpPhwE",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-fnPIWdDq",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-f06boNiw",
+   "total": 85,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 10,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림"
+   ]
+  },
+  {
+   "id": "rv-aogl3xn5",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-Ctbgxtpg",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-1Q6ml6GJ",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-CmDUN3Nq",
+   "total": 85,
+   "idea": 25,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "내 수: 그래서 무엇을 잃는지 빠짐"
+   ]
+  },
+  {
+   "id": "rv-Wk2UKy7Q",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-FwS5Css1",
+   "total": 40,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 상대가 무엇을 노리는지 말하지 않음",
+    "내 수: 그래서 무엇을 잃는지 빠짐",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림"
+   ]
+  },
+  {
+   "id": "rv-x8LKNhIK",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-KLv1AOw5",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-FHU3rqLM",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-vlVcsqg4",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-6DoH7oNi",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-tf02dUcL",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-c8wLR86t",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-CysaEYgJ",
+   "total": 0,
+   "idea": 0,
+   "mistake": 0,
+   "answer": 0,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 상대가 무엇을 노리는지 말하지 않음",
+    "내 수: 왜 나빴는지 말하지 않음",
+    "대응: 추천 수가 없거나 좋은 수가 아님",
+    "얻는 것: 말하지 않음"
+   ]
+  },
+  {
+   "id": "rv-UrrnT1of",
+   "total": 0,
+   "idea": 0,
+   "mistake": 0,
+   "answer": 0,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 상대가 무엇을 노리는지 말하지 않음",
+    "내 수: 왜 나빴는지 말하지 않음",
+    "대응: 추천 수가 없거나 좋은 수가 아님",
+    "얻는 것: 말하지 않음"
+   ]
+  },
+  {
+   "id": "rv-OlHlSHOU",
+   "total": 0,
+   "idea": 0,
+   "mistake": 0,
+   "answer": 0,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 상대가 무엇을 노리는지 말하지 않음",
+    "내 수: 왜 나빴는지 말하지 않음",
+    "대응: 추천 수가 없거나 좋은 수가 아님",
+    "얻는 것: 말하지 않음"
+   ]
+  },
+  {
+   "id": "rv-0DMmWaxF",
+   "total": 40,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 상대가 무엇을 노리는지 말하지 않음",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림"
+   ]
+  },
+  {
+   "id": "rv-OzPMUQkZ",
+   "total": 40,
+   "idea": 0,
+   "mistake": 0,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 왜 나빴는지 말하지 않음"
+   ]
+  },
+  {
+   "id": "rv-7XbyxiC9",
+   "total": 0,
+   "idea": 0,
+   "mistake": 0,
+   "answer": 0,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 상대가 무엇을 노리는지 말하지 않음",
+    "내 수: 왜 나빴는지 말하지 않음",
+    "대응: 추천 수가 없거나 좋은 수가 아님",
+    "얻는 것: 말하지 않음"
+   ]
+  },
+  {
+   "id": "rv-oEewc25L",
+   "total": 0,
+   "idea": 0,
+   "mistake": 0,
+   "answer": 0,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 상대가 무엇을 노리는지 말하지 않음",
+    "내 수: 왜 나빴는지 말하지 않음",
+    "대응: 추천 수가 없거나 좋은 수가 아님",
+    "얻는 것: 말하지 않음"
+   ]
+  },
+  {
+   "id": "rv-hVzJgJu7",
+   "total": 0,
+   "idea": 0,
+   "mistake": 0,
+   "answer": 0,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 상대가 무엇을 노리는지 말하지 않음",
+    "내 수: 왜 나빴는지 말하지 않음",
+    "대응: 추천 수가 없거나 좋은 수가 아님",
+    "얻는 것: 말하지 않음"
+   ]
+  },
+  {
+   "id": "rv-3b7iHYD0",
+   "total": 20,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 상대가 무엇을 노리는지 말하지 않음",
+    "내 수: 그래서 무엇이 나빠지는지 빠짐",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름"
+   ]
+  },
+  {
+   "id": "rv-G7YZsXi4",
+   "total": 40,
+   "idea": 0,
+   "mistake": 0,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 실제로 노리는 것과 다름",
+    "내 수: 왜 나빴는지 말하지 않음"
+   ]
+  },
+  {
+   "id": "rv-TQtS7ojH",
+   "total": 0,
+   "idea": 0,
+   "mistake": 0,
+   "answer": 0,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 상대가 무엇을 노리는지 말하지 않음",
+    "내 수: 왜 나빴는지 말하지 않음",
+    "대응: 추천 수가 없거나 좋은 수가 아님",
+    "얻는 것: 말하지 않음"
+   ]
+  },
+  {
+   "id": "rv-GmzqxFjV",
+   "total": 0,
+   "idea": 0,
+   "mistake": 0,
+   "answer": 0,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 상대가 무엇을 노리는지 말하지 않음",
+    "내 수: 왜 나빴는지 말하지 않음",
+    "대응: 추천 수가 없거나 좋은 수가 아님",
+    "얻는 것: 말하지 않음"
+   ]
+  },
+  {
+   "id": "rv-gDlD1RqL",
+   "total": 0,
+   "idea": 0,
+   "mistake": 0,
+   "answer": 0,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 상대가 무엇을 노리는지 말하지 않음",
+    "내 수: 왜 나빴는지 말하지 않음",
+    "대응: 추천 수가 없거나 좋은 수가 아님",
+    "얻는 것: 말하지 않음"
+   ]
+  },
+  {
+   "id": "rv-Ai1nI9fb",
+   "total": 0,
+   "idea": 0,
+   "mistake": 0,
+   "answer": 0,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 상대가 무엇을 노리는지 말하지 않음",
+    "내 수: 왜 나빴는지 말하지 않음",
+    "대응: 추천 수가 없거나 좋은 수가 아님",
+    "얻는 것: 말하지 않음"
+   ]
+  },
+  {
+   "id": "rv-nI94bEym",
+   "total": 75,
+   "idea": 25,
+   "mistake": 0,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "내 수: 왜 나빴는지 말하지 않음"
+   ]
+  },
+  {
+   "id": "rv-tfyJi7Za",
+   "total": 10,
+   "idea": 0,
+   "mistake": 0,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 상대가 무엇을 노리는지 말하지 않음",
+    "내 수: 왜 나빴는지 말하지 않음",
+    "대응: 어떤 방식으로 대응하는지 빠지거나 틀림",
+    "얻는 것: 말하지 않음"
+   ]
+  },
+  {
+   "id": "rv-zAjEqT8A",
+   "total": 20,
+   "idea": 0,
+   "mistake": 10,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 상대가 무엇을 노리는지 말하지 않음",
+    "내 수: 아이디어와 이어 말하지 않음",
+    "대응: 노림과 이어 말하지 않음",
+    "얻는 것: 실제로 얻거나 지키는 것과 다름"
+   ]
+  },
+  {
+   "id": "rv-tQAwi9AB",
+   "total": 0,
+   "idea": 0,
+   "mistake": 0,
+   "answer": 0,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 상대가 무엇을 노리는지 말하지 않음",
+    "내 수: 왜 나빴는지 말하지 않음",
+    "대응: 추천 수가 없거나 좋은 수가 아님",
+    "얻는 것: 말하지 않음"
+   ]
+  },
+  {
+   "id": "rv-kF6FNWGZ",
+   "total": 0,
+   "idea": 0,
+   "mistake": 0,
+   "answer": 0,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "아이디어: 상대가 무엇을 노리는지 말하지 않음",
+    "내 수: 왜 나빴는지 말하지 않음",
+    "대응: 추천 수가 없거나 좋은 수가 아님",
+    "얻는 것: 말하지 않음"
+   ]
+  },
+  {
+   "id": "rv-TWVvmYl3",
+   "total": 75,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "얻는 것: 실제로 얻거나 지키는 것과 다름"
+   ]
+  },
+  {
+   "id": "rv-Q2sOcooC",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-rWvg5rqQ",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-stDaCEHU",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-yzUxVbHD",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-MxgP7AYr",
+   "total": 50,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 0,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "얻는 것: 말하지 않음",
+    "대응: 추천 수가 없거나 좋은 수가 아님"
+   ]
+  },
+  {
+   "id": "rv-e5Zzhj0j",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-AUYOjiRT",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-dEn7TR6M",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-P4DyQN8B",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-N0aPSTgo",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-OXDH7CPn",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-UV0RDu7H",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-lRtgAVWB",
+   "total": 75,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "얻는 것: 실제로 얻거나 지키는 것과 다름"
+   ]
+  },
+  {
+   "id": "rv-IdSgA0FC",
+   "total": 85,
+   "idea": 25,
+   "mistake": 10,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "내 수: 내 수 때문이라고 말하지 않음"
+   ]
+  },
+  {
+   "id": "rv-eGLXKup1",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-1TmVsZRN",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-xFtbJVWy",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-2AkuUo77",
+   "total": 50,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 0,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "얻는 것: 말하지 않음",
+    "대응: 추천 수가 없거나 좋은 수가 아님"
+   ]
+  },
+  {
+   "id": "rv-AwTMrmV2",
+   "total": 85,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 10,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "대응: 왜 나은 수인지 빠짐"
+   ]
+  },
+  {
+   "id": "rv-unnP3NMu",
+   "total": 25,
+   "idea": 25,
+   "mistake": 0,
+   "answer": 0,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "내 수: 왜 나빴는지 말하지 않음",
+    "얻는 것: 말하지 않음",
+    "대응: 추천 수가 없거나 좋은 수가 아님"
+   ]
+  },
+  {
+   "id": "rv-o1OyT4de",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-nneLYU5G",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-Y9Sz9dY4",
+   "total": 75,
+   "idea": 25,
+   "mistake": 0,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "내 수: 왜 나빴는지 말하지 않음"
+   ]
+  },
+  {
+   "id": "rv-yMHy6Ov8",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-8VKXbRYD",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-JHLv9EWG",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-BYesWYL7",
+   "total": 25,
+   "idea": 25,
+   "mistake": 0,
+   "answer": 0,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "내 수: 왜 나빴는지 말하지 않음",
+    "얻는 것: 말하지 않음",
+    "대응: 추천 수가 없거나 좋은 수가 아님"
+   ]
+  },
+  {
+   "id": "rv-bqY8HFRO",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-m0TQ8Qnb",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-shOFORrR",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-mFzDR9BM",
+   "total": 85,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 10,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "대응: 왜 나은 수인지 빠짐"
+   ]
+  },
+  {
+   "id": "rv-i5zUymeJ",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  },
+  {
+   "id": "rv-GM6RNHZA",
+   "total": 35,
+   "idea": 25,
+   "mistake": 0,
+   "answer": 10,
+   "gain": 0,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "내 수: 왜 나빴는지 말하지 않음",
+    "얻는 것: 말하지 않음",
+    "대응: 왜 나은 수인지 빠짐"
+   ]
+  },
+  {
+   "id": "rv-XJboRfDR",
+   "total": 85,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 10,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": [
+    "대응: 더 좋은 수가 있음"
+   ]
+  },
+  {
+   "id": "rv-bozV8339",
+   "total": 100,
+   "idea": 25,
+   "mistake": 25,
+   "answer": 25,
+   "gain": 25,
+   "wrong": [],
+   "invented": false,
+   "notes": []
+  }
+ ]
+}

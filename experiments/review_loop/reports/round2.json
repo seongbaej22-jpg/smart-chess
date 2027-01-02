@@ -1,0 +1,16 @@
+{
+ "parts": {
+  "idea": "taken_or_place",
+  "best": "responding",
+  "mistake": "why_or_place",
+  "answer": "avoid_or_place",
+  "gain": "both_or_place"
+ },
+ "params": {
+  "depth": 14.0,
+  "best.similar": 1.5,
+  "best.margin": 7.0,
+  "best.max_plies": 3.0,
+  "best.min_factor": 110.0
+ }
+}

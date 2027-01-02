@@ -19,8 +19,9 @@ from evals_cause.edits import VALUE
 from evals_cause.probe import josa
 from evals_cause.review.contract import Cell, Mistake, Review
 from evals_cause.review.facts import Facts, Way
-from evals_cause.review.grade import BLIND_CAP, WAYS, grade, is_crushing, score
+from evals_cause.review.grade import BLIND_CAP, grade, is_crushing, score
 from evals_cause.review.items import FACTS, PRACTICE
+from evals_cause.review.words import WAYS
 from evals_cause.review.write import call, to, write
 
 Trial = tuple[str, Review, int]

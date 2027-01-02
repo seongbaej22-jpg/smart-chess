@@ -171,8 +171,8 @@ def chance_better(
 
 
 class Loop:
-    def __init__(self, ledger: Ledger, judge: Judge, author: Author, rules: Rules, save: Path | None = None) -> None:
-        self.ledger, self.rules = ledger, rules
+    def __init__(self, ledger: Ledger, judge: Judge, author: Author, rules: Rules, save: Path | None = None, start: Structure = EXISTING) -> None:
+        self.ledger, self.rules, self._start = ledger, rules, start
         self._judge, self._author, self._save = judge, author, save
         self._questions = {m.id: m for m in judge.practice()}
         self._known: dict[tuple[str, bool], dict[str, Mark]] = {}
@@ -206,7 +206,7 @@ class Loop:
         """할 일 하나를 한다. 더 할 일이 없으면 멈추는 까닭을 돌려준다."""
         ledger = self.ledger
         if ledger.leader is None:
-            self._lead(EXISTING, "기존 구조 그대로", None, list(Slot))
+            self._lead(self._start, "기존 구조 그대로", None, list(Slot))
             return None
         leader = Structure(**ledger.leader["structure"])
         if fresh := [Slot(slot) for slot in ledger.leader["fresh"]]:
@@ -439,6 +439,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="복기 설명 구조를 스스로 고치는 고리")
     parser.add_argument("--status", action="store_true")
     parser.add_argument("--new-round", action="store_true", help="장부를 비우고 새 라운드를 연다")
+    parser.add_argument("--start", type=Path, help="새 라운드를 시작할 구조의 JSON. 주지 않으면 PR 7의 구조")
     parser.add_argument("--exam", nargs=2, metavar=("종합", "합격|불합격"), help="봉인된 시험의 결과를 적고 이어 간다")
     parser.add_argument("--trials", type=int, default=Rules.trials)
     parser.add_argument("--ledger", type=Path, default=LEDGER)
@@ -452,7 +453,8 @@ def main() -> int:
         signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # 끊겨도 작업자들을 남기지 않는다
         with Writers() as writers:
             try:
-                loop = Loop(ledger, ReviewJudge(), writers, rules, args.ledger)
+                start = Structure.model_validate_json(args.start.read_text(encoding="utf-8")) if args.start else EXISTING
+                loop = Loop(ledger, ReviewJudge(), writers, rules, args.ledger, start)
                 if args.exam:
                     loop.record_exam(Exam(float(args.exam[0]), args.exam[1] == "합격"))
                 loop.run()
