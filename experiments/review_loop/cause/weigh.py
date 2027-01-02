@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from statistics import median
 
 import chess
@@ -15,6 +15,7 @@ import chess
 from app.analyzer.fact_extractor import best_exchange
 from app.analyzer.stockfish_engine import StockfishEngine
 from experiments.review_loop.cause.change import Put, Thing, put_on, skip_turn, things
+from experiments.review_loop.outlook.measure import tidy
 
 Params = Mapping[str, float]
 START: dict[str, float] = {
@@ -23,6 +24,7 @@ START: dict[str, float] = {
     "even": 50,  # 이보다 작은 우세는 호각으로 본다
     "tempo": 130,  # 한 수를 더 주면 어느 판에서나 달라지는 만큼
     "first": 0.15, "more": 0.08, "most": 3, "near": 0.3,  # 첫 까닭의 크기, 보탤 때 늘어야 하는 몫, 까닭의 수, 첫 까닭에 견준 크기
+    "ahead": 12, "faint": 15,  # 상대가 쉬었을 때의 위협을 재는 깊이와, 위협으로 치지 않는 크기
 }  # fmt: skip
 _CAP = 1500
 
@@ -40,6 +42,7 @@ class Cause:
     steady: float = 0.0  # 바꾸는 방법마다 사라진 몫의 평균. 어떻게 바꿔도 크면 더 믿을 만하다
     to: Put = ()  # 가운데 값을 낸 바꾸는 방법
     near: tuple[tuple[Put, float], ...] = ()  # 우세가 비슷하게 줄어드는 다른 방법과 그때 사라지는 몫
+    looms: int = 0  # 상대가 한 수 쉬었을 때의 우세가 이것 없이는 얼마나 줄어드나
 
 
 @dataclass(frozen=True)
@@ -63,6 +66,7 @@ class Scale:
         self._base: dict[int, int] = {}
         self._usual: dict[str, float] = {}
         self._reply: chess.Move | None = None
+        self._stage: tuple[chess.Board, int] | None = None
 
     async def cp(self, board: chess.Board, depth: int) -> int:
         line = (await self._engine.analyze_position(board.fen(), 1, depth=depth)).lines[0]
@@ -108,6 +112,33 @@ class Scale:
             return self._p["tempo"]
         return self._usual.get(thing.kind, 0.0) if thing.side == self.good else 0.0
 
+    async def _ahead(self, line: tuple[str, ...]) -> None:
+        """나쁜 쪽 차례인 판과, 거기서 한 수 쉬었을 때의 점수. 지금 당장이 아니라 앞으로 무엇을 노리는지를 본다."""
+        board = self.board.copy(stack=False)
+        if board.turn == self.good and line:
+            board.push_uci(line[0])
+        view = waited(board) if board.turn != self.good and not board.is_game_over() else None
+        self._stage = (board, await self.cp(view, int(self._p["ahead"]))) if view is not None else None
+
+    async def looms(self, thing: Thing) -> int:
+        if self._stage is None or thing.kind == "time":
+            return 0
+        board, passed = self._stage
+        found = []
+        for put in thing.puts[:4]:
+            if any(p is None and board.piece_at(s) != self.board.piece_at(s) for s, p in put):
+                continue
+            then = put_on(board, put)
+            view = waited(then) if then is not None else None
+            if view is not None:
+                found.append(passed - await self.cp(view, int(self._p["ahead"])))
+        drop = round(median(found)) if found else 0
+        return drop if drop > self._p["faint"] else 0
+
+    def _matters(self, cause: Cause) -> bool:
+        """지금 우세의 몫이 뚜렷하거나, 상대가 쉬면 커지는 위협을 받치는가."""
+        return cause.alone >= self._p["first"] or cause.looms >= self._p["even"]
+
     async def joint(self, causes: Sequence[Cause], depth: int) -> float:
         """함께 바꾼 판에서 사라지는 몫. 바꾸는 방법을 셋까지 달리해 본다."""
         if len(causes) == 1:
@@ -141,13 +172,17 @@ class Scale:
         base = await self.base(scan)
         rough = sorted((t for t in every if t.key in raw), key=lambda t: -self.share(base, median(d for d, _ in raw[t.key]) - self._over(t)))
         found = [c for t in rough[: int(p["keep"])] if (c := await self.alone(t, check)) is not None]
-        found.sort(key=lambda c: -(c.alone + c.steady))
+        await self._ahead(line)
+        found = [replace(c, looms=await self.looms(c.thing)) for c in found]
+        most = max((c.alone + c.steady for c in found), default=0) or 1
+        far = max((c.looms for c in found), default=0) or 1
+        found.sort(key=lambda c: -((c.alone + c.steady) / most + c.looms / far))  # 지금의 몫과 앞으로의 위협을 같은 무게로 본다
         every_one = tuple(found)
         if self._speaks is not None:  # 말로 풀 수 있는 까닭을 먼저 쓴다. 하나도 없으면 그대로 둔다
             whole = Weighed(self.board, self.good, edge, (), 0.0, line)
             told = [c for c in found if self._speaks(whole, c)]
-            found = told if told and told[0].alone >= p["first"] else found
-        chosen, held = [c for c in found[:1] if c.alone >= p["first"]], 0.0
+            found = told if told and self._matters(told[0]) else found
+        chosen, held = [c for c in found if self._matters(c)][:1], 0.0
         if chosen:
             held = chosen[0].alone
         while chosen and len(chosen) < p["most"] and held < 0.98:
@@ -159,6 +194,16 @@ class Scale:
                 break
             chosen, held = [*chosen, cause], best
         return Weighed(self.board, self.good, edge, tuple(chosen), held, line, every_one)
+
+
+def waited(board: chess.Board) -> chess.Board | None:
+    """둘 차례인 쪽이 한 수 쉰 판."""
+    if board.is_check():
+        return None
+    then = board.copy(stack=False)
+    then.turn = not then.turn
+    then.ep_square = None
+    return tidy(then)
 
 
 def _same(cause: Cause, chosen: Sequence[Cause]) -> bool:

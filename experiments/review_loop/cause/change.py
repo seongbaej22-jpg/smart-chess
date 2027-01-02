@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass
+from itertools import combinations
 
 import chess
 
@@ -17,6 +18,7 @@ from experiments.review_loop.outlook.weak import rank_of
 
 OFFICERS = (chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN)
 POINTS = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3, chess.ROOK: 5, chess.QUEEN: 9}
+EVEN = 8  # 상대와 같아지게 전개시키는 방법의 수
 TRIES = 5  # 하나를 이만큼 다른 방법으로 바꿔 보고 가운데 값을 쓴다
 _REACH = {chess.KNIGHT: 5, chess.BISHOP: 7, chess.ROOK: 8, chess.QUEEN: 13}  # 평범한 자리에서 갈 수 있는 칸
 
@@ -235,19 +237,39 @@ def _space(board: chess.Board, good: chess.Color) -> Iterator[Thing]:
     yield Thing("space", good, tuple(front), tuple(puts))
 
 
+def slow(board: chess.Board, side: chess.Color) -> list[chess.Square]:
+    """아직 안 나온 나이트와 비숍, 그리고 퀸이 있는데 가운데에 남은 킹."""
+    row = chess.BB_RANK_1 if side else chess.BB_RANK_8
+    found = list(chess.SquareSet((board.knights | board.bishops) & board.occupied_co[side] & row))
+    king = board.king(side)
+    if king is not None and king in ((chess.D1, chess.E1) if side else (chess.D8, chess.E8)) and board.queens:
+        found.append(king)
+    return found
+
+
 def _develop(board: chess.Board, good: chess.Color, found: list[Thing]) -> list[Thing]:
-    """나쁜 쪽의 첫 줄에 남은 기물을 모두 함께 평범한 칸으로 옮긴다."""
-    home = [t for t in found if t.kind == "piece" and t.side != good and t.puts and rank_of(t.squares[0], t.side) == 0]
-    if len(home) < 2:
+    """나쁜 쪽을 상대와 같아질 만큼만 전개시킨다.
+
+    못 나온 기물을 모두 옮기면 네댓 수를 거저 주는 셈이라, 전개가 까닭이 아닌 판에서도 우세가 사라진다.
+    """
+    bad = not good
+    late, behind = slow(board, bad), len(slow(board, bad)) - len(slow(board, good))
+    ways = {t.squares[0]: t.puts for t in found if t.kind == "piece" and t.side == bad and t.squares[0] in late}
+    if (king := board.king(bad)) in late and king is not None and (castled := _castled(board, bad)):
+        ways[king] = tuple(castled)
+    ways = {s: w for s, w in ways.items() if w}
+    if behind < 1 or not ways:
         return []
-    puts = []
-    for turn in range(3):
-        put, used = tuple[tuple[chess.Square, chess.Piece | None], ...](), set[chess.Square]()
-        for thing in home:
-            for step in range(len(thing.puts)):
-                one = thing.puts[(turn + step) % len(thing.puts)]
-                if one[1][0] not in used and put_on(board, (*put, *one)) is not None:
-                    put, used = (*put, *one), used | {one[1][0]}
-                    break
-        puts.append(put)
-    return [Thing("develop", not good, tuple(t.squares[0] for t in home), tuple(dict.fromkeys(puts)))]
+    puts: list[Put] = []
+    for turn in range(4):
+        for some in combinations(ways.items(), min(behind, len(ways))):
+            put, used = Put(), set[chess.Square]()
+            for n, (_, options) in enumerate(some):
+                for step in range(len(options)):
+                    one = options[(turn + n + step) % len(options)]
+                    if not used & {s for s, _ in one} and put_on(board, (*put, *one)) is not None:
+                        put, used = (*put, *one), used | {s for s, _ in one}
+                        break
+            if put and put not in puts:
+                puts.append(put)
+    return [Thing("develop", bad, tuple(late), tuple(puts[:: max(1, len(puts) // EVEN)][:EVEN]))]

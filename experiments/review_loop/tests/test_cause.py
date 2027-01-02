@@ -9,8 +9,10 @@ from pathlib import Path
 import chess
 import pytest
 
+from experiments.review_loop.ask.terms import TERMS, holds
+from experiments.review_loop.cause.argue import argue, breaks
 from experiments.review_loop.cause.born import _related, born, plainly, turned
-from experiments.review_loop.cause.change import put_on, skip_turn, things
+from experiments.review_loop.cause.change import put_on, skip_turn, slow, things
 from experiments.review_loop.cause.say import say, speaks
 from experiments.review_loop.cause.weigh import Cause, Weighed, odds, weigh
 from experiments.review_loop.cause.write import told
@@ -150,3 +152,41 @@ async def test_tells_what_follows_from_the_cause(tmp_path: Path) -> None:
     view = found.board.copy()
     for uci in found.line:
         view.push(view.parse_uci(uci))
+
+
+def test_development_is_only_evened_out() -> None:
+    """못 나온 기물을 모두 옮기지 않는다. 그러면 여러 수를 거저 주는 셈이다."""
+    board = chess.Board("rnbqkb1r/ppp2ppp/4pn2/3p4/3P1B2/2N1PN2/PPP2PPP/R2QKB1R b KQkq - 0 5")
+    late = slow(board, chess.BLACK)
+    behind = len(late) - len(slow(board, chess.WHITE))
+    thing = next(t for t in things(board, chess.WHITE) if t.kind == "develop")
+    assert behind < len(late)
+    for put in thing.puts:
+        then = put_on(board, put)
+        assert then is not None and len(late) - len(slow(then, chess.BLACK)) <= behind
+
+
+def test_each_story_about_a_weak_pawn_is_broken_alone() -> None:
+    board = chess.Board("2rq1rk1/pp3ppp/1b2bn2/3pn3/3N3P/1BN1BP2/PPPQ2P1/1K1R3R b - - 2 14")
+    views = breaks(board, chess.D5)
+    isolated = TERMS["isolated"]
+    assert views["shape"] and all(v.piece_at(chess.D5) == board.piece_at(chess.D5) and not holds(isolated, v, chess.D5, chess.BLACK) for v in views["shape"])
+    for view in views["place"]:
+        (pawn,) = [s for s in view.pieces(chess.PAWN, chess.BLACK) if s not in board.pieces(chess.PAWN, chess.BLACK)]
+        assert view.piece_at(chess.D5) is None and holds(isolated, view, pawn, chess.BLACK)
+    assert all(view.pieces(chess.PAWN, chess.BLACK) == board.pieces(chess.PAWN, chess.BLACK) for view in views["attack"])
+
+
+def test_a_sound_pawn_has_nothing_to_break() -> None:
+    assert breaks(chess.Board(), chess.D2) == {}
+
+
+@needs_engine
+@pytest.mark.asyncio
+async def test_argument_says_what_waiting_costs(tmp_path: Path) -> None:
+    """흑이 쉬면 백이 나이트를 잡는 판."""
+    board = chess.Board("r1bqkb1r/2pp1ppp/2n2n2/4P3/8/5N2/PPPP1PPP/RNBQKB1R b KQkq - 0 5")
+    async with RememberingEngine(tmp_path / "s.sqlite") as engine:
+        found = await argue(engine, board, depth=10)
+    assert found is not None and found.good == "white" and found.must_answer and found.wins > 0
+    assert found.sources and any(s in t.squares for t in found.sources[:3] for s in ("e5", "f6"))

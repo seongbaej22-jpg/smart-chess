@@ -314,9 +314,9 @@ def _punished(board: chess.Board, line: tuple[str, ...]) -> str | None:
         if len(both) >= 2 and not end.attackers(end.turn, reply.to_square):
             return f"{taken} 잡으면서 {josa(piece(end, both[0]), '와/과')} {josa(piece(end, both[1]), '을/를')} 함께 노려요"
         return f"{taken} 잡아요"
-    if (goal := _goal(then, line[1:])) is not None:
-        return f"{who}이 {_sent(then, line[1])} {can(goal)}"
     won = _harvest(then, line[1:])
+    if (goal := _goal(then, line[1:])) is not None and ("퇴로" not in goal or won is not None):  # 갈 칸이 적어도 잡히지 않으면 탈이 아니다
+        return f"{who}이 {_sent(then, line[1])} {can(goal)}"
     if won is None:
         return None
     return f"{_story(then, line[1:])}. {won[1]}" if won[0] > 2 else _story(then, line[1:])

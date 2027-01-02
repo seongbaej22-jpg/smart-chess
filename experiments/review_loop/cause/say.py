@@ -118,6 +118,8 @@ def _alone(cause: Cause, good: str, later: Later | None) -> str:
     """무엇으로 바꿔 보았는지와 그 결과."""
     thing, board_to = cause.thing, next((s for s, p in cause.to if p is not None), None)
     gone = f"{good}의 우세가 {_much(cause.alone)}"
+    if cause.alone < 0.28 and cause.looms >= 50 and thing.kind != "time":
+        gone = f"상대가 한 수 쉬어도 {good}이 얻는 것이 {cause.looms / 100:.1f}폰쯤 줄어요"
     if thing.kind == "material":
         return f"기물 수를 똑같이 맞춰 보면 {gone}"
     if thing.kind in ("piece", "king", "pawn") and board_to is not None:
@@ -125,7 +127,7 @@ def _alone(cause: Cause, good: str, later: Later | None) -> str:
     if thing.kind == "file":
         return f"이 파일이 폰으로 닫혀 있었다면 {gone}"
     if thing.kind == "develop":
-        return f"이 기물들이 이미 나와 있었다면 {gone}"
+        return f"{side_name(thing.side)}이 상대만큼 전개를 마쳤다면 {gone}"
     if thing.kind == "space":
         return f"이 폰들이 뒤에 있었다면 {gone}"
     spare = later.text if later is not None else "한 수를 더 둘 수 있었다면"
@@ -329,6 +331,8 @@ def _asleep(w: Weighed, squares: tuple[chess.Square, ...]) -> list[str]:
     board, bad = w.board, side_name(not w.good)
     minor = [s for s in squares if board.piece_type_at(s) in (chess.KNIGHT, chess.BISHOP)]
     rooks = [s for s in squares if board.piece_type_at(s) == chess.ROOK]
+    if not minor and all(board.piece_type_at(s) == chess.KING for s in squares):
+        return [f"전개예요. {bad} 킹이 아직 캐슬링하지 못하고 가운데에 남아 있어요"]
     if not minor:
         return [f"전개예요. {bad}의 {josa(_list([piece(board, s) for s in rooks or squares]), '이/가')} 아직 첫 줄에서 일을 못 하고 있어요"]
     lines = [f"전개예요. {bad}의 {josa(_list([piece(board, s) for s in minor]), '이/가')} 아직 나오지 못했어요"]
