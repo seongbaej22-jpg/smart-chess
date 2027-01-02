@@ -56,6 +56,11 @@ def test_padding_shows_as_idle(judge: Judge) -> None:
     assert not padded.passes
 
 
+def test_small_extra_reason_does_not_erase_a_true_one(judge: Judge) -> None:
+    small = [n for n in judge.ranked if judge.alone[n] == 0 and not n.startswith("king")]
+    assert all(judge.gone(["piece:d5", n]) > 0.3 for n in small)
+
+
 def test_reason_not_on_the_board_earns_nothing(judge: Judge) -> None:
     graded = judge.grade([Reason(kind="piece", squares=("h4",))])
     assert (graded.unknown, graded.cover, graded.guess) == (1, 0, 0.5)
