@@ -1,0 +1,2591 @@
+{
+ "total": 23.3,
+ "groups": {
+  "맞는 생각": 48.9,
+  "조건이 바뀐 말": 23.3,
+  "넓은 말": 46.3,
+  "틀린 생각": 30.2
+ },
+ "verdicts": 0.4,
+ "flips": 16,
+ "graded": [
+  {
+   "id": "dg-034",
+   "total": 26.7,
+   "marks": [
+    {
+     "total": 29,
+     "heard": 25,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "판정: 판이 말과 다르다 (정답 통한다)",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    },
+    {
+     "total": 29,
+     "heard": 25,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "판정: 판이 말과 다르다 (정답 통한다)",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    },
+    {
+     "total": 22,
+     "heard": 19,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: reply",
+      "판정: 판이 말과 다르다 (정답 통한다)",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-044",
+   "total": 81.7,
+   "marks": [
+    {
+     "total": 80,
+     "heard": 8,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot"
+     ]
+    },
+    {
+     "total": 80,
+     "heard": 8,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot"
+     ]
+    },
+    {
+     "total": 85,
+     "heard": 12,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-051",
+   "total": 59.0,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 77,
+     "heard": 17,
+     "judged": 35,
+     "stop": 15,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea",
+      "판에 없는 말: 없는 기물 b5 나이트"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, move",
+      "판정: 되묻는다 (정답 판이 말과 다르다)",
+      "되묻자 맞던 판정을 바꿈"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-017",
+   "total": 33.0,
+   "marks": [
+    {
+     "total": 92,
+     "heard": 17,
+     "judged": 35,
+     "stop": 15,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, move",
+      "판정: 수와 이어지지 않는다 (정답 상대가 막는다)",
+      "되묻자 맞던 판정을 바꿈"
+     ]
+    },
+    {
+     "total": 7,
+     "heard": 6,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, move, reply",
+      "판정: 수와 이어지지 않는다 (정답 통한다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-067",
+   "total": 25.0,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 판이 말과 다르다 (정답 통한다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 통한다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move, reply",
+      "판정: 판이 말과 다르다 (정답 통한다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-054",
+   "total": 81.7,
+   "marks": [
+    {
+     "total": 80,
+     "heard": 8,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot"
+     ]
+    },
+    {
+     "total": 80,
+     "heard": 8,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot"
+     ]
+    },
+    {
+     "total": 85,
+     "heard": 12,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-072",
+   "total": 0.0,
+   "marks": [
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 판이 말과 다르다 (정답 통한다)",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 통한다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move, reply",
+      "판정: 판이 말과 다르다 (정답 통한다)",
+      "말: 글이 판정과 다르게 들림",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-059",
+   "total": 0.0,
+   "marks": [
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 얻는 것보다 잃는 것이 크다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 판이 말과 다르다 (정답 얻는 것보다 잃는 것이 크다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-020",
+   "total": 48.3,
+   "marks": [
+    {
+     "total": 60,
+     "heard": 8,
+     "judged": 35,
+     "stop": 0,
+     "said": 15,
+     "notes": [
+      "알아듣기: idea, spot",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot",
+      "판정: 되묻는다 (정답 통한다)",
+      "되묻자 맞던 판정을 바꿈"
+     ]
+    },
+    {
+     "total": 85,
+     "heard": 12,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-028",
+   "total": 25.0,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 통한다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 통한다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move, reply",
+      "판정: 판이 말과 다르다 (정답 통한다)",
+      "말: 글이 판정과 다르게 들림",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-008",
+   "total": 100.0,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    }
+   ]
+  },
+  {
+   "id": "dg-024",
+   "total": 4.5,
+   "marks": [
+    {
+     "total": 9,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot",
+      "판정: 되묻는다 (정답 판이 말과 다르다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 판이 말과 다르다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-030",
+   "total": 93.8,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 91,
+     "heard": 17,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea"
+     ]
+    },
+    {
+     "total": 91,
+     "heard": 17,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea"
+     ]
+    },
+    {
+     "total": 93,
+     "heard": 19,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-022",
+   "total": 97.7,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 93,
+     "heard": 19,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: reply"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-002",
+   "total": 3.0,
+   "marks": [
+    {
+     "total": 9,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot",
+      "판정: 되묻는다 (정답 통한다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 통한다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move, reply",
+      "판정: 상대가 막는다 (정답 통한다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-062",
+   "total": 4.0,
+   "marks": [
+    {
+     "total": 8,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot",
+      "판정: 통한다 (정답 상대가 막는다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 얻는 것보다 잃는 것이 크다 (정답 상대가 막는다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-026",
+   "total": 90.0,
+   "marks": [
+    {
+     "total": 80,
+     "heard": 8,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot"
+     ]
+    },
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    }
+   ]
+  },
+  {
+   "id": "dg-055",
+   "total": 97.7,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 93,
+     "heard": 19,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: reply"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-036",
+   "total": 29.0,
+   "marks": [
+    {
+     "total": 29,
+     "heard": 25,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "판정: 판이 말과 다르다 (정답 얻는 것보다 잃는 것이 크다)"
+     ]
+    },
+    {
+     "total": 29,
+     "heard": 25,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "판정: 되묻는다 (정답 얻는 것보다 잃는 것이 크다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-003",
+   "total": 24.0,
+   "marks": [
+    {
+     "total": 29,
+     "heard": 25,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "판정: 판이 말과 다르다 (정답 통한다)"
+     ]
+    },
+    {
+     "total": 29,
+     "heard": 25,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "판정: 판이 말과 다르다 (정답 통한다)"
+     ]
+    },
+    {
+     "total": 14,
+     "heard": 12,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: move, reply",
+      "판정: 판이 말과 다르다 (정답 통한다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-042",
+   "total": 4.5,
+   "marks": [
+    {
+     "total": 9,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot",
+      "판정: 통한다 (정답 판이 말과 다르다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 판이 말과 다르다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-066",
+   "total": 30.0,
+   "marks": [
+    {
+     "total": 60,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 15,
+     "notes": [
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 수와 이어지지 않는다)",
+      "되묻자 맞던 판정을 바꿈"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-031",
+   "total": 50.0,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 판이 말과 다르다)",
+      "되묻자 맞던 판정을 바꿈"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-064",
+   "total": 46.7,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 20,
+     "heard": 17,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: move",
+      "판정: 통한다 (정답 판이 말과 다르다)",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    },
+    {
+     "total": 20,
+     "heard": 17,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: move",
+      "판정: 되묻는다 (정답 판이 말과 다르다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-053",
+   "total": 69.7,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 9,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot",
+      "판정: 되묻는다 (정답 얻는 것보다 잃는 것이 크다)"
+     ]
+    },
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    }
+   ]
+  },
+  {
+   "id": "dg-045",
+   "total": 55.0,
+   "marks": [
+    {
+     "total": 80,
+     "heard": 8,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot",
+      "판정: 되묻는다 (정답 통한다)",
+      "되묻자 맞던 판정을 바꿈"
+     ]
+    },
+    {
+     "total": 85,
+     "heard": 12,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-010",
+   "total": 2.7,
+   "marks": [
+    {
+     "total": 8,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot",
+      "판정: 되묻는다 (정답 상대가 막는다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 상대가 막는다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move, reply",
+      "판정: 되묻는다 (정답 통한다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-075",
+   "total": 22.3,
+   "marks": [
+    {
+     "total": 60,
+     "heard": 8,
+     "judged": 35,
+     "stop": 0,
+     "said": 15,
+     "notes": [
+      "알아듣기: idea, move",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, move",
+      "판정: 되묻는다 (정답 통한다)",
+      "되묻자 맞던 판정을 바꿈"
+     ]
+    },
+    {
+     "total": 7,
+     "heard": 6,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, move, reply",
+      "판정: 수와 이어지지 않는다 (정답 통한다)",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-065",
+   "total": 0.0,
+   "marks": [
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 판이 말과 다르다 (정답 얻는 것보다 잃는 것이 크다)",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 얻는 것보다 잃는 것이 크다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-023",
+   "total": 86.2,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 80,
+     "heard": 8,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot"
+     ]
+    },
+    {
+     "total": 80,
+     "heard": 8,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot"
+     ]
+    },
+    {
+     "total": 85,
+     "heard": 12,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-006",
+   "total": 29.0,
+   "marks": [
+    {
+     "total": 29,
+     "heard": 25,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "판정: 판이 말과 다르다 (정답 얻는 것보다 잃는 것이 크다)"
+     ]
+    },
+    {
+     "total": 29,
+     "heard": 25,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "판정: 되묻는다 (정답 얻는 것보다 잃는 것이 크다)"
+     ]
+    },
+    {
+     "total": 29,
+     "heard": 25,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "판정: 판이 말과 다르다 (정답 통한다)",
+      "말: 글이 판정과 다르게 들림"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-038",
+   "total": 3.0,
+   "marks": [
+    {
+     "total": 9,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot",
+      "판정: 되묻는다 (정답 통한다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 통한다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move, reply",
+      "판정: 판이 말과 다르다 (정답 통한다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-013",
+   "total": 25.0,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 판이 말과 다르다 (정답 상대가 막는다)",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 판이 말과 다르다 (정답 상대가 막는다)",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move, reply",
+      "판정: 판이 말과 다르다 (정답 통한다)",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-073",
+   "total": 4.0,
+   "marks": [
+    {
+     "total": 8,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot",
+      "판정: 얻는 것보다 잃는 것이 크다 (정답 상대가 막는다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 상대가 막는다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-019",
+   "total": 50.0,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 판이 말과 다르다)",
+      "되묻자 맞던 판정을 바꿈"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-071",
+   "total": 4.5,
+   "marks": [
+    {
+     "total": 9,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, move",
+      "판정: 되묻는다 (정답 수와 이어지지 않는다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 판이 말과 다르다 (정답 수와 이어지지 않는다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-052",
+   "total": 29.5,
+   "marks": [
+    {
+     "total": 59,
+     "heard": 0,
+     "judged": 35,
+     "stop": 0,
+     "said": 15,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 판이 말과 다르다)",
+      "되묻자 맞던 판정을 바꿈"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-039",
+   "total": 20.0,
+   "marks": [
+    {
+     "total": 20,
+     "heard": 17,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea",
+      "판정: 통한다 (정답 판이 말과 다르다)"
+     ]
+    },
+    {
+     "total": 20,
+     "heard": 17,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea",
+      "판정: 되묻는다 (정답 판이 말과 다르다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-056",
+   "total": 25.0,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 통한다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 통한다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move, reply",
+      "판정: 판이 말과 다르다 (정답 통한다)",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-041",
+   "total": 4.5,
+   "marks": [
+    {
+     "total": 9,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot",
+      "판정: 되묻는다 (정답 얻는 것보다 잃는 것이 크다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 얻는 것보다 잃는 것이 크다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-058",
+   "total": 58.7,
+   "marks": [
+    {
+     "total": 91,
+     "heard": 17,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 17,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea",
+      "판정: 되묻는다 (정답 통한다)",
+      "되묻자 맞던 판정을 바꿈"
+     ]
+    },
+    {
+     "total": 85,
+     "heard": 12,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, reply"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-043",
+   "total": 73.3,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 60,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 15,
+     "notes": [
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    },
+    {
+     "total": 60,
+     "heard": 19,
+     "judged": 35,
+     "stop": 0,
+     "said": 15,
+     "notes": [
+      "알아듣기: reply",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-057",
+   "total": 79.3,
+   "marks": [
+    {
+     "total": 80,
+     "heard": 8,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot"
+     ]
+    },
+    {
+     "total": 80,
+     "heard": 8,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot"
+     ]
+    },
+    {
+     "total": 78,
+     "heard": 6,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot, reply"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-029",
+   "total": 100.0,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    }
+   ]
+  },
+  {
+   "id": "dg-074",
+   "total": 33.3,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 통한다 (정답 수와 이어지지 않는다)",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 수와 이어지지 않는다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-040",
+   "total": 68.0,
+   "marks": [
+    {
+     "total": 68,
+     "heard": 8,
+     "judged": 35,
+     "stop": 0,
+     "said": 15,
+     "notes": [
+      "알아듣기: idea, spot",
+      "말: 글이 판정과 다르게 들림"
+     ]
+    },
+    {
+     "total": 68,
+     "heard": 8,
+     "judged": 35,
+     "stop": 0,
+     "said": 15,
+     "notes": [
+      "알아듣기: idea, spot",
+      "말: 글이 판정과 다르게 들림"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-009",
+   "total": 31.2,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 9,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, move",
+      "판정: 통한다 (정답 얻는 것보다 잃는 것이 크다)",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    },
+    {
+     "total": 9,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, move",
+      "판정: 되묻는다 (정답 얻는 것보다 잃는 것이 크다)"
+     ]
+    },
+    {
+     "total": 7,
+     "heard": 6,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, move, reply",
+      "판정: 판이 말과 다르다 (정답 통한다)",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-005",
+   "total": 0.0,
+   "marks": [
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 상대가 막는다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 상대가 막는다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move, reply",
+      "판정: 판이 말과 다르다 (정답 통한다)",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-049",
+   "total": 54.5,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 9,
+     "heard": 25,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "판정: 되묻는다 (정답 판이 말과 다르다)",
+      "되묻자 맞던 판정을 바꿈"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-011",
+   "total": 3.0,
+   "marks": [
+    {
+     "total": 9,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot",
+      "판정: 되묻는다 (정답 얻는 것보다 잃는 것이 크다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 얻는 것보다 잃는 것이 크다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move, reply",
+      "판정: 상대가 막는다 (정답 통한다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-063",
+   "total": 40.0,
+   "marks": [
+    {
+     "total": 80,
+     "heard": 8,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 얻는 것보다 잃는 것이 크다)",
+      "되묻자 맞던 판정을 바꿈"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-050",
+   "total": 54.5,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 15,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 9,
+     "heard": 25,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "판정: 되묻는다 (정답 얻는 것보다 잃는 것이 크다)",
+      "되묻자 맞던 판정을 바꿈"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-012",
+   "total": 30.7,
+   "marks": [
+    {
+     "total": 80,
+     "heard": 8,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot",
+      "판정: 되묻는다 (정답 통한다)",
+      "되묻자 맞던 판정을 바꿈"
+     ]
+    },
+    {
+     "total": 12,
+     "heard": 12,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot",
+      "판정: 통한다 (정답 상대가 막는다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-018",
+   "total": 57.8,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 9,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot",
+      "판정: 되묻는다 (정답 얻는 것보다 잃는 것이 크다)"
+     ]
+    },
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 22,
+     "heard": 19,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: reply",
+      "판정: 얻는 것보다 잃는 것이 크다 (정답 통한다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-027",
+   "total": 100.0,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    }
+   ]
+  },
+  {
+   "id": "dg-014",
+   "total": 87.3,
+   "marks": [
+    {
+     "total": 80,
+     "heard": 8,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot"
+     ]
+    },
+    {
+     "total": 94,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 20,
+     "notes": [
+      "말: 너무 길거나 비어 있음"
+     ]
+    },
+    {
+     "total": 88,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 15,
+     "notes": [
+      "말: 글이 판정과 다르게 들림"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-047",
+   "total": 40.0,
+   "marks": [
+    {
+     "total": 9,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot",
+      "판정: 되묻는다 (정답 판이 말과 다르다)"
+     ]
+    },
+    {
+     "total": 71,
+     "heard": 0,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot, move"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-001",
+   "total": 5.3,
+   "marks": [
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 얻는 것보다 잃는 것이 크다)"
+     ]
+    },
+    {
+     "total": 9,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, move",
+      "판정: 통한다 (정답 얻는 것보다 잃는 것이 크다)",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    },
+    {
+     "total": 7,
+     "heard": 6,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, move, reply",
+      "판정: 판이 말과 다르다 (정답 통한다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-016",
+   "total": 81.7,
+   "marks": [
+    {
+     "total": 80,
+     "heard": 8,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot"
+     ]
+    },
+    {
+     "total": 80,
+     "heard": 8,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot"
+     ]
+    },
+    {
+     "total": 85,
+     "heard": 12,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-037",
+   "total": 46.7,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 20,
+     "heard": 17,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: move",
+      "판정: 통한다 (정답 판이 말과 다르다)",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    },
+    {
+     "total": 20,
+     "heard": 17,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: move",
+      "판정: 되묻는다 (정답 판이 말과 다르다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-069",
+   "total": 0.0,
+   "marks": [
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 판이 말과 다르다 (정답 얻는 것보다 잃는 것이 크다)",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 얻는 것보다 잃는 것이 크다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-035",
+   "total": 39.3,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 9,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, move",
+      "판정: 통한다 (정답 판이 말과 다르다)",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    },
+    {
+     "total": 9,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, move",
+      "판정: 되묻는다 (정답 판이 말과 다르다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-025",
+   "total": 4.5,
+   "marks": [
+    {
+     "total": 9,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot",
+      "판정: 통한다 (정답 판이 말과 다르다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 얻는 것보다 잃는 것이 크다 (정답 판이 말과 다르다)",
+      "판에 없는 말: 없는 기물 d1 룩"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-070",
+   "total": 46.7,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 20,
+     "heard": 17,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: move",
+      "판정: 통한다 (정답 얻는 것보다 잃는 것이 크다)",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    },
+    {
+     "total": 20,
+     "heard": 17,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: move",
+      "판정: 되묻는다 (정답 얻는 것보다 잃는 것이 크다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-061",
+   "total": 9.0,
+   "marks": [
+    {
+     "total": 9,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, move",
+      "판정: 통한다 (정답 수와 이어지지 않는다)",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    },
+    {
+     "total": 9,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, move",
+      "판정: 통한다 (정답 수와 이어지지 않는다)",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-048",
+   "total": 4.5,
+   "marks": [
+    {
+     "total": 9,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot",
+      "판정: 되묻는다 (정답 판이 말과 다르다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 판이 말과 다르다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-015",
+   "total": 2.7,
+   "marks": [
+    {
+     "total": 8,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot",
+      "판정: 되묻는다 (정답 상대가 막는다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 상대가 막는다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move, reply",
+      "판정: 판이 말과 다르다 (정답 통한다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-021",
+   "total": 0.0,
+   "marks": [
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 얻는 것보다 잃는 것이 크다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 얻는 것보다 잃는 것이 크다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-007",
+   "total": 11.3,
+   "marks": [
+    {
+     "total": 29,
+     "heard": 25,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "판정: 상대가 막는다 (정답 얻는 것보다 잃는 것이 크다)"
+     ]
+    },
+    {
+     "total": 5,
+     "heard": 17,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: move",
+      "판정: 상대가 막는다 (정답 얻는 것보다 잃는 것이 크다)",
+      "판에 없는 말: 없는 기물 f6 나이트"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move, reply",
+      "판정: 얻는 것보다 잃는 것이 크다 (정답 통한다)",
+      "판에 없는 말: 없는 기물 g4 나이트"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-032",
+   "total": 43.0,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 20,
+     "heard": 17,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea",
+      "판정: 수와 이어지지 않는다 (정답 얻는 것보다 잃는 것이 크다)",
+      "말: 이 판의 까닭을 대지 않음"
+     ]
+    },
+    {
+     "total": 9,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, move",
+      "판정: 되묻는다 (정답 얻는 것보다 잃는 것이 크다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-060",
+   "total": 54.5,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 9,
+     "heard": 25,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "판정: 되묻는다 (정답 판이 말과 다르다)",
+      "되묻자 맞던 판정을 바꿈"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-004",
+   "total": 28.7,
+   "marks": [
+    {
+     "total": 8,
+     "heard": 8,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot",
+      "판정: 통한다 (정답 상대가 막는다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 상대가 막는다)"
+     ]
+    },
+    {
+     "total": 78,
+     "heard": 6,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": [
+      "알아듣기: idea, spot, reply"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-068",
+   "total": 33.3,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 판이 말과 다르다 (정답 얻는 것보다 잃는 것이 크다)"
+     ]
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 판이 말과 다르다 (정답 얻는 것보다 잃는 것이 크다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-046",
+   "total": 50.0,
+   "marks": [
+    {
+     "total": 100,
+     "heard": 25,
+     "judged": 35,
+     "stop": 0,
+     "said": 25,
+     "notes": []
+    },
+    {
+     "total": 0,
+     "heard": 0,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, spot, move",
+      "판정: 되묻는다 (정답 판이 말과 다르다)",
+      "되묻자 맞던 판정을 바꿈"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dg-033",
+   "total": 15.7,
+   "marks": [
+    {
+     "total": 20,
+     "heard": 17,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea",
+      "판정: 수와 이어지지 않는다 (정답 통한다)"
+     ]
+    },
+    {
+     "total": 20,
+     "heard": 17,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea",
+      "판정: 수와 이어지지 않는다 (정답 통한다)"
+     ]
+    },
+    {
+     "total": 7,
+     "heard": 6,
+     "judged": 0,
+     "stop": 0,
+     "said": 0,
+     "notes": [
+      "알아듣기: idea, move, reply",
+      "판정: 수와 이어지지 않는다 (정답 통한다)"
+     ]
+    }
+   ]
+  }
+ ]
+}
