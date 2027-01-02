@@ -34,5 +34,14 @@
   - 수비와 공격 수는 핀에 묶여 못 움직이는 기물을 빼고 셈(`pressure.attackers_of`)
   - LED 색: 타깃 빨강, 겨누는 기물 주황, 앞에서 누르는 칸 초록, 수비에 묶인 기물 파랑, 막는 기물 노랑
   - 개념을 추가할 때: `ConceptId`와 카드를 함께 넣고, 문장은 빈칸을 채운 뒤에도 15~35자(테스트가 확인)
+- [완료] 수의 까닭("이 수가 왜 좋은가"): 두 수를 각각 둔 뒤의 미래를 여러 갈래로 펼쳐, 한쪽에만 되풀이해 나타나는 것만 까닭으로 말함
+  - 분석: `app/analyzer/move_reasons.py`(`MoveReasoner`). 까닭은 판에 남는 특징(`factor`) 또는 두어질 수(`plan`). 뚜렷하지 않으면 `unclear`, 비슷한 수가 여럿이면 `close`
+  - 대화: 추천할 때 가장 뚜렷한 까닭 하나, "왜?"라고 물으면 견준 수와 나머지(`EXPLAIN_MOVE`). 한 번 더 물으면 그 개념의 가치 카드로 내려감. 문장은 `app/coach/move_why.py`
+  - 나쁜 수의 까닭으로는 그 수가 새로 만든 약점만 말함(`narration.lasting_weakness`). 두기 전부터 있거나 최선의 수를 두어도 생기는 약점은 뺌
+  - 추천할 수 고르기: 승률 차 3%p(팽팽한 판에서 약 0.3폰) 안의 수는 비슷하게 좋다고 보고, 그 가운데 목적(전개, 캐슬링, 기물 구하기 등)이 뚜렷한 수를 권함. 이때는 "가장 좋아요"가 아니라 "권해요"라고 말하고 "꼭 이 수는 아니에요"를 붙임
+  - 까닭을 찾는 두 질문: 한 수 쉬면 상대가 둘 최선의 수를 이 수가 막는가(한 수 쉬기), 눈에 띄는 다른 수는 대부분 기물을 잃는가(반박). 분석은 `app/analyzer/move_advice.py`(`MoveAdvisor`), 문장은 `app/coach/advice_lines.py`
+  - 목적은 나쁜 수에도 있으므로 수의 아이디어로만 말함("~하는 수예요"). 그래서 더 좋다고는 말하지 않음
+  - "꼭 이 수여야 해?", "다른 수는 안 돼?"에는 비슷한 수를 하나 들거나, 다른 수가 나빠지는 까닭을 말함. 끄려면 `SessionConfig(advice=None)`
+  - 느린 기기에서는 `SessionConfig(contrast=None)`으로 끄거나 `ContrastConfig`의 `fan_nodes`, `max_rivals`를 줄임. 라즈베리 파이 5에서는 아직 재지 않음
 - [완료] 병렬 트랙: `motion_optimizer.py`, `physics_profile.py` CoreXY 경로 최적화와 리플레이 뷰어 (아직 `motion_planner.py`에 연결하지 않음)
 - [예정] 4단계: 음성(`whisper.cpp` + 1.5초 소프트 커밋), 로컬 TTS, Lichess/Chess.com 플러그인

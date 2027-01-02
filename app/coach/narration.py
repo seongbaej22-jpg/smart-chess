@@ -8,13 +8,30 @@ from __future__ import annotations
 
 import chess
 
+from app.analyzer.move_reasons import MoveReasons, Verdict, track
 from app.analyzer.position_factors import Factor, FactorKind, position_factors
 from app.analyzer.pressure import TargetPressure
+from app.coach.advice_lines import (
+    BETTER_LINE,
+    must_beats,
+    suggestion_beats,
+    why_this_beats,
+)
 from app.coach.korean import KIND_KO, SIDE_KO, fit, josa, other
 from app.analyzer.proof import prove
 from app.coach.layers import explain_layer, standing_line
 from app.coach.pressure_lines import headline
+from app.coach.move_why import (
+    FINE_LINE,
+    SHOW_LINE_HINT,
+    UNCLEAR_BAD_LINE,
+    UNCLEAR_LINE,
+    close_line,
+    reason_beats,
+    why_beats,
+)
 from app.coach.moves import MoveView, as_event, as_noun, leds, move_beat, tactic_at, view_move
+from app.coach.questions import asks_if_only, asks_why, doubts_move
 from app.coach.schemas import BeatRequest, CoachTool, HandPlacement
 from app.core.schemas import (
     AnalysisFactBundle,
@@ -27,6 +44,7 @@ from app.core.schemas import (
     PieceRef,
     Side,
     TacticalTag,
+    UciMove,
     UndoAction,
 )
 
@@ -61,7 +79,9 @@ def narrate(request: BeatRequest) -> tuple[Beat, ...]:
         case _ if facts is None:
             return _without_analysis(request)
         case CoachTool.SUGGEST_BEST:
-            return _suggestion(facts, request.demonstrate)
+            return _suggestion(facts, request)
+        case CoachTool.EXPLAIN_MOVE:
+            return _move_why(facts, request)
         case CoachTool.CONTINUE_LINE:
             return _continuation(facts)
         case _:
@@ -136,17 +156,84 @@ def _what_if(facts: AnalysisFactBundle, request: BeatRequest) -> tuple[Beat, ...
             demonstrate=demonstrate and request.placement is HandPlacement.NOT_MOVED,
         )
     )
+    # 나쁘냐고 물었는데 좋은 수면, 까닭을 지어내지 않고 괜찮다고 답한다
+    fine = not bad and facts.game_end is None and doubts_move(request.question)
     beats.append(
         Beat(
-            speak=_verdict(facts),
+            speak=FINE_LINE if fine else _verdict(facts),
             highlight=leds((view.dst,), HighlightTone.BAD if bad else HighlightTone.GOOD),
         )
     )
     beats += _demonstration(facts, view.after, demonstrate)
+    # 여기까지 말했을 때 판에 놓여 있을 수
+    placed = demonstrate or request.placement is HandPlacement.ON_BOARD
+    shown: tuple[UciMove, ...] = (facts.move,) if placed else ()
+    if demonstrate:
+        shown += facts.refutation_pv[: demo_plies(facts)]
     if bad:
-        beats.append(_consequence(facts))
+        beats += _consequence(facts, request.why, shown)
         beats.append(_alternative(facts))
+    elif fine:
+        beats.append(Beat(speak=_evaluation(facts)))
+    elif facts.game_end is None and asks_why(request.question):
+        beats += _benefits(facts, request, shown)
+    else:
+        beats += reason_beats(request.why, shown)
     return tuple(beats)
+
+
+def _move_why(facts: AnalysisFactBundle, request: BeatRequest) -> tuple[Beat, ...]:
+    """이미 보여 준 수가 왜 좋은지, 또는 왜 못한지. 기물은 움직이지 않는다."""
+    if facts.game_end is not None:
+        return (Beat(speak=_verdict(facts)),)
+    if facts.grade in BAD_GRADES:
+        beats = _consequence(facts, request.why, request.shown)
+        if beats[0].speak == _evaluation(facts):  # 형세만으로는 '왜?'의 답이 되지 않는다
+            beats = [Beat(speak=UNCLEAR_BAD_LINE)]
+        return (*beats, _alternative(facts))
+    if asks_if_only(request.question) and request.advice is not None:
+        beats = must_beats(request.advice, request.why, request.shown)
+        return (*beats, *([_alternative(facts)] if beats[-1].speak == BETTER_LINE else []))
+    beats = _benefits(facts, request, request.shown)
+    if beats[-1].speak == UNCLEAR_LINE and request.demonstrate:
+        beats.append(Beat(speak=SHOW_LINE_HINT))
+    return tuple(beats)
+
+
+def _benefits(
+    facts: AnalysisFactBundle, request: BeatRequest, shown: tuple[UciMove, ...]
+) -> list[Beat]:
+    """좋은 수의 까닭. 수순으로 확인한 이득을 먼저 말하고, 그다음에 다른 수와 견준 까닭을 말한다."""
+    beats, why = _winnings(facts), request.why
+    if facts.mate_in is not None:
+        return beats or [Beat(speak=_evaluation(facts))]
+    if request.advice is not None:
+        return beats + why_this_beats(request.advice, why, shown, won=bool(beats))
+    more = why_beats(why, shown, skip_material=bool(beats)) if why is not None else []
+    if beats and len(more) == 1:
+        return beats  # 이득을 이미 말했으니, 까닭이 없다거나 비슷하다는 말은 군더더기다
+    return beats + more or [Beat(speak=_evaluation(facts))]
+
+
+def _winnings(facts: AnalysisFactBundle) -> list[Beat]:
+    """엔진의 수순에서 바로 확인되는 이득: 메이트, 포크, 기물."""
+    view = view_move(chess.Board(facts.fen_before), facts.move)
+    beats = []
+    if facts.mate_in is not None and facts.mate_in > 0:
+        beats.append(Beat(speak=f"이 수로 {facts.mate_in}수 안에 체크메이트할 수 있어요."))
+    if fork := tactic_at(facts, TacticalTag.FORK, 0, view):
+        squares = [view.dst, *(t.square for t in fork.targets)]
+        beats.append(
+            Beat(speak=as_event(view, facts, 0), highlight=leds(squares, HighlightTone.GOOD))
+        )
+    if facts.material_delta_cp >= 100 and facts.mate_in is None:
+        beats.append(_material_gain(facts))
+    return beats
+
+
+def _material_gain(facts: AnalysisFactBundle) -> Beat:
+    side, pawns = SIDE_KO[facts.side], facts.material_delta_cp // 100
+    return Beat(speak=f"이 수순이면 {side}이 폰 {pawns}개 가치를 벌어요.")
 
 
 def _verdict(facts: AnalysisFactBundle) -> str:
@@ -203,28 +290,76 @@ def _hurts(view: MoveView, facts: AnalysisFactBundle, index: int) -> bool:
     )
 
 
-def _consequence(facts: AnalysisFactBundle) -> Beat:
+def _consequence(
+    facts: AnalysisFactBundle, why: MoveReasons | None, shown: tuple[UciMove, ...]
+) -> list[Beat]:
+    """나쁜 수가 왜 나쁜지. 최선의 수와 견준 까닭을 먼저 쓰고, 없으면 이 수가 새로 만든 약점을 말한다."""
     side, enemy = SIDE_KO[facts.side], SIDE_KO[other(facts.side)]
     if facts.mate_in is not None and facts.mate_in < 0:
-        return Beat(speak=f"이대로면 {enemy}이 {-facts.mate_in}수 안에 체크메이트해요.")
+        return [Beat(speak=f"이대로면 {enemy}이 {-facts.mate_in}수 안에 체크메이트해요.")]
     if facts.material_delta_cp <= -100:
         pawns = -facts.material_delta_cp // 100
-        return Beat(speak=f"결국 {side}이 폰 {pawns}개 가치만큼 손해를 봐요.")
+        return [Beat(speak=f"결국 {side}이 폰 {pawns}개 가치만큼 손해를 봐요.")]
+    if reasons := reason_beats(why, shown, limit=2):
+        return reasons
     weakness = lasting_weakness(facts)
     if weakness is not None:
         factor, proof = weakness
         speak = headline(chess.Board(facts.fen_after), factor, proof)
-        return Beat(speak=speak, highlight=leds(factor.squares, HighlightTone.BAD))
-    return Beat(speak=_evaluation(facts))
+        return [Beat(speak=speak, highlight=leds(factor.squares, HighlightTone.BAD))]
+    return [Beat(speak=_evaluation(facts))]
 
 
 def lasting_weakness(facts: AnalysisFactBundle) -> tuple[Factor, TargetPressure] | None:
-    """기물을 잃지는 않지만 둔 쪽에 오래 남는 약점과, 그것을 겨누는 기물의 증명."""
+    """이 수 때문에 둔 쪽에 새로 생긴 약점과, 그것을 겨누는 기물의 증명.
+
+    두기 전부터 있던 약점이나 최선의 수를 두어도 똑같이 생기는 약점은 이 수가 나쁜 까닭이 아니다."""
     after = chess.Board(facts.fen_after)
+    best = facts.best_moves[0].move
+    already = _weak_points(facts, None)
+    anyway = _weak_points(facts, best) if best != facts.move else already
+    origins = {now: first for first, now in track(facts.fen_before, (facts.move,)).items()}
+
+    def is_new(kind: FactorKind, square: str) -> bool:
+        # 최선의 수를 두어도 같은 기물이나 같은 칸에 생기는 약점은 이 수 탓이 아니다
+        first = origins[square]
+        return (kind, first) not in already and not {(kind, first), (kind, f"@{square}")} & anyway
+
     for factor in position_factors(after):
-        if factor.kind in _LASTING_WEAKNESSES and factor.side is facts.side:
+        if factor.kind not in _LASTING_WEAKNESSES or factor.side is not facts.side:
+            continue
+        if factor.kind is FactorKind.KING_FILE:
+            if (factor.kind, factor.file) not in already | anyway:
+                return factor, prove(after, factor)
+            continue
+        new = tuple(ref for ref in factor.pieces if is_new(factor.kind, ref.square))
+        if new:
+            if factor.kind is FactorKind.ISOLATED_PAWN:  # 원래 고립돼 있던 폰은 빼고 말한다
+                factor = factor.model_copy(update={"pieces": new})
             return factor, prove(after, factor)
     return None
+
+
+def _weak_points(
+    facts: AnalysisFactBundle, move: UciMove | None
+) -> set[tuple[FactorKind, str | None]]:
+    """수를 두기 전(또는 다른 수를 둔 뒤)에도 둔 쪽에 있는 약점.
+
+    기물은 두기 전에 선 칸과 지금 선 칸(@)으로, 킹 쪽 줄은 파일로 적는다."""
+    board, moves = chess.Board(facts.fen_before), () if move is None else (move,)
+    for uci in moves:
+        board.push_uci(uci)
+    origins = {now: first for first, now in track(facts.fen_before, moves).items()}
+    found: set[tuple[FactorKind, str | None]] = set()
+    for factor in position_factors(board):
+        if factor.side is not facts.side:
+            continue
+        if factor.kind is FactorKind.KING_FILE:
+            found.add((factor.kind, factor.file))
+            continue
+        for ref in factor.pieces:
+            found |= {(factor.kind, origins[ref.square]), (factor.kind, f"@{ref.square}")}
+    return found
 
 
 def _alternative(facts: AnalysisFactBundle) -> Beat:
@@ -234,10 +369,15 @@ def _alternative(facts: AnalysisFactBundle) -> Beat:
     return Beat(speak=text, highlight=leds(best.squares, HighlightTone.GOOD))
 
 
-def _suggestion(facts: AnalysisFactBundle, demonstrate: bool) -> tuple[Beat, ...]:
+def _suggestion(facts: AnalysisFactBundle, request: BeatRequest) -> tuple[Beat, ...]:
+    demonstrate, why, advice = request.demonstrate, request.why, request.advice
     view = view_move(chess.Board(facts.fen_before), facts.move)
-    noun = josa(as_noun(view), "이/가")
-    text = fit(f"지금은 {noun} 가장 좋아요.", f"{noun} 가장 좋아요.")
+    if advice is not None and advice.similar:
+        noun = josa(as_noun(view), "을/를")
+        text = fit(f"지금은 {noun} 권해요.", f"{noun} 권해요.")
+    else:
+        noun = josa(as_noun(view), "이/가")
+        text = fit(f"지금은 {noun} 가장 좋아요.", f"{noun} 가장 좋아요.")
     beats = [move_beat(view, text, HighlightTone.GOOD, demonstrate=demonstrate)]
     if facts.game_end is not None:
         return (*beats, Beat(speak=_verdict(facts)))
@@ -249,11 +389,14 @@ def _suggestion(facts: AnalysisFactBundle, demonstrate: bool) -> tuple[Beat, ...
                 highlight=leds([view.dst, *targets], HighlightTone.GOOD),
             )
         )
+    if advice is None and why is not None and why.verdict is Verdict.CLOSE:
+        beats.append(Beat(speak=close_line(why)))
+    # 가장 뚜렷한 까닭 하나만 덧붙인다. 나머지는 '왜?'라고 물으면 말한다
+    beats += suggestion_beats(advice, why, (facts.move,) if demonstrate else ())
     if demonstrate:
         beats += _demonstration(facts, view.after, demonstrate)
     if facts.material_delta_cp >= 100 and facts.mate_in is None:
-        side, pawns = SIDE_KO[facts.side], facts.material_delta_cp // 100
-        beats.append(Beat(speak=f"이 수순이면 {side}이 폰 {pawns}개 가치를 벌어요."))
+        beats.append(_material_gain(facts))
     else:
         beats.append(
             Beat(speak=_evaluation(facts))

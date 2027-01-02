@@ -1,0 +1,22 @@
+{
+ "depth": 14,
+ "scan": 10,
+ "confirm": 2,
+ "even": 30,
+ "again": 0,
+ "worse": 50,
+ "share": 0.5,
+ "over": 0.05,
+ "least": 0.35,
+ "rare": 0.5,
+ "both": 0.2,
+ "tactic": 2.5,
+ "single": 0.15,
+ "spot": 0.5,
+ "near": 0.6,
+ "reasons": 2,
+ "facts": 2,
+ "worth": 0.9,
+ "plans": 2,
+ "ahead": 8
+}

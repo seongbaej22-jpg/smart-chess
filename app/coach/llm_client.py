@@ -22,7 +22,12 @@ from pydantic import BaseModel, ValidationError
 
 from app.coach import utterance as speech
 from app.coach.narration import narrate
-from app.coach.questions import LayerQuestion, read_question
+from app.coach.questions import (
+    LayerQuestion,
+    asks_about_shown_move,
+    asks_about_told_move,
+    read_question,
+)
 from app.coach.schemas import (
     Actor,
     BeatRequest,
@@ -285,6 +290,8 @@ class FallbackRuleCoach:
             # 방금 옮긴 칸을 좌표로도 말한 질문. 그 수는 이미 판에 놓여 있다.
             if squares <= {hand.uci[:2], hand.uci[2:4]} and hand.uci[2:4] in squares:
                 return RuleVerdict(bind_hand(request, "손 이동과 같은 좌표"), certain=True)
+        if asks_about_told_move(text) and (told := self._told_move(text, request)):
+            return told
         mention, actor = self._find_move(text, board, request)
         named = mention is not None
 
@@ -297,6 +304,8 @@ class FallbackRuleCoach:
             )
         if not named and (scope := _rollback_scope(text)):
             return _sure(CoachTool.ROLLBACK, "되돌리기 표현", rollback_scope=scope)
+        if not named and asks_about_shown_move(request):
+            return _sure(CoachTool.EXPLAIN_MOVE, "방금 말한 수의 까닭을 물음")
         asked = read_question(request)
         if asked is not None and (not named or asked.overrides_move):
             return _from_question(asked)
@@ -353,6 +362,27 @@ class FallbackRuleCoach:
         )
 
     # --- 내부 ---
+
+    def _told_move(self, text: str, request: RouterInput) -> RuleVerdict | None:
+        """수를 보여 준 뒤 좌표로 물은 까닭. 판이 나아갔어도 그 수를 두기 전 국면에서 읽는다."""
+        if request.shown_move is None or request.recent_hand_move is not None:
+            return None
+        fen = request.shown_fen or request.current_board_fen
+        board = chess.Board(fen)
+        found = speech.find_move(text, board)
+        if found is None or found.uci is None:
+            return None
+        actor = _actor(Side.WHITE if board.turn else Side.BLACK, request.user_side)
+        if found.uci == request.shown_move:
+            return _sure(CoachTool.EXPLAIN_MOVE, "방금 보여 준 수의 까닭을 물음", actor=actor)
+        if request.shown_fen is None or request.shown_fen == request.current_board_fen:
+            return None
+        if chess.Move.from_uci(found.uci) not in board.legal_moves:
+            return None
+        verdict = _sure(
+            CoachTool.WHAT_IF_MOVE, "보여 준 수 대신 둘 수를 물음", actor=actor, uci=found.uci
+        )
+        return RuleVerdict(verdict.decision.model_copy(update={"from_shown": True}), certain=True)
 
     def _find_move(
         self, text: str, board: chess.Board, request: RouterInput
