@@ -71,6 +71,7 @@ def main() -> None:
             rows = list(pool.map(_one, [(args.name, fen) for fen in data["boards"]]))
         print("점수", round(mean(r["score"] for r in rows), 1), "통과", sum(r["passes"] for r in rows), "판", len(rows))
         print("담은 몫(가운데 값)", median(r["cover"] for r in rows), "숨긴 까닭", sum(r["hidden"] for r in rows))
+        print("통과는 바꾸면 우세가 줄어든다는 뜻이지, 맞는 까닭이라는 뜻이 아닙니다(README의 첫머리).")
         result = {"rows": rows}
     if args.out:
         args.out.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
