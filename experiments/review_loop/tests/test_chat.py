@@ -199,6 +199,6 @@ async def test_minute_limits_are_waited_out_but_daily_ones_are_told(body: str, a
     if asked == 2:
         assert (await talk.send("왜?")).text == "네"
     else:
-        with pytest.raises(TutorError, match="한도"):
+        with pytest.raises(TutorError, match="1시간 0분" if "3600" in body else "한도"):
             await talk.send("왜?")
     assert len(sent) == asked

@@ -109,7 +109,7 @@ class OpenAiTalk(History):
             response.raise_for_status()
             return response.json()
         except httpx.HTTPStatusError as exc:
-            raise TutorError(_problem(exc.response.status_code)) from exc
+            raise TutorError(_used_up(exc.response) or _problem(exc.response.status_code)) from exc
         except (httpx.HTTPError, ValueError) as exc:
             raise TutorError("모델에 연결하지 못했습니다. 인터넷과 주소를 확인하세요.") from exc
 
@@ -129,14 +129,30 @@ def _pause(response: httpx.Response, tried: int) -> float | None:
         return RETRY_S * 2**tried
     if response.status_code != 429:
         return None
+    pause = _told_pause(response)
+    return None if pause is None or _daily(response) else pause + 0.5
+
+
+def _told_pause(response: httpx.Response) -> float | None:
     told = _RETRY_DELAY.search(response.text)  # Gemini는 본문에, 다른 곳은 머리말에 적는다
     try:
-        pause = float(told[1] if told else response.headers.get("retry-after", ""))
+        return float(told[1] if told else response.headers.get("retry-after", ""))
     except ValueError:
         return None
-    if "PerDay" in response.text or pause > MAX_PAUSE_S:
-        return None
-    return pause + 0.5
+
+
+def _daily(response: httpx.Response) -> bool:
+    pause = _told_pause(response)
+    return "PerDay" in response.text or "per day" in response.text or (pause is not None and pause > MAX_PAUSE_S)
+
+
+def _used_up(response: httpx.Response) -> str:
+    """하루 한도를 다 썼으면 언제 풀리는지까지 알린다."""
+    if response.status_code != 429 or not _daily(response):
+        return ""
+    minutes = round((_told_pause(response) or 0) / 60)
+    when = f" {minutes // 60}시간 {minutes % 60}분쯤 뒤에 풀립니다." if minutes else ""
+    return f"모델의 하루 사용 한도를 다 썼습니다.{when}"
 
 
 def _problem(status: int) -> str:
