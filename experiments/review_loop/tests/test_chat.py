@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from app.core.schemas import Side
 from app.tutor.connect import TutorSettings
 from app.tutor.desk import SHOW, Rejected
-from app.tutor.models import History, ModelTurn, ToolCall, ToolResult, ToolSpec
+from app.tutor.models import History, ModelTurn, ToolCall, ToolResult, ToolSpec, TutorError
 from app.tutor.openai_model import OpenAiModel
 from experiments.review_loop.ask import room as rooms
 from experiments.review_loop.ask import server
@@ -182,3 +182,23 @@ def test_page_plays_moves_and_answers(web: TestClient) -> None:
 def test_page_is_closed_to_other_sites(web: TestClient) -> None:
     assert web.post("/ask", json={"text": "왜?"}, headers={"origin": "http://evil.example"}).status_code == 403
     assert web.get("/state", headers={"host": "evil.example"}).status_code == 403
+
+
+@pytest.mark.parametrize(
+    ("body", "asked"),
+    [('{"details":[{"retryDelay": "0s"}]}', 2), ('{"quotaId":"PerDayPerProject","retryDelay": "0s"}', 1), ('{"retryDelay": "3600s"}', 1), ("", 1)],
+)
+async def test_minute_limits_are_waited_out_but_daily_ones_are_told(body: str, asked: int, monkeypatch: pytest.MonkeyPatch) -> None:
+    sent: list[int] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        sent.append(1)
+        return httpx.Response(429, text=body) if len(sent) == 1 else httpx.Response(200, json={"choices": [{"message": {"content": "네"}}]})
+
+    talk = OpenAiModel("m", "http://x/v1", transport=httpx.MockTransport(answer)).open("", TOOLS)
+    if asked == 2:
+        assert (await talk.send("왜?")).text == "네"
+    else:
+        with pytest.raises(TutorError, match="한도"):
+            await talk.send("왜?")
+    assert len(sent) == asked

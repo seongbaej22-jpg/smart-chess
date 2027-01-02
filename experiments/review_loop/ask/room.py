@@ -48,7 +48,7 @@ class Room:
         self._desk: ClaimDesk | None = None
         self._past: dict[str, Weighed] = {}
         self.tutor, self.problem = connect(
-            settings, engine, config=TutorConfig(max_rounds=8, timeout_s=150.0, depth=self._gauge.depth), guide=guide(self._make)
+            settings, engine, config=TutorConfig(max_rounds=8, timeout_s=240.0, depth=self._gauge.depth), guide=guide(self._make)
         )
         self.open(SPOTS["c6"].fen, "white")
 
