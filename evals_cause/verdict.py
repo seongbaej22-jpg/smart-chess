@@ -15,7 +15,7 @@ import argparse
 import json
 from collections.abc import Mapping
 from enum import StrEnum
-from math import comb
+from math import exp, fsum, lgamma, log
 from pathlib import Path
 from typing import Any
 
@@ -55,7 +55,13 @@ class Lined(BaseModel):
 
 def tail(hits: int, tries: int, rate: float) -> float:
     """rate로 tries번 해서 hits번 이상 맞을 확률."""
-    return sum(comb(tries, k) * rate**k * (1 - rate) ** (tries - k) for k in range(hits, tries + 1))
+    if rate <= 0 or rate >= 1:
+        return float(hits <= (tries if rate >= 1 else 0))
+    # 문항이 천 개를 넘으면 조합의 수가 float에 담기지 않아 로그로 더한다
+    ways = lgamma(tries + 1)
+    return fsum(
+        exp(ways - lgamma(k + 1) - lgamma(tries - k + 1) + k * log(rate) + (tries - k) * log(1 - rate)) for k in range(hits, tries + 1)
+    )
 
 
 def sign_test(up: int, down: int) -> float:
@@ -88,9 +94,11 @@ def needed(up: int, down: int, items: int) -> int | None:
     if up == down:
         return None
     share, split = max(up, down) / (up + down), (up + down) / items
+    least = 0  # 이만큼 한쪽으로 갈려야 차이라고 한다. 문항이 늘면 늘 뿐 줄지 않아 이어서 센다
     for tries in range(5, MANY):
-        least = next((k for k in range(tries // 2 + 1, tries + 1) if 2 * tail(k, tries, 0.5) < CHANCE), None)
-        if least is not None and tail(least, tries, share) >= POWER:
+        while 2 * tail(least, tries, 0.5) >= CHANCE:
+            least += 1
+        if tail(least, tries, share) >= POWER:
             return round(tries / split)
     return None
 
@@ -137,6 +145,8 @@ def main() -> None:
         print(f"{got.verdict}: {got.items}문항 중 {got.before} → {got.after} (뒤에서만 {got.up}, 앞에서만 {got.down}), 우연일 확률 {got.chance}")
         if got.verdict is Verdict.SAME and got.needed:
             print(f"이 비율이 진짜인지 확인하려면 문항이 {got.needed}개쯤 필요합니다.")
+        elif got.verdict is Verdict.SAME and got.up != got.down:
+            print(f"차이가 너무 작아, 갈린 문항을 {MANY}개 모아도 확인하기 어렵습니다.")
     else:
         found = list(passes(args.result).values())
         line = against(sum(found), len(found), args.line)

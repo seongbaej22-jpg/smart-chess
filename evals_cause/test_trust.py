@@ -26,6 +26,11 @@ def test_clear_gaps_are_called() -> None:
     assert compare(*_split(0, 7, 7, 20)).verdict is Verdict.WORSE
 
 
+def test_nearly_even_gaps_do_not_overflow() -> None:
+    got = compare(*_split(12, 13, 20, 69))
+    assert (got.verdict, got.needed) == (Verdict.SAME, None)
+
+
 def test_trying_many_methods_makes_luck_likelier() -> None:
     before, after = _split(7, 0, 7, 20)
     assert compare(before, after, tried=6).verdict is Verdict.SAME
