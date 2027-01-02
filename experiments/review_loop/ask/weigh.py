@@ -120,7 +120,8 @@ class Scales:
             mine = Line((claim.move, *rest.moves), -rest.cp)
         sheet = Sheet(claim, Link.WHOLE, best, mine, foil, answer=mine.moves[1] if len(mine.moves) > 1 else None, soft=soft)
         against = foil or best
-        pays = against.win - (soft or mine).win <= self.gauge.near
+        met = mine if effect is not None and effect.idea is not None else soft or mine  # 이름을 댄 뜻은, 정해 준 응수 뒤에도 남는지를 묻는다
+        pays = against.win - met.win <= self.gauge.near
         if effect is None:
             return _with(sheet, broken=Link.WHOLE if pays else Link.BEST)
         named = effect.idea is not None and not effect.never and effect.relation is not Relation.TAKES
@@ -242,9 +243,10 @@ class Scales:
         if any(by in (None, m.from_square) for m in chances(effect, board)):
             return 1
         for move in board.legal_moves:
-            if by in (None, move.from_square) and not _loses(board, move) and (later := skip(after(board, move.uci()))) is not None:
-                if any(by is None or m.from_square == move.to_square for m in chances(effect, later)):
-                    return 2
+            if by not in (None, move.from_square) or _loses(board, move) or (later := skip(after(board, move.uci()))) is None:
+                continue
+            if any(by is None or m.from_square == move.to_square for m in chances(effect, later)):
+                return 2
         return 3
 
     async def _fixed(self, then: chess.Board, found: concept.Sign | None, side: chess.Color) -> tuple[int, int] | None:

@@ -28,7 +28,7 @@ _QUICK = Gauge(depth=14, wide=12)
 _C6 = SPOTS["c6"].fen
 _TAKE: dict[str, Any] = {
     "start": "now", "pass_first": False, "moves": ["a6a5", "d1c2", "e8g8"], "move": "c2c6", "reply": "", "foil": "",
-    "relation": "takes", "never": False, "square": "c6", "piece": "", "file": "",
+    "relation": "takes", "never": False, "square": "c6", "piece": "", "idea": "none", "file": "",
 }  # fmt: skip
 
 
@@ -77,6 +77,15 @@ async def test_filled_slots_come_back_as_a_measured_verdict(desk: ClaimDesk) -> 
     # 재면서 본 수순은 판에서 바로 보여 줄 수 있다
     moves = [*_TAKE["moves"], *found["lines"]["mine"]["moves"][:3]]
     assert await desk.admit(_show("비숍이 나와서 룩을 쫓아요.", moves, ("1", "costly"))[1])
+
+
+async def test_named_ideas_are_checked_against_the_board(desk: ClaimDesk) -> None:
+    told = {**_TAKE, "relation": "stands", "idea": "hole", "square": "e5", "piece": "knight", "move": "f3e5"}
+    wrong = json.loads(await desk.call(WEIGH, told))
+    assert wrong["verdict"] == "not_so" and "f6" in wrong["facts"]
+    right = json.loads(await desk.call(WEIGH, {**_TAKE, "relation": "hits", "idea": "backward", "move": "f1c1"}))
+    assert right["verdict"] == "works" and "뒤처진 c6 폰" in right["claim"]
+    assert any("c6" in plan["text"] for plan in json.loads(await desk.call(READ, {k: _TAKE[k] for k in ("start", "pass_first", "moves")}))["plans"])
 
 
 async def test_answers_against_the_measure_are_sent_back(desk: ClaimDesk) -> None:

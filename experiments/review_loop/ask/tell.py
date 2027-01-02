@@ -135,7 +135,8 @@ def _next(sheet: Sheet, then: chess.Board) -> str:
         if sheet.at_once or sheet.idle is None:
             return f"이 폰을 공격하면 {foe}은 {josa(piece(then, guards[0]), '으로/로')} 계속 지켜야 해서 그 기물이 묶여요. " if guards else f"이 폰을 공격하면 {foe}은 기물을 써서 지켜야 해요. "
         assert idle is not None
-        return f"{josa(me, '은/는')} 다음에 {_go(idle, sheet.idle.moves[0])} 이 폰을 공격하려고 해요. "
+        behind = "이 수는 공격에 힘을 보태요. " if sheet.before else ""
+        return f"{behind}{josa(me, '은/는')} 다음에 {_go(idle, sheet.idle.moves[0])} 이 폰을 공격하려고 해요. "
     return "" if sheet.at_once or sheet.idle is None or idle is None else f"{josa(me, '은/는')} 다음에 {_go(idle, sheet.idle.moves[0])} 자리를 넓히려고 해요. "
 
 

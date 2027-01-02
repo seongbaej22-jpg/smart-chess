@@ -22,7 +22,8 @@ from app.tutor.desk import TOOLS as BOARD_TOOLS
 from app.tutor.models import ToolSpec
 from app.tutor.tutor import Guide
 from experiments.review_loop.ask.claim import Claim, from_json
-from experiments.review_loop.ask.effect import Relation, wish
+from experiments.review_loop.ask.effect import Idea, Relation, wish
+from experiments.review_loop.ask.read import read
 from experiments.review_loop.ask.tell import standing, tell
 from experiments.review_loop.ask.weigh import Gauge, Line, Link, Scales, Sheet
 from experiments.review_loop.engine import RememberingEngine
@@ -33,6 +34,7 @@ WEIGH, READ = "weigh_claim", "read_position"
 
 VERDICTS = {
     Link.LEGAL: ("illegal", "둘 수 없는 수다"),
+    Link.SEEN: ("not_so", "판이 그 이름과 다르다. 약한 칸이나 뒤처진 폰이 아니다. facts에 그 까닭이 있다"),
     Link.LINKED: ("unrelated", "이 수와 그 뜻이 이어지지 않는다. 이 수가 없어도 되거나, 이 수로는 안 되거나, 막을 일이 아니다"),
     Link.HOLDS: ("blocked", "상대가 잘 받으면 이루어지지 않는다"),
     Link.WORTH: ("pointless", "이룰 수는 있지만 이루어도 좋아지는 것이 없다"),
@@ -57,7 +59,8 @@ SYSTEM = """\
 3. 판정(verdict)이 가리키는 곳, 곧 처음 끊긴 고리로 답한다. 그 까닭은 함께 온 수순에서 찾는다.
 
 추상적인 말
-- "주도권", "공간", "압박", "편하게 두려고" 같은 말은 그래서 누가 무엇을 하게 되는지로 바꾸어 잰다. 공간은 상대 기물이 못 가는 칸으로, 압박은 잡으려는 기물로, 주도권은 상대가 막아야만 하는 위협으로 바꾼다.
+- 약한 칸, 뒤처진 폰, 공간은 idea를 채워 잰다. 이름이 판과 다르면(not_so) 왜 다른지부터 말한다.
+- "주도권", "압박", "편하게 두려고" 같은 말은 그래서 누가 무엇을 하게 되는지로 바꾸어 잰다. 압박은 잡으려는 기물로, 주도권은 상대가 막아야만 하는 위협으로 바꾼다.
 - 판이 왜 좋은지, 어디를 노리는지, 무슨 계획이 있는지 물으면 read_position을 먼저 본다.
 - 거꾸로 잰 사실을 말할 때는 그래서 왜 좋은지까지 잇는다. "폰을 쫓는다"에서 멈추지 말고 그 결과 무엇이 달라지는지 말한다.
 - 바꿀 수 없는 말이면 판에서 확인하지 못했다고 솔직히 말하고, 확인한 데까지만 말한다.
@@ -121,6 +124,11 @@ TOOLS = (
             never={"type": "boolean", "description": "true면 그 일을 상대가 못 하게 하려는 뜻이다. 그때는 관계를 상대 쪽에서 적는다"},
             square=_text('takes, hits, stands의 칸. 없으면 ""'),
             piece=_text('그 일을 하는 기물의 종류. trades면 맞바꾸는 기물. 상관없으면 ""', "", *(name for name in chess.PIECE_NAMES if name)),
+            idea=_text(
+                "사용자가 그 일을 부르는 이름. hole: 약한 칸이나 전초기지에 기물을 세운다(stands). backward: 뒤처진 폰을 공격하거나 잡거나 못 나오게 한다(hits, takes, stands+never). "
+                "space: 폰을 square까지 밀어 공간을 넓힌다(stands). 판이 그 이름의 정의에 맞는지도 함께 잰다. 그런 이름을 말하지 않았으면 none",
+                "none", *(i.value for i in Idea),
+            ),
             file=_text('opens의 파일. 없으면 ""', "", *chess.FILE_NAMES),
         ),
     ),
@@ -282,11 +290,16 @@ class ClaimDesk(Desk):
         if not isinstance(self._engine, RememberingEngine):
             raise Rejected("이 도구는 지금 쓸 수 없습니다. best_moves를 쓰세요")
         parts = await framed(self._engine, board.fen(), {}) if any(board.legal_moves) else []
+        plans = await read(self._scales, board) if any(board.legal_moves) else []
+        both = {"plans": [{"side": "백" if p.who else "흑", "text": p.text, "move": p.claim.move, "pass_first": p.who != board.turn} for p in plans]} if plans else {}
+        for plan in plans:
+            if plan.sheet.mine is not None and plan.who == board.turn:
+                self._learn(board, plan.sheet.mine.moves[:8])
         if not parts:
-            return {"reading": "어느 쪽이 뚜렷이 좋지 않거나, 서로 잡는 도중이라 판의 모양으로 말할 것이 없다"}
+            return {**both, "reading": "어느 쪽이 뚜렷이 좋지 않거나, 서로 잡는 도중이라 판의 모양으로 말할 것이 없다"}
         for part in parts:
             self._learn(board, part.line)
-        return {"to_move": "백" if board.turn else "흑", "reading": [{"title": p.title, "text": p.text, "moves": list(p.line[:8])} for p in parts]}
+        return {**both, "to_move": "백" if board.turn else "흑", "reading": [{"title": p.title, "text": p.text, "moves": list(p.line[:8])} for p in parts]}
 
 
 def guide(make: Callable[..., Desk]) -> Guide:
@@ -316,6 +329,7 @@ def _claim(board: chess.Board, told: Mapping[str, Any]) -> Claim:
     if relation != "none":
         who = board.turn is not never  # 막으려는 일은 상대가 하는 일이다
         effect = {"relation": relation, "who": "white" if who else "black", "never": never, **{k: told.get(k) or None for k in ("square", "piece", "file")}}
+        effect["idea"] = told.get("idea") if told.get("idea") not in (None, "", "none") else None
     slots = {k: _uci(told[k]) if told.get(k) else None for k in ("move", "reply", "foil")}
     try:
         return from_json({"fen": board.fen(), "effect": effect, **slots})

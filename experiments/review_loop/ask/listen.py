@@ -206,7 +206,7 @@ def _promise(idea: Idea, named: chess.Square | None, board: chess.Board, move: s
     spots = [s for s in (squares_in(meant) or squares_in(text)) if s not in own]
     spot = named if named is not None else spots[-1] if spots else None
     never = _NEVER.search(text) is not None or _GUARD.search(text) is not None
-    then = after(board, move) if step is not None and step in board.legal_moves else board
+    then = after(board, step.uci()) if step is not None and step in board.legal_moves else board
     if idea is Idea.SPACE:
         if never and not re.search(r"넓|빼앗|뺏|좁|답답|갑갑", text):
             return None

@@ -29,7 +29,7 @@ class Answer:
     text: str
     claim: Claim
     sheet: Sheet | None = None
-    asked: bool = False  # 넓은 말이라 되물었다
+    barred: bool = False  # 둘 수 없는 수를 말했다
 
 
 class Talk:
@@ -42,13 +42,13 @@ class Talk:
         heard = self.ear.hear(text, self.claim)
         board = heard.claim.board
         if heard.barred is not None:
-            return Answer(barred(board, *heard.barred), heard.claim)
+            return Answer(barred(board, *heard.barred), heard.claim, barred=True)
         if heard.options:
             names = [given(board, uci).removesuffix("면") for uci in heard.options[:3]]
             return Answer(f"어느 수를 말씀하시는 거예요? {', '.join(f'{n}면' for n in names)} 중에 골라 주세요.", heard.claim)
         if heard.ask:
             self.claim = heard.claim  # 말한 수는 기억해 두고, 다음 말에서 뜻만 채운다
-            return Answer(heard.ask, heard.claim, asked=True)
+            return Answer(heard.ask, heard.claim)
         if heard.vague:
             return Answer("어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.", heard.claim)
         self.claim = heard.claim

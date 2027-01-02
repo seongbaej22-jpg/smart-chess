@@ -1,6 +1,6 @@
 """대화 하나를 통째로 받아, 한마디마다 무엇을 알아들었고 어떻게 판정했는지까지 돌려준다. LLM 없이 엔진만 쓴다.
 
-채점기와 화면이 함께 쓰는 입출력이다.
+채점하는 쪽은 reply(Talk, 설정) → list[Reply]를 부른다. 설정은 depth, wide, near만 읽는다.
 
     python -m experiments.review_loop.ask.answer "FEN" "c5 약한 칸을 차지하려고 나이트를 b3으로 보냈어" "상대가 a5로 밀면?"
 """
@@ -9,62 +9,76 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import json
-from collections.abc import Sequence
+import os
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 import chess
 
 from app.analyzer.stockfish_engine import StockfishEngine
+from evals_cause.dialogue.contract import Idea as Word
+from evals_cause.dialogue.contract import Meant, Reply, Verdict
+from evals_cause.dialogue.contract import Talk as Told
 from experiments.review_loop.ask.concept import IDEA_KO
 from experiments.review_loop.ask.effect import Idea, Relation
 from experiments.review_loop.ask.talk import Answer, Talk
 from experiments.review_loop.ask.weigh import Gauge, Link
 from experiments.review_loop.engine import RememberingEngine
 
-ASKED, UNREAD = "되묻는다", "못 알아들었다"
-VERDICT = {
-    Link.LEGAL: "둘 수 없다", Link.SEEN: "판이 말과 다르다", Link.LINKED: "수와 이어지지 않는다", Link.HOLDS: "상대가 막는다",
-    Link.BEST: "얻는 것보다 잃는 것이 크다", Link.WHOLE: "통한다",
+_VERDICT = {
+    Link.LEGAL: Verdict.UNTRUE, Link.SEEN: Verdict.UNTRUE, Link.LINKED: Verdict.UNLINKED,
+    Link.HOLDS: Verdict.STOPPED, Link.BEST: Verdict.COSTLY, Link.WHOLE: Verdict.WORKS,
 }  # fmt: skip
 
 
-def told(answer: Answer, near: float = Gauge().near) -> dict[str, Any]:
-    """{text, meant: {idea, spot, move, reply}, verdict, stop}"""
+def told(answer: Answer, fen: str, near: float) -> Reply:
     claim, sheet, effect = answer.claim, answer.sheet, answer.claim.effect
-    spot = None if effect is None or effect.square is None else effect.square
+    spot = None if effect is None else effect.square
     if effect is not None and spot is not None and effect.idea is Idea.BACKWARD and effect.relation is Relation.STANDS:
         spot -= 8 if effect.who == chess.WHITE else -8  # 못 나오게 하려는 칸이 아니라 폰의 칸을 적는다
-    meant = {
-        "idea": IDEA_KO[effect.idea] if effect is not None and effect.idea is not None else None,
-        "spot": None if spot is None else chess.square_name(spot), "move": claim.move, "reply": claim.reply,
-    }  # fmt: skip
+    meant = Meant(
+        idea=Word(IDEA_KO[effect.idea]) if effect is not None and effect.idea is not None else None,
+        spot=None if spot is None else chess.square_name(spot), move=claim.move, reply=claim.reply,
+    )  # fmt: skip
     if sheet is None:
-        return {"text": answer.text, "meant": meant, "verdict": ASKED if answer.asked else UNREAD, "stop": None}
+        return Reply(text=answer.text, meant=meant, verdict=Verdict.UNTRUE if answer.barred else Verdict.ASK)
     broken = sheet.broken
     if broken is Link.WORTH:  # 이루어도 쓸모없다는 말은 수가 괜찮은지로 나눈다
         broken = Link.WHOLE if sheet.lost <= near else Link.BEST
-    return {"text": answer.text, "meant": meant, "verdict": VERDICT[broken], "stop": sheet.answer if broken is Link.HOLDS else None}
+    line: tuple[str, ...] = ()
+    if claim.fen == fen and sheet.mine is not None and claim.move is not None:
+        pushed = sheet.follow is not None and sheet.answer is not None and broken is not Link.HOLDS and not (effect is not None and effect.never)
+        line = (claim.move, sheet.answer or "", *sheet.follow.moves) if pushed and sheet.follow is not None else sheet.mine.moves
+    return Reply(text=answer.text, meant=meant, verdict=_VERDICT[broken], stop=sheet.answer if broken is Link.HOLDS else None, line=line[:8])
 
 
-async def converse(engine: StockfishEngine, fen: str, turns: Sequence[str], gauge: Gauge | None = None) -> list[dict[str, Any]]:
+async def converse(engine: StockfishEngine, fen: str, turns: Sequence[str], gauge: Gauge | None = None) -> list[Reply]:
     """fen은 사람이 수를 두기 전의 판이고, 사람이 둘 차례다."""
-    talk = Talk(engine, chess.Board(fen), gauge=gauge)
-    return [told(await talk.say(text)) for text in turns]
+    talk, start = Talk(engine, chess.Board(fen), gauge=gauge), chess.Board(fen).fen()
+    return [told(await talk.say(text), start, (gauge or Gauge()).near) for text in turns]
 
 
-async def _main() -> None:
+def reply(talk: Told, config: Mapping[str, Any]) -> list[Reply]:
+    """봉인된 문항이 디스크에 남지 않도록, ASK_STORE를 정하지 않으면 메모리에만 기억한다."""
+    gauge = Gauge(**{k: config[k] for k in ("depth", "wide", "near") if k in config})
+
+    async def once() -> list[Reply]:
+        async with RememberingEngine(Path(os.environ.get("ASK_STORE") or ":memory:")) as engine:
+            return await converse(engine, talk.fen, talk.turns, gauge)
+
+    return asyncio.run(once())
+
+
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("fen")
     parser.add_argument("turns", nargs="+")
-    parser.add_argument("--depth", type=int, default=18)
-    parser.add_argument("--store", type=Path, default=Path.home() / ".cache" / "smart-chess" / "ask.sqlite")
+    parser.add_argument("--depth", type=int, default=Gauge().depth)
     args = parser.parse_args()
-    async with RememberingEngine(args.store) as engine:
-        for text, one in zip(args.turns, await converse(engine, args.fen, args.turns, Gauge(depth=args.depth)), strict=True):
-            print(f"Q. {text}\n{json.dumps(one, ensure_ascii=False, indent=1)}\n")
+    for text, one in zip(args.turns, reply(Told(id="cli", fen=args.fen, turns=args.turns), {"depth": args.depth}), strict=True):
+        print(f"Q. {text}\nA. {one.text}\n   {one.verdict.value} {one.meant.model_dump()} {one.stop or ''}\n")
 
 
 if __name__ == "__main__":
-    asyncio.run(_main())
+    main()
