@@ -3,6 +3,8 @@
 의도, 걱정, 반박은 모두 "누가 무엇을 하게 된다" 또는 "못 하게 된다"로 옮길 수 있다. 여기서는 그 "무엇"을 여섯 가지 관계로만
 나타내고, 부정은 따로 둔다. 그래서 '지킨다'는 '상대가 못 잡는다'이고, '막는다'는 '상대가 거기 못 선다'이다.
 관계마다 어떤 수가 그것을 이루는지를 판만 보고 정하므로, 말로 한 의도를 엔진에 물을 수 있다.
+
+약한 칸, 뒤처진 폰, 공간은 새 관계가 아니라 관계에 붙는 이름이다. 이름이 붙으면 판이 그 이름의 정의(concept.py)에 맞는지도 잰다.
 """
 
 from __future__ import annotations
@@ -30,6 +32,12 @@ class Relation(StrEnum):
     CASTLES = "castles"
 
 
+class Idea(StrEnum):
+    HOLE = "hole"  # 약한 칸에 나이트나 비숍이 선다
+    BACKWARD = "backward"  # 뒤처진 폰을 공격하거나 잡거나, 못 나오게 한다
+    SPACE = "space"  # square까지 폰을 밀어 상대 기물이 쓰던 칸을 빼앗는다
+
+
 @dataclass(frozen=True)
 class Effect:
     relation: Relation
@@ -38,6 +46,7 @@ class Effect:
     kind: chess.PieceType | None = None
     file: int | None = None
     never: bool = False  # 그 일이 일어나지 않게 한다
+    idea: Idea | None = None  # 그 일을 부르는 이름
 
 
 def happens(effect: Effect, board: chess.Board, move: chess.Move) -> bool:
@@ -51,6 +60,8 @@ def happens(effect: Effect, board: chess.Board, move: chess.Move) -> bool:
         return board.is_capture(move) and board.piece_type_at(move.to_square) == effect.kind == mover and best_exchange(after(board, move.uci()), move.to_square) > 0
     if effect.relation is Relation.STANDS:
         if move.to_square != spot or effect.kind not in (None, mover):
+            return False
+        if effect.idea is Idea.HOLE and effect.kind is None and mover not in (chess.KNIGHT, chess.BISHOP):
             return False
         return not _hangs(board, move)
     then = after(board, move.uci())
@@ -97,11 +108,18 @@ def said(effect: Effect, board: chess.Board) -> str:
     who = josa(side_name(effect.who), "이/가")
     actor = f"{side_name(effect.who)}의 {josa(kind_name(effect.kind), '이/가')}" if effect.kind else who
     spot = effect.square
+    if effect.idea is Idea.SPACE:
+        return f"{who} {'' if spot is None else f'{chess.square_name(spot)}까지 폰을 밀어 '}공간을 넓히"
+    if effect.idea is Idea.HOLE:
+        return f"{actor} 약한 칸 {josa(chess.square_name(spot or 0), '을/를')} 차지하"
+    if effect.idea is Idea.BACKWARD and effect.relation is Relation.STANDS:
+        return f"{who} 뒤처진 폰을 {josa(chess.square_name(spot or 0), '으로/로')} 밀"
+    late = "뒤처진 " if effect.idea is Idea.BACKWARD else ""
     match effect.relation:
         case Relation.TAKES:
-            return f"{actor} {josa(piece(board, spot), '을/를')} 잡"
+            return f"{actor} {late}{josa(piece(board, spot), '을/를')} 잡"
         case Relation.HITS:
-            return f"{actor} {josa(piece(board, spot), '을/를')} 공격하"
+            return f"{actor} {late}{josa(piece(board, spot), '을/를')} 공격하"
         case Relation.STANDS:
             return f"{actor} {josa(chess.square_name(spot or 0), '으로/로')} 가"
         case Relation.OPENS:
@@ -117,13 +135,13 @@ def wish(effect: Effect, board: chess.Board) -> str:
     stem = said(effect, board)
     if effect.never:
         return f"{stem}지 못하게 하려는"
-    return stem + ("으려는" if _closed(stem) and not stem.endswith("열") else "려는")
+    return stem + ("으려는" if _closed(stem) and not stem.endswith(("열", "밀")) else "려는")
 
 
 def done(effect: Effect, board: chess.Board) -> str:
     """뒤에 '수 있어요'를 붙이는 말: '백이 c6 폰을 잡을'."""
     stem = said(effect, board)
-    if stem.endswith("열"):
+    if stem.endswith(("열", "밀")):
         return stem
     return stem + "을" if _closed(stem) else stem[:-1] + chr(ord(stem[-1]) + 8)
 
@@ -132,4 +150,4 @@ def _closed(stem: str) -> bool:
     return (ord(stem[-1]) - ord("가")) % 28 != 0
 
 
-__all__ = ["SOUND", "Effect", "Relation", "chances", "done", "happens", "helps", "said", "wish"]
+__all__ = ["SOUND", "Effect", "Idea", "Relation", "chances", "done", "happens", "helps", "said", "wish"]

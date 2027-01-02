@@ -13,10 +13,11 @@ from pathlib import Path
 import chess
 
 from app.analyzer.stockfish_engine import StockfishEngine
+from experiments.review_loop.ask import concept
 from experiments.review_loop.ask.claim import Claim
 from experiments.review_loop.ask.listen import Ear
 from experiments.review_loop.ask.tell import barred, tell
-from experiments.review_loop.ask.weigh import Gauge, Scales, Sheet
+from experiments.review_loop.ask.weigh import Gauge, Link, Scales, Sheet
 from experiments.review_loop.engine import RememberingEngine
 from experiments.review_loop.words import given
 
@@ -28,12 +29,14 @@ class Answer:
     text: str
     claim: Claim
     sheet: Sheet | None = None
+    asked: bool = False  # 넓은 말이라 되물었다
 
 
 class Talk:
     def __init__(self, engine: StockfishEngine, start: chess.Board, line: tuple[str, ...] = (), topic: chess.Square | None = None, gauge: Gauge | None = None) -> None:
         self.ear, self.scales = Ear(start, line, topic), Scales(engine, gauge)
         self.claim: Claim | None = None
+        self.shown: set[concept.Sign] = set()  # 이미 설명한 약점
 
     async def say(self, text: str) -> Answer:
         heard = self.ear.hear(text, self.claim)
@@ -43,12 +46,18 @@ class Talk:
         if heard.options:
             names = [given(board, uci).removesuffix("면") for uci in heard.options[:3]]
             return Answer(f"어느 수를 말씀하시는 거예요? {', '.join(f'{n}면' for n in names)} 중에 골라 주세요.", heard.claim)
+        if heard.ask:
+            self.claim = heard.claim  # 말한 수는 기억해 두고, 다음 말에서 뜻만 채운다
+            return Answer(heard.ask, heard.claim, asked=True)
         if heard.vague:
             return Answer("어떤 수로 무엇을 하려는 생각인지 잘 못 알아들었어요. 기물이나 칸을 함께 말씀해 주세요.", heard.claim)
         self.claim = heard.claim
         sheet = await self.scales.weigh(heard.claim)
         self.ear.follow(heard.claim.fen, [line.moves for line in (sheet.mine, sheet.best, sheet.other) if line is not None and line.moves])
-        return Answer(tell(sheet, heard.fresh), heard.claim, sheet)
+        known = sheet.sign in self.shown
+        if sheet.sign is not None and sheet.broken is Link.WHOLE:
+            self.shown.add(sheet.sign)
+        return Answer(tell(sheet, heard.fresh, heard.again, known), heard.claim, sheet)
 
 
 async def _main() -> None:

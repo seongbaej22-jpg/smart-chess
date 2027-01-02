@@ -60,7 +60,8 @@ def test_unread_intention_does_not_borrow_the_last_one() -> None:
     first = ear.hear("나이트를 쫓으려고 b4로 밀면?").claim
     assert first.effect is not None
     assert ear.hear("비숍을 e2로 빼서 나이트 막으면 안 되나?", first).vague
-    assert ear.hear("그냥 편하게 두려고 a3으로 민 거야", first).vague
+    broad = ear.hear("그냥 편하게 두려고 a3으로 민 거야", first)
+    assert broad.ask and broad.claim.effect is None
 
 
 def test_blocking_and_guarding_are_what_the_opponent_cannot_do() -> None:

@@ -1,6 +1,6 @@
 """주장이 어디까지 참인지 잰다. 어떤 말이든 같은 사슬을 같은 차례로 묻는다.
 
-1. 둘 수 있나.
+1. 둘 수 있나. 약한 칸이나 뒤처진 폰이라는 이름을 댔으면, 판이 그 정의에 맞나.
 2. 상대가 쉬면 정말 그 일이 생기나, 그리고 이 수 덕분인가. 아니면 뜻과 수가 이어져 있지 않다.
 3. 상대가 가장 잘 받아도 생기나. 아니면 막힌다.
 4. 생기면 좋은가. 아니면 이룰 값어치가 없다.
@@ -13,23 +13,26 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import IntEnum
+from statistics import median
 
 import chess
 
 from app.analyzer.fact_extractor import best_exchange
 from app.analyzer.stockfish_engine import StockfishEngine
+from experiments.review_loop.ask import concept
 from experiments.review_loop.ask.claim import Claim
-from experiments.review_loop.ask.effect import Effect, Relation, chances, happens, helps
+from experiments.review_loop.ask.effect import Effect, Idea, Relation, chances, happens, helps
 from experiments.review_loop.evidence import after, skip, win
 
 
 class Link(IntEnum):
     LEGAL = 1
-    LINKED = 2
-    HOLDS = 3
-    WORTH = 4
-    BEST = 5
-    WHOLE = 6  # 끊긴 데가 없다
+    SEEN = 2  # 판이 말한 이름의 정의와 다르다
+    LINKED = 3
+    HOLDS = 4
+    WORTH = 5
+    BEST = 6
+    WHOLE = 7  # 끊긴 데가 없다
 
 
 @dataclass(frozen=True)
@@ -60,6 +63,8 @@ class Sheet:
     there: Line | None = None  # 그 대목에서 가장 좋은 수순
     other: Line | None = None  # 같은 뜻을 가진 더 나은 수
     soft: Line | None = None  # 주장에서 정한 응수 말고, 상대의 가장 좋은 응수
+    sign: concept.Sign | None = None  # 이름을 댄 주장에서, 판에 정말 있는 그것
+    fixed: tuple[int, int] | None = None  # 이 수를 둔 뒤의 점수와, 거기서 그 약점만 고쳤을 때의 점수
 
     @property
     def lost(self) -> float:
@@ -118,7 +123,17 @@ class Scales:
         pays = against.win - (soft or mine).win <= self.gauge.near
         if effect is None:
             return _with(sheet, broken=Link.WHOLE if pays else Link.BEST)
-        sheet = await (self._deny(sheet, then, effect) if effect.never else self._reach(sheet, then, effect))
+        named = effect.idea is not None and not effect.never and effect.relation is not Relation.TAKES
+        if effect.idea is not None:
+            found = concept.sign(then, effect) or concept.sign(board, effect)
+            sheet = _with(sheet, sign=found)
+            if found is None and effect.idea is not Idea.SPACE:
+                return _with(sheet, broken=Link.SEEN)
+        sheet = await (self._deny(sheet, then, effect) if effect.never else self._name(sheet, then, effect) if named else self._reach(sheet, then, effect))
+        if sheet.broken is Link.HOLDS and named and not pays and sheet.answer and not concept.answers(board, claim.move, sheet.answer, effect):
+            sheet = _with(sheet, broken=Link.BEST)  # 뜻을 막은 것이 아니라 다른 데서 더 큰 것을 얻는다
+        if sheet.broken is Link.HOLDS and effect.idea is not None and soft is not None and mine.win - soft.win > self.gauge.near:
+            sheet = _with(sheet, broken=Link.WHOLE)  # 그렇게 막으면 상대가 더 큰 것을 잃는다
         if sheet.broken is Link.WHOLE and not pays:
             sheet = _with(sheet, broken=Link.BEST)
         if sheet.broken is not Link.WHOLE or best.win - mine.win > self.gauge.near:
@@ -158,6 +173,91 @@ class Scales:
         if idle is not None and spare is not None and spare.win - idle.win > self.gauge.near:
             return _with(sheet, broken=Link.WORTH)  # 차례가 와도 그 일보다 나은 일이 있다
         return sheet
+
+    async def _name(self, sheet: Sheet, then: chess.Board, effect: Effect) -> Sheet:
+        """약한 칸, 뒤처진 폰, 공간을 쓰려는 일. 위협이 아니라 오래가는 것이라, 상대가 받은 뒤에도 남는지로 잰다."""
+        board, mine = sheet.claim.board, sheet.mine
+        assert sheet.claim.move is not None and mine is not None
+        move, side = chess.Move.from_uci(sheet.claim.move), board.turn
+        if effect.idea is Idea.SPACE and effect.square is not None and concept.rank_of(effect.square, side) < 3:
+            return _with(sheet, at_once=True, broken=Link.LINKED)  # 아직 제 진영 안이다
+        if happens(effect, board, move):
+            sheet = _with(sheet, at_once=True)
+            sheet = _with(sheet, fixed=await self._fixed(then, sheet.sign, side))
+            return sheet if concept.kept(board, mine.moves, effect) else _with(sheet, broken=Link.HOLDS)
+        if effect.relation is Relation.STANDS and move.from_square == effect.square:
+            return _with(sheet, broken=Link.LINKED)  # 이미 선 자리를 떠난다
+        if move.to_square == effect.square and effect.kind in (None, board.piece_type_at(move.from_square)):
+            return _with(sheet, broken=Link.HOLDS)  # 그 자리에 갔지만 거저 잡힌다
+        free = skip(then)
+        near = 3 if free is None else min(self._steps(free, effect), self._steps(free, effect, move.to_square))
+        was, own = self._steps(board, effect), self._steps(board, effect, move.from_square)
+        now_own = 3 if free is None else self._steps(free, effect, move.to_square)
+        helped = helps(effect, board, move)
+        if was == 1:
+            sheet = _with(sheet, before=True)
+        if not helped and (near == 3 or (near >= was and now_own >= own)):
+            return _with(sheet, broken=Link.LINKED)
+        if helped and near == 3:
+            return sheet if concept.sign(then, effect) else _with(sheet, broken=Link.HOLDS)
+        assert free is not None
+        if near == 1:
+            sheet = _with(sheet, idle=await self.ask(free, side, chances(effect, free)))
+        else:
+            sheet = _with(sheet, slow=await self._plan(free, effect))
+        sheet = _with(sheet, fixed=await self._fixed(then, sheet.sign, side))
+        if sheet.answer is None:
+            return sheet
+        met = after(then, sheet.answer)
+        if effect.idea is not Idea.SPACE and concept.sign(met, effect) is None:
+            return _with(sheet, broken=Link.HOLDS)
+        there = await self.ask(met, side)
+        if self._steps(met, effect) == 1:
+            follow = await self.ask(met, side, chances(effect, met))
+        else:
+            plan = await self._plan(met, effect) if near == 2 else ()
+            follow = await self._after(met, plan[0]) if plan else None
+        sheet = _with(sheet, there=there, follow=follow)
+        room = self.gauge.near * (1 if near == 1 else 2)  # 천천히 하는 일은 조금 미뤄도 된다
+        if follow is None or (there is not None and there.win - follow.win > room):
+            return _with(sheet, broken=Link.HOLDS)
+        if near == 1 and not concept.kept(met, follow.moves, effect):
+            return _with(sheet, broken=Link.HOLDS, follow=None)
+        return sheet
+
+    async def good(self, board: chess.Board) -> list[chess.Move]:
+        """가장 좋은 수와 비슷한 수들."""
+        found = (await self._engine.analyze_position(board.fen(), self.gauge.width, depth=self.gauge.wide)).lines
+        return [chess.Move.from_uci(x.move) for x in found if win(found[0].score_cp) - win(x.score_cp) <= self.gauge.near]
+
+    def nearer(self, effect: Effect, board: chess.Board, move: chess.Move) -> bool:
+        """두고 나면 그 일을 바로 이루거나, 다음 수에 이룰 수 있게 되는가."""
+        if happens(effect, board, move):
+            return True
+        free = skip(after(board, move.uci()))
+        return free is not None and not chances(effect, board) and bool(chances(effect, free))
+
+    def _steps(self, board: chess.Board, effect: Effect, by: chess.Square | None = None) -> int:
+        """상대가 쉬기만 하면 몇 수 만에 이루나. 1, 2, 그보다 멀면 3. by를 주면 그 기물 혼자서."""
+        if any(by in (None, m.from_square) for m in chances(effect, board)):
+            return 1
+        for move in board.legal_moves:
+            if by in (None, move.from_square) and not _loses(board, move) and (later := skip(after(board, move.uci()))) is not None:
+                if any(by is None or m.from_square == move.to_square for m in chances(effect, later)):
+                    return 2
+        return 3
+
+    async def _fixed(self, then: chess.Board, found: concept.Sign | None, side: chess.Color) -> tuple[int, int] | None:
+        """그것만 고치면 형세가 얼마나 달라지나."""
+        boards = [] if found is None else concept.mended(then, found)[:4]
+        if not boards:
+            return None
+        scores = []
+        for board in (then, *boards):
+            lines = (await self._engine.analyze_position(board.fen(), 1, depth=self.gauge.wide)).lines
+            if lines:
+                scores.append(lines[0].score_cp if board.turn == side else -lines[0].score_cp)
+        return (scores[0], int(median(scores[1:]))) if len(scores) > 1 else None
 
     async def _threat(self, sheet: Sheet, then: chess.Board, effect: Effect) -> Sheet:
         """두자마자 생긴 일이 그래서 무엇을 가져오나. 잡거나 캐슬링한 것은 그 자체로 끝난 일이다."""
@@ -212,6 +312,10 @@ class Scales:
             step, then = chess.Move.from_uci(line.move), after(board, line.move)
             if effect.never:
                 fits = not chances(effect, then)
+            elif effect.idea is Idea.SPACE:
+                fits = concept.grown(board, step) is not None
+            elif effect.idea is not None:
+                fits = self.nearer(effect, board, step)
             else:
                 free = skip(then)
                 fits = happens(effect, board, step) or helps(effect, board, step)
